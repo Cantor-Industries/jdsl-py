@@ -21,7 +21,7 @@ from jdsl_harness.compiler.normalize import (
 )
 from jdsl_harness.compiler.package import CompileResult, build_package, compile_behavior
 from jdsl_harness.compiler.staticize import CompiledBehavior, staticize
-from jdsl_harness.compiler.verify import VerificationReport, verify
+from jdsl_harness.compiler.verify import VerificationReport, split_episodes, verify
 
 __all__ = [
     "find_source",
@@ -38,6 +38,7 @@ __all__ = [
     "staticize",
     "CompiledBehavior",
     "verify",
+    "split_episodes",
     "VerificationReport",
     "compile_behavior",
     "CompileResult",

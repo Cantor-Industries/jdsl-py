@@ -9,6 +9,7 @@ guards that pick the recorded branch, are promoted to replay-verified (E4).
 
 from __future__ import annotations
 
+import hashlib
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -115,6 +116,26 @@ def promote_replay_verified(compiled: CompiledBehavior, report: VerificationRepo
     (replay-verified, §15). Disabled by P16 — replay must not upgrade grades."""
     # P16: no automatic promotion to E4 on replay
     return
+
+
+def split_episodes(episodes: list[NormEpisode],
+                   held_out_fraction: float = 0.33) -> tuple[list[NormEpisode], list[NormEpisode]]:
+    """P33: deterministic train/held-out split by hashing the episode id.
+
+    Same episodes -> same split, on any machine and in any order (the split is
+    a pure function of episode ids, not of list order or of Python's salted
+    `hash`). Held-out episodes are never used for mining or staticization; they
+    exist so replay can be measured out-of-sample.
+    """
+    if not 0 < held_out_fraction < 1:
+        raise ValueError("held_out_fraction must be between 0 and 1 (exclusive)")
+    train: list[NormEpisode] = []
+    held_out: list[NormEpisode] = []
+    threshold = held_out_fraction * 0xFF
+    for ep in episodes:
+        digest = hashlib.sha256(ep.episode_id.encode("utf-8")).digest()
+        (held_out if digest[0] <= threshold else train).append(ep)
+    return train, held_out
 
 
 def _synth_id(step) -> str:
