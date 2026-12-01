@@ -17,7 +17,6 @@ from jdsl.ir.expr import _MISSING as EXPR_MISSING
 from jdsl.ir.expr import evaluate, resolve_path
 from jdsl.ir.schema import IRAction, IRGuard
 from jdsl.ir.validate import validate_ir
-from jdsl_harness.compiler.consolidate import E4
 from jdsl_harness.compiler.normalize import NormEpisode
 from jdsl_harness.compiler.staticize import CompiledBehavior
 
