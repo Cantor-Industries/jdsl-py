@@ -18,7 +18,12 @@ from jdsl_harness.compiler.consolidate import Candidate, consolidate
 from jdsl_harness.compiler.model import CompilerModel
 from jdsl_harness.compiler.normalize import NormEpisode, normalize_all
 from jdsl_harness.compiler.staticize import CompiledBehavior, staticize
-from jdsl_harness.compiler.verify import VerificationReport, promote_replay_verified, verify
+from jdsl_harness.compiler.verify import (
+    VerificationReport,
+    promote_replay_verified,
+    split_episodes,
+    verify,
+)
 
 
 def compile_behavior(episodes: list[Episode], *, name: str = "behavior",
@@ -26,18 +31,31 @@ def compile_behavior(episodes: list[Episode], *, name: str = "behavior",
                      contracts: dict[tuple, list[str]] | None = None,
                      effects: dict[str, ToolEffects] | None = None,
                      model: CompilerModel | None = None, compiler_model_id: str | None = None,
-                     capture_fidelity: str = "F3", version: str = "0.1.0") -> CompileResult:
-    """Run the whole compiler pipeline over canonical trace episodes (§24)."""
+                     capture_fidelity: str = "F3", version: str = "0.1.0",
+                     held_out_fraction: float | None = None) -> CompileResult:
+    """Run the whole compiler pipeline over canonical trace episodes (§24).
+
+    P33: with `held_out_fraction` set (e.g. 0.33), episodes are split by a
+    deterministic hash of the episode id — mining, staticization, and the
+    in-sample (train) replay use only the train split, and the held-out split is
+    replayed separately so the report carries an out-of-sample rate. The default
+    (None) compiles and replays on everything, exactly as before.
+    """
     norm = normalize_all(episodes, canonical=canonical)
-    candidates = consolidate(norm, contracts=contracts)
-    compiled = staticize(norm, candidates, name=name, model=model, compiler_model_id=compiler_model_id)
-    report = verify(compiled, norm, required_capabilities=set(compiled.required_capabilities))
+    train, held_out = (split_episodes(norm, held_out_fraction)
+                       if held_out_fraction is not None else (norm, []))
+    candidates = consolidate(train, contracts=contracts)
+    compiled = staticize(train, candidates, name=name, model=model, compiler_model_id=compiler_model_id)
+    report = verify(compiled, train, required_capabilities=set(compiled.required_capabilities))
+    held_report = (verify(compiled, held_out, required_capabilities=set(compiled.required_capabilities))
+                   if held_out else None)
     promote_replay_verified(compiled, report)
-    pkg = build_package(compiled, report, candidates, norm, name=name, task_family=task_family,
+    pkg = build_package(compiled, report, candidates, train, name=name, task_family=task_family,
                         effects=effects, compiler_model_id=compiler_model_id,
                         capture_fidelity=capture_fidelity, version=version)
     return CompileResult(package=pkg, compiled=compiled, candidates=candidates,
-                         verification=report, normalized=norm)
+                         verification=report, normalized=train,
+                         held_out=held_out, held_out_verification=held_report)
 
 
 class CompileResult:
@@ -45,21 +63,32 @@ class CompileResult:
 
     def __init__(self, *, package: BehaviorPackage, compiled: CompiledBehavior,
                  candidates: list[Candidate], verification: VerificationReport,
-                 normalized: list[NormEpisode]) -> None:
+                 normalized: list[NormEpisode],
+                 held_out: list[NormEpisode] | None = None,
+                 held_out_verification: VerificationReport | None = None) -> None:
         self.package = package
         self.compiled = compiled
         self.candidates = candidates
         self.verification = verification
         self.normalized = normalized
+        # P33: present only when compile_behavior ran with held_out_fraction.
+        self.held_out = held_out if held_out is not None else []
+        self.held_out_verification = held_out_verification
 
     def report(self) -> dict[str, Any]:
-        return {
+        out = {
             "name": self.package.manifest.name,
             "verification": self.verification.to_dict(),
             "stats": self.compiled.stats,
             "candidates": len(self.candidates),
             "required_capabilities": self.package.manifest.required_capabilities,
         }
+        if self.held_out_verification is not None:
+            out["held_out"] = {
+                "episodes": len(self.held_out),
+                **self.held_out_verification.to_dict(),
+            }
+        return out
 
 
 def build_package(compiled: CompiledBehavior, report: VerificationReport,
