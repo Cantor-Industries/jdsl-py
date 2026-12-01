@@ -15,7 +15,7 @@ from typing import Any
 
 from jdsl import act, predict, ref, root, seq, store
 from jdsl.trace import EventKind, ListTraceSink, TraceEvent, segment_episodes
-from test.conftest import FakeModel
+from jdsl_harness.eval.scripted import ScriptedModel
 
 
 @dataclass
@@ -95,7 +95,7 @@ def _generate_chain(world: WorldW0, n: int, capture_id: str) -> list:
             # P27: a literal that coincides with customer.id but is unrelated.
             steps.append(store(act(env.notify, reference=world.trap_value), "notification"))
         root("w0").do(seq(*steps)).run(
-            trace_sink=sink, model=FakeModel(str(idx)),
+            trace_sink=sink, model=ScriptedModel(str(idx)),
             episode_id=f"ep_{i}", capture_id=capture_id,
             email=f"c{i}@x.com", customer_id=env.customer_id,
             request=f"cancel order {idx}", status="pending")
@@ -121,7 +121,7 @@ def _generate_guard(world: WorldW0, n: int, capture_id: str) -> list:
                 act(env.cancel_order, order_id=ref("order.id"), status=ref("status")),
                 "cancellation"))
         root("w0").do(seq(*steps)).run(
-            trace_sink=sink, model=FakeModel("0"),
+            trace_sink=sink, model=ScriptedModel("0"),
             episode_id=f"ep_{i}", capture_id=capture_id,
             email=f"c{i}@x.com", customer_id=env.customer_id,
             request="cancel my order", status=status)

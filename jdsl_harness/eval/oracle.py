@@ -10,8 +10,8 @@ from typing import Any
 
 from jdsl import act, ref, root, seq, store
 from jdsl.trace import EventKind, ListTraceSink, TraceEvent
+from jdsl_harness.eval.scripted import ScriptedModel
 from jdsl_harness.eval.worlds import WorldW0, ground_truth
-from test.conftest import FakeModel
 
 
 class OracleTeacherW0:
@@ -35,7 +35,7 @@ class OracleTeacherW0:
                 act(env.cancel_order, order_id=ref("order.id"), status=ref("status")),
                 "cancellation"))
         root("w0").do(seq(*steps)).run(
-            trace_sink=sink, model=FakeModel("0"), episode_id=episode_id,
+            trace_sink=sink, model=ScriptedModel("0"), episode_id=episode_id,
             capture_id=capture_id, email="oracle@x.com",
             customer_id=env.customer_id, request="cancel my order", status="pending")
         sink.events.append(TraceEvent.new(
