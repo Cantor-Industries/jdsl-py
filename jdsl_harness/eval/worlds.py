@@ -21,6 +21,7 @@ from jdsl_harness.eval.scripted import ScriptedModel
 @dataclass
 class WorldW0:
     """Tiny retail-style world with deterministic structure."""
+    key = "w0"
     seed: int
     customer_id: str = field(init=False)
     orders: list[dict] = field(init=False)
@@ -43,6 +44,13 @@ class WorldW0:
         # P27: this value coincides with the customer id but is *not* derived
         # from the lookup result. A compiler that emits a ref for it is wrong.
         self.trap_value = self.customer_id
+
+    # -- World protocol (design §3.3): worlds are self-describing ------------
+    def generate_episodes(self, n: int = 3, capture_id: str | None = None) -> list:
+        return generate_episodes(self, n=n, capture_id=capture_id or self.key)
+
+    def ground_truth(self) -> dict[str, Any]:
+        return ground_truth(self)
 
     # -- tools ----------------------------------------------------------------
     def lookup(self, email: str) -> dict:
@@ -194,6 +202,8 @@ def generate_with_guard(world: WorldW0, n: int = 3, capture_id: str = "w0_guard"
 
 class WorldW1(WorldW0):
     """P28: Residual decision world (variable choice)."""
+    key = "w1"
+
     def __post_init__(self) -> None:
         super().__post_init__()
         self.residual_decision = True
@@ -201,6 +211,8 @@ class WorldW1(WorldW0):
 
 class WorldW2(WorldW0):
     """P29: Policy guard world (only when status pending)."""
+    key = "w2"
+
     def __post_init__(self) -> None:
         super().__post_init__()
         self.policy_guard = True

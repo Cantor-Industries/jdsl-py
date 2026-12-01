@@ -12,15 +12,11 @@ from pathlib import Path
 from jdsl.ir.schema import IRGuard, IRPredict
 from jdsl_harness.compiler import compile_behavior
 from jdsl_harness.eval.scorer import score_ir
-from jdsl_harness.eval.worlds import (
-    WorldW0,
-    WorldW1,
-    WorldW2,
-    generate_episodes,
-    ground_truth,
-)
+from jdsl_harness.eval.world import get_world, world_classes
 
-WORLDS = {"w0": WorldW0, "w1": WorldW1, "w2": WorldW2}
+# The available worlds come from the registry, so adding a world (e.g. world B)
+# never means editing the runner (design §3.3).
+WORLDS = world_classes()
 _FIELDS = ["world", "seed", "compile_ok", "replay_coverage",
            "ref_precision", "ref_recall", "spurious_rate", "caps_match",
            "residual_recovered", "guard_recovered"]
@@ -31,12 +27,11 @@ def run_benchmark(seeds: list[int], n_episodes: int = 3,
     """Compile and score every (world, seed); return rows plus a summary."""
     rows = []
     for key in (worlds or ["w0"]):
-        cls = WORLDS[key]
         for s in seeds:
-            world = cls(seed=s)
-            episodes = generate_episodes(world, n=n_episodes)
+            world = get_world(key, s)
+            episodes = world.generate_episodes(n_episodes)
             compiled = compile_behavior(episodes, name=f"{key}_s{s}")
-            gt = ground_truth(world)
+            gt = world.ground_truth()
             nodes = compiled.compiled.ir.walk()
             score = score_ir(compiled.compiled.ir, gt)
             rows.append({
