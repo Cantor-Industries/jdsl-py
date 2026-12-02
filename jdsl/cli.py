@@ -235,13 +235,17 @@ def compile_cmd(
     capture_id: str = typer.Argument(..., help="Capture id to compile."),
     name: str = typer.Option("behavior", "-n", "--name", help="Package name."),
     out: Path = typer.Option(None, "-o", "--out", help="Write a .jdsl to this path."),
+    infer_residuals: bool = typer.Option(False, "--infer-residuals",
+                                         help="Emit residual predict + dynamic ref for "
+                                              "varying list selections (P35; experimental)."),
 ) -> None:
     """Compile a capture into a verified behavior package (§24)."""
     from jdsl.package import export_jdsl, package_digest
     from jdsl_harness.compiler import compile_behavior
     from jdsl_harness.store import HarnessStore
     store = HarnessStore(_store_root())
-    result = compile_behavior(store.capture_episodes(capture_id), name=name)
+    result = compile_behavior(store.capture_episodes(capture_id), name=name,
+                              infer_residuals=infer_residuals)
     typer.echo(json.dumps(result.report(), indent=2, default=str))
     if out is not None:
         path = export_jdsl(result.package, out)

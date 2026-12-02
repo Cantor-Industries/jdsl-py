@@ -216,37 +216,53 @@ def test_d16_constant_chosen_index_repro(tmp_path):
 
 
 # ---------------------------------------------------------------------------
-# P08: D1 — varying choice from imported traces (S)
+# P08: D1 — varying choice from imported traces (S) — flipped by P35
 # ---------------------------------------------------------------------------
 
-@pytest.mark.xfail(
-    strict=True,
-    reason="D1 [suspected]: compiled IR uses literal selected_index instead of "
-           "residual predict + dynamic $selected_index ref")
 def test_d1_varying_choice_has_dynamic_ref():
-    from jdsl import act, predict, ref, root, seq, store
+    """D1: a host-captured trace records no model-decision event, so the chosen
+    order id appears as a literal. With residual inference (P35) the compiler
+    emits a `predict` and a dynamic `orders[$selected_index].id` ref instead.
+
+    The flag is off by default until the benchmark holds (P39), so this asserts
+    the P35 path explicitly."""
+    from jdsl import act, ref, root, seq, store
     from jdsl.ir.schema import IRAction, IRPredict
-    from jdsl.trace import ListTraceSink, segment_episodes
-    from jdsl_harness.compiler import compile_behavior
-    from test.conftest import FakeModel
+    from jdsl.trace import EventKind, ListTraceSink, TraceEvent, segment_episodes
+
+    def list_orders(customer_id):
+        return [{"id": "ord-a"}, {"id": "ord-b"}]
+
+    def get_order(order_id):
+        return {"id": order_id}
+
     sink = ListTraceSink()
-    for i, idx in enumerate([0, 1]):
-        skill = root("r").do(seq(
-            store(act(lambda: [{"id":"a"},{"id":"b"}], customer_id=ref("c")), "orders"),
-            predict("orders -> selected_index", id="sel"),
-            store(act(lambda oid: {"id": oid}, order_id=ref("orders[$selected_index].id")), "order"),
-        ))
-        skill.run(trace_sink=sink, model=FakeModel(str(idx)), episode_id=f"ep_{i}", capture_id="cap_d1",
-                  orders=[{"id":"a"},{"id":"b"}], selected_index=idx, c="c")
+    for i, oid in enumerate(["ord-a", "ord-b", "ord-a"]):   # varies, no predict node
+        root("r").do(seq(
+            store(act(list_orders, customer_id=ref("c")), "orders"),
+            store(act(get_order, order_id=oid), "order"),
+        )).run(trace_sink=sink, model=FakeModel("0"), episode_id=f"ep_{i}",
+               capture_id="cap_d1", c="c")
+        sink.events.append(TraceEvent.new(
+            kind=EventKind.ENVIRONMENT_VERDICT, actor="environment",
+            capture_id="cap_d1", episode_id=f"ep_{i}", payload={"verdict": "success"}))
     episodes = segment_episodes(sink.events)
-    result = compile_behavior(episodes, name="d1-vary")
+
+    # default (flag off): unchanged from the defect — literal index, replay fails
+    off = compile_behavior(episodes, name="d1-off")
+    literal = next(n for n in off.compiled.ir.walk()
+                   if isinstance(n, IRAction) and n.tool == "get_order")
+    assert literal.arguments["order_id"] == {"ref": "orders[0].id"}
+
+    # P35 (flag on): residual predict + dynamic ref, replay clean
+    result = compile_behavior(episodes, name="d1-vary", infer_residuals=True)
     predicts = [n for n in result.compiled.ir.walk() if isinstance(n, IRPredict)]
     actions = [n for n in result.compiled.ir.walk() if isinstance(n, IRAction)]
     assert any(p.signature for p in predicts), "missing residual predict (D1)"
-    for a in actions:
-        for spec in a.arguments.values():
-            if isinstance(spec, dict) and "ref" in spec:
-                assert "$selected_index" in spec["ref"], "compiled index is literal not dynamic ref (D1)"
+    refs = [spec["ref"] for a in actions for spec in a.arguments.values()
+            if isinstance(spec, dict) and "ref" in spec]
+    assert "orders[$selected_index].id" in refs, "compiled index is literal not dynamic ref (D1)"
+    assert result.verification.ok
 
 
 # ---------------------------------------------------------------------------

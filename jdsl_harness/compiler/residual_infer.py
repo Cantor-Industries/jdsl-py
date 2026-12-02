@@ -26,6 +26,11 @@ from jdsl_harness.compiler.normalize import NormEpisode
 _MIN_DISTINCT = 2
 _MIN_SUPPORT = 2
 
+# P35: the floor for *emitting* an inferred residual (not just flagging it). Kept
+# at the established evidence floor (P17) — two episodes of a varying choice is
+# weak evidence and can be coincidence.
+INFER_MIN_SUPPORT = 3
+
 
 @dataclass
 class ResidualFlag:
@@ -37,15 +42,22 @@ class ResidualFlag:
     index_ref: str | None                # symbolic variable inside `[...]`, e.g. "$selected_index"
     distinct_values: int
     support: int
+    path_template: str = ""              # the element path with `$<index_var>` substituted
     episodes: list[str] = field(default_factory=list)
 
     def to_dict(self) -> dict[str, Any]:
         return {
             "tool": self.tool, "argument": self.argument, "index": self.index,
             "list_root": self.list_root, "index_ref": self.index_ref,
+            "path_template": self.path_template,
             "distinct_values": self.distinct_values, "support": self.support,
             "episodes": self.episodes,
         }
+
+
+# P35: the plain name given to a synthesized selection index when the capture
+# never recorded one (host traces carry no model-decision event, D1).
+SYNTH_INDEX_VAR = "selected_index"
 
 
 def detect_residual_candidates(episodes: list[NormEpisode]) -> list[ResidualFlag]:
@@ -76,13 +88,27 @@ def detect_residual_candidates(episodes: list[NormEpisode]) -> list[ResidualFlag
         if len(roots) != 1:
             continue
         refs = {v[2] for v in per_ep.values() if v[2]}
+        index_ref = next(iter(refs)) if len(refs) == 1 else None
+        # P35: a path template that always carries an index variable — reuse the
+        # captured one (`$selected_index`) or synthesize the standard name for a
+        # host trace that never recorded a decision event (D1).
+        var = index_ref or f"${SYNTH_INDEX_VAR}"
+        template = per_ep[sorted(per_ep)[0]][3]
+        path_template = _substitute_index(template, var)
         flags.append(ResidualFlag(
             tool=tool, argument=arg, index=index, list_root=roots.pop(),
-            index_ref=next(iter(refs)) if len(refs) == 1 else None,
-            distinct_values=len(distinct), support=len(per_ep),
-            episodes=sorted(per_ep),
+            index_ref=index_ref, distinct_values=len(distinct), support=len(per_ep),
+            path_template=path_template, episodes=sorted(per_ep),
         ))
     return flags
+
+
+def _substitute_index(path: str, var: str) -> str:
+    """Rewrite the bracketed index in an element path to the given variable:
+    `orders[1].id` -> `orders[$selected_index].id`."""
+    start = path.index("[")
+    end = path.index("]", start)
+    return f"{path[:start]}[{var}]{path[end + 1:]}"
 
 
 def _list_root_and_ref(path: str) -> tuple[str, str | None]:
@@ -94,4 +120,4 @@ def _list_root_and_ref(path: str) -> tuple[str, str | None]:
     return root, inner if inner.startswith("$") else None
 
 
-__all__ = ["ResidualFlag", "detect_residual_candidates"]
+__all__ = ["ResidualFlag", "detect_residual_candidates", "SYNTH_INDEX_VAR", "INFER_MIN_SUPPORT"]

@@ -21,15 +21,18 @@ from jdsl.ir.schema import (
     IRAction,
     IRGuard,
     IRNode,
+    IRPredict,
     IRSelector,
     IRSequence,
     Signature,
+    SignatureInput,
 )
 from jdsl.package.manifest import NodeProvenance
 from jdsl_harness.compiler.candidates import ACTION, DATAFLOW, GUARD, RECOVERY
 from jdsl_harness.compiler.consolidate import E1, E2, E3, E4, Candidate
 from jdsl_harness.compiler.model import CompilerModel, HeuristicCompilerModel
 from jdsl_harness.compiler.normalize import NormEpisode, NormStep, slug, synth_node_id, synth_store
+from jdsl_harness.compiler.residual_infer import INFER_MIN_SUPPORT, SYNTH_INDEX_VAR, ResidualFlag
 from jdsl_harness.compiler.residualize import residualize_decision
 
 _ACCEPTED_DATAFLOW = {E2, E3, E4}  # P17: require support >= 3, zero counterexamples
@@ -46,7 +49,9 @@ class CompiledBehavior:
 
 def staticize(episodes: list[NormEpisode], candidates: list[Candidate], *,
               name: str = "behavior", model: CompilerModel | None = None,
-              compiler_model_id: str | None = None) -> CompiledBehavior:
+              compiler_model_id: str | None = None,
+              infer_residuals: bool = False,
+              residual_flags: list[ResidualFlag] | None = None) -> CompiledBehavior:
     model = model or HeuristicCompilerModel()
     skeleton = _pick_skeleton(episodes)
     if skeleton is None:
@@ -57,6 +62,9 @@ def staticize(episodes: list[NormEpisode], candidates: list[Candidate], *,
     recovery = _index_recovery(candidates)
     guards = _index_guards(candidates)
     inputs = _input_args(episodes, dataflow)
+    # P35: inferred residual selections to emit as a predict + dynamic ref. Default
+    # off — kept behind a flag until the benchmark numbers hold (spec risk note).
+    inferable = _inferable_flags(residual_flags) if infer_residuals else {}
 
     children: list[IRNode] = []
     signatures: dict[str, Signature] = {}
@@ -88,6 +96,22 @@ def staticize(episodes: list[NormEpisode], candidates: list[Candidate], *,
             n_deterministic += 1
 
         action = _build_action(step, i, dataflow, inputs, caps)
+
+        # P35: emit a residual predict + dynamic ref for flagged slots the capture
+        # could not explain (host traces carry no decision event, D1). Only when the
+        # slot is not *already* a dynamic ref — native predict traces are untouched.
+        inferred = _inferred_for_step(i, step, action, inferable)
+        if inferred:
+            for node, sig in _infer_predict_leaves(inferred, inputs, model):
+                signatures[sig.id] = sig
+                children.append(node)
+                provenance.append(NodeProvenance(node_id=node.id or sig.id, evidence_grade="E0",
+                                                 behavior_candidate=None, compiler_model=compiler_model_id,
+                                                 rationale_summary="inferred residual selection (P35)"))
+                n_model += 1
+            for flag in inferred:
+                action.arguments[flag.argument] = {"ref": flag.path_template}
+
         acand = _action_candidate(candidates, step)
         prov = _prov(action.id, acand, compiler_model_id) if acand else NodeProvenance(
             node_id=action.id or "", evidence_grade="E0", compiler_model=compiler_model_id)
@@ -207,6 +231,57 @@ def _action_candidate(candidates: list[Candidate], step: NormStep) -> Candidate 
         if c.type == ACTION and c.claim.get("tool") == step.logical_tool:
             return c
     return None
+
+
+# -- P35: inferred residual selection (predict + dynamic ref) ------------------
+
+def _inferable_flags(flags: list[ResidualFlag] | None) -> dict[tuple[int, str, str], ResidualFlag]:
+    """Flags strong enough to *emit* (support floor), keyed by (index, tool, arg)."""
+    out: dict[tuple[int, str, str], ResidualFlag] = {}
+    for f in flags or []:
+        if f.support >= INFER_MIN_SUPPORT:
+            out[(f.index, f.tool, f.argument)] = f
+    return out
+
+
+def _inferred_for_step(index: int, step: NormStep, action: IRAction,
+                       inferable: dict[tuple[int, str, str], ResidualFlag]) -> list[ResidualFlag]:
+    """Flags for this step that are not already explained by a dynamic ref. A
+    native predict trace already yields a `$`-path here and is left untouched."""
+    out: list[ResidualFlag] = []
+    for arg in step.arguments:
+        flag = inferable.get((index, step.logical_tool, arg))
+        if flag is None:
+            continue
+        spec = action.arguments.get(arg)
+        if isinstance(spec, dict) and "ref" in spec and "$" in spec["ref"]:
+            continue  # already a dynamic ref (native residual) — no inference needed
+        out.append(flag)
+    return out
+
+
+def _infer_predict_leaves(flags: list[ResidualFlag], inputs: dict[tuple[int, str, str], str],
+                          model: CompilerModel) -> list[tuple[IRPredict, Signature]]:
+    """Build one `predict(<free inputs>, <list> -> selected_index)` leaf per flagged
+    slot. Inputs are the run's free inputs (usually the request) plus the list the
+    value is chosen from, so the resident small model sees exactly what decides it."""
+    free_inputs = sorted(set(inputs.values()))
+    leaves: list[tuple[IRPredict, Signature]] = []
+    for flag in flags:
+        source = f"{flag.list_root}"
+        in_names = [*free_inputs, source]
+        decision = {
+            "node_id": f"infer_{slug(flag.tool)}_{flag.index}_{flag.argument}",
+            "inputs": in_names,
+            "outputs": [SYNTH_INDEX_VAR],
+            "kind": "predict",
+        }
+        sig = model.name_signature(decision)
+        # the list input resolves from the blackboard root (e.g. `orders`)
+        sig.inputs = {name: SignatureInput(source=name) for name in in_names}
+        node = IRPredict(type="predict", id=sig.id, signature=sig.id)
+        leaves.append((node, sig))
+    return leaves
 
 
 def _build_action(step: NormStep, i: int, dataflow: dict[tuple[int, str, str], str],
