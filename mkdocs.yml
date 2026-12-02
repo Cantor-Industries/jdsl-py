@@ -43,6 +43,8 @@ nav:
       - Repository Layout: developer/layout.md
       - Tracing Model: developer/tracing.md
       - Publishing: developer/publishing.md
+  - Blog:
+      - JDSL for the Generalist Gaming Agent: blog/generalist-gaming-agent.md
 
 exclude_docs: |
   *_next_steps.md
