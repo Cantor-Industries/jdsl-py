@@ -17,6 +17,7 @@ from jdsl.trace.replay import Episode
 from jdsl_harness.compiler.consolidate import Candidate, consolidate
 from jdsl_harness.compiler.model import CompilerModel
 from jdsl_harness.compiler.normalize import NormEpisode, normalize_all
+from jdsl_harness.compiler.residual_infer import ResidualFlag, detect_residual_candidates
 from jdsl_harness.compiler.staticize import CompiledBehavior, staticize
 from jdsl_harness.compiler.verify import (
     VerificationReport,
@@ -45,6 +46,8 @@ def compile_behavior(episodes: list[Episode], *, name: str = "behavior",
     train, held_out = (split_episodes(norm, held_out_fraction)
                        if held_out_fraction is not None else (norm, []))
     candidates = consolidate(train, contracts=contracts)
+    # P34: analysis-only residual detection — reported, never emitted into the IR.
+    residual_flags = detect_residual_candidates(train)
     compiled = staticize(train, candidates, name=name, model=model, compiler_model_id=compiler_model_id)
     report = verify(compiled, train, required_capabilities=set(compiled.required_capabilities))
     held_report = (verify(compiled, held_out, required_capabilities=set(compiled.required_capabilities))
@@ -55,7 +58,8 @@ def compile_behavior(episodes: list[Episode], *, name: str = "behavior",
                         capture_fidelity=capture_fidelity, version=version)
     return CompileResult(package=pkg, compiled=compiled, candidates=candidates,
                          verification=report, normalized=train,
-                         held_out=held_out, held_out_verification=held_report)
+                         held_out=held_out, held_out_verification=held_report,
+                         residual_flags=residual_flags)
 
 
 class CompileResult:
@@ -65,7 +69,8 @@ class CompileResult:
                  candidates: list[Candidate], verification: VerificationReport,
                  normalized: list[NormEpisode],
                  held_out: list[NormEpisode] | None = None,
-                 held_out_verification: VerificationReport | None = None) -> None:
+                 held_out_verification: VerificationReport | None = None,
+                 residual_flags: list[ResidualFlag] | None = None) -> None:
         self.package = package
         self.compiled = compiled
         self.candidates = candidates
@@ -74,6 +79,8 @@ class CompileResult:
         # P33: present only when compile_behavior ran with held_out_fraction.
         self.held_out = held_out if held_out is not None else []
         self.held_out_verification = held_out_verification
+        # P34: analysis-only residual flags (report output; never in the IR).
+        self.residual_flags = residual_flags if residual_flags is not None else []
 
     def report(self) -> dict[str, Any]:
         out = {
@@ -82,6 +89,8 @@ class CompileResult:
             "stats": self.compiled.stats,
             "candidates": len(self.candidates),
             "required_capabilities": self.package.manifest.required_capabilities,
+            # P34: candidate residual selections found by analysis (not yet emitted).
+            "residual_candidates": [f.to_dict() for f in self.residual_flags],
         }
         if self.held_out_verification is not None:
             out["held_out"] = {
