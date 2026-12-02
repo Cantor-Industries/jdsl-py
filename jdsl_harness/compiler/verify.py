@@ -68,6 +68,13 @@ def _replay(compiled: CompiledBehavior, episodes: list[NormEpisode],
     actions = {n.id: n for n in compiled.ir.walk() if isinstance(n, IRAction)}
     guards = [n for n in compiled.ir.walk() if isinstance(n, IRGuard)]
     inputs = set(compiled.stats.get("inputs", []))
+    # P35: index variables produced by a residual model leaf. A dynamic ref that
+    # depends on one is model-decided; a host trace never recorded the decision, so
+    # it is not replayable and must not be scored as a failure (§32.2, §17).
+    model_indices = {
+        sig.output.name for sig in compiled.ir.signatures.values()
+        if sig.output is not None
+    }
 
     for ep in episodes:
         # dataflow: each compiled ref must resolve, in the step's recorded state,
@@ -84,6 +91,10 @@ def _replay(compiled: CompiledBehavior, episodes: list[NormEpisode],
                 # A free input ref is supplied at run time; when the capture did
                 # not record it in state we cannot (and need not) replay it (§17).
                 if spec["ref"] in inputs and resolved is EXPR_MISSING:
+                    continue
+                # A dynamic ref over a model-produced index is not replayable when
+                # the trace (host capture, D1) never recorded the chosen index.
+                if resolved is EXPR_MISSING and _depends_on_model_index(spec["ref"], model_indices):
                     continue
                 report.replay_checks += 1
                 if resolved is EXPR_MISSING or resolved != value:
@@ -135,6 +146,16 @@ def split_episodes(episodes: list[NormEpisode],
         digest = hashlib.sha256(ep.episode_id.encode("utf-8")).digest()
         (held_out if digest[0] <= threshold else train).append(ep)
     return train, held_out
+
+
+def _depends_on_model_index(ref: str, model_indices: set[str]) -> bool:
+    """True when a ref path uses a residual output as an index, e.g.
+    `orders[$selected_index].id`. Such a ref cannot be replayed from a host trace
+    that never recorded the model decision (P35, D1)."""
+    for name in model_indices:
+        if f"${name}]" in ref:
+            return True
+    return False
 
 
 def _synth_id(step) -> str:

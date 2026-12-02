@@ -33,7 +33,8 @@ def compile_behavior(episodes: list[Episode], *, name: str = "behavior",
                      effects: dict[str, ToolEffects] | None = None,
                      model: CompilerModel | None = None, compiler_model_id: str | None = None,
                      capture_fidelity: str = "F3", version: str = "0.1.0",
-                     held_out_fraction: float | None = None) -> CompileResult:
+                     held_out_fraction: float | None = None,
+                     infer_residuals: bool = False) -> CompileResult:
     """Run the whole compiler pipeline over canonical trace episodes (§24).
 
     P33: with `held_out_fraction` set (e.g. 0.33), episodes are split by a
@@ -41,6 +42,10 @@ def compile_behavior(episodes: list[Episode], *, name: str = "behavior",
     in-sample (train) replay use only the train split, and the held-out split is
     replayed separately so the report carries an out-of-sample rate. The default
     (None) compiles and replays on everything, exactly as before.
+
+    P35: with `infer_residuals` (default off), argument slots flagged by P34 as a
+    varying list selection and unexplained by lineage become a residual `predict`
+    plus a dynamic `$`-index ref. Off by default until the benchmark holds.
     """
     norm = normalize_all(episodes, canonical=canonical)
     train, held_out = (split_episodes(norm, held_out_fraction)
@@ -48,7 +53,8 @@ def compile_behavior(episodes: list[Episode], *, name: str = "behavior",
     candidates = consolidate(train, contracts=contracts)
     # P34: analysis-only residual detection — reported, never emitted into the IR.
     residual_flags = detect_residual_candidates(train)
-    compiled = staticize(train, candidates, name=name, model=model, compiler_model_id=compiler_model_id)
+    compiled = staticize(train, candidates, name=name, model=model, compiler_model_id=compiler_model_id,
+                         infer_residuals=infer_residuals, residual_flags=residual_flags)
     report = verify(compiled, train, required_capabilities=set(compiled.required_capabilities))
     held_report = (verify(compiled, held_out, required_capabilities=set(compiled.required_capabilities))
                    if held_out else None)

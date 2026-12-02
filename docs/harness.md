@@ -61,6 +61,7 @@ than solving arbitrary workflows.
 | Redaction | Experimental | `Redactor` supports patterns, secret-like key names, and configured paths, but is not automatically applied to every durable write. |
 | Lineage and candidate extraction | Implemented | Exact flows, controls, semantic decisions, retries, and support/counterexample evidence are reported. |
 | Heuristic compilation | Implemented | The modal successful trajectory becomes restricted Behavior IR; unexplained choices remain residual signatures. |
+| Residual inference (P35) | Experimental | With `--infer-residuals` (default off), a host-captured argument that varies and equals an earlier list element compiles to a residual `predict` + dynamic `$`-index ref (fixes D1). |
 | Multi-trajectory branching | Planned | The current staticizer does not merge arbitrary divergent trajectories into a learned branch tree. |
 | Package validation and binding | Implemented | Digests, format, IR structure, signatures, capabilities, and safe guard expressions are checked before binding. |
 | Package hardening and signing | Planned | Archive resource limits, signatures, trusted keys, and policy enforcement are not yet shipped. |
@@ -164,7 +165,7 @@ See [Using the Harness and Compiler](harness_usage.md) for commands and
 | P05 | D4 unlabeled failure skeleton | `test_d4_unlabeled_failure_not_silent_skeleton` | xfail |
 | P06 | D3/D5 coincidence → verified ref | `test_d3_coincidence_not_verified_ref` | documented |
 | P07 | D16 constant chosen index | `test_d16_constant_chosen_index_repro` | xfail |
-| P08 | D1 varying choice literal index | `test_d1_varying_choice_has_dynamic_ref` | xfail |
+| P08 | D1 varying choice literal index | `test_d1_varying_choice_has_dynamic_ref` | fixed by P35 (flag `--infer-residuals`) |
 | P09 | D2 no learned guards | `test_d2_no_learned_guards` | xfail |
 
 Updated: Track A batch (P06–P10) merged via PR sequence.
