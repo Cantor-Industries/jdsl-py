@@ -22,6 +22,7 @@ uv run jdsl run examples/<name>.py -i key=value   # seed blackboard inputs
 | [db.py](db.py) | `react` that discovers an unknown DB schema, queries it, then aggregates with a `list[float]` tool (array arg). | yes |
 | [wiki.py](wiki.py) | `ref` wiring across steps: search → model picks a title → fetch. | yes |
 | [author_behavior.py](author_behavior.py) | Multi-node authoring agent: classify, route, author a nested IR tree, validate, review in a bounded loop, then offer export. | yes |
+| [game_agent.py](game_agent.py) | Generalist gaming agent: the always-on two-speed loop for an unfamiliar real-time game — bounded model planning (`timeout`), fast guard-driven recovery, and `repeat` until terminal. Deterministic stand-in game. | no |
 
 Deterministic examples (no `predict`) run without any key. LLM examples read a
 key from `.env` (`DEEPSEEK_API_KEY`, `ANTHROPIC_API_KEY`, or `TINKER_API_KEY`) — see

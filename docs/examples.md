@@ -22,6 +22,7 @@ uv run jdsl run examples/<name>.py -i key=value
 | `db.py` | Schema discovery and array arguments in `react`. | yes |
 | `wiki.py` | Search, model selection, and later tool call wired by `ref`. | yes |
 | `author_behavior.py` | A multi-node JDSL agent classifies and routes requests, authors a nested IR tree, validates it, and reviews it in a bounded loop before offering export. | yes |
+| `game_agent.py` | The two-speed outer loop for an unfamiliar real-time game: `oneshot` brief, `repeat` tick loop, `timeout`-bounded planning, and guard-driven fast recovery. | no |
 
 ## Choosing an Example
 
@@ -37,6 +38,7 @@ Harness examples live under `examples/harness/`:
 | `retail_mcp_server.py` | A tiny MCP server that produces structured retail traces. |
 | `retail_tools.py` | Host-tool bindings for running the sample compiled package. |
 | `retail.jdsl` | A compiled behavior-package fixture. |
+| `game_capture.py` | Capture → compile → run: distill one game's deliberate play into a small `.jdsl` policy that keeps only the target index as a model decision. |
 
 The harness fixture is intentionally structured: customer and order ids are
 discrete fields, so the compiler can prove exact value flow instead of scraping

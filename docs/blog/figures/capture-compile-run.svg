@@ -1,0 +1,84 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 540" role="img" aria-label="Capture, compile, run pipeline">
+  <defs>
+    <style>
+      .bg{fill:#0e1116}
+      .panel{fill:#161b22;stroke:#2b333d;stroke-width:1.5}
+      .ok{fill:#1b2417;stroke:#b6e64a;stroke-width:1.5}
+      .hit{fill:#161b22;stroke:#58c6d8;stroke-width:1.5}
+      .t{font-family:'Segoe UI',system-ui,sans-serif;fill:#e6edf3}
+      .h{font-size:19px;font-weight:700}
+      .sub{font-size:12px;fill:#8b949e}
+      .item{font-size:13px}
+      .step{font-size:13.5px;font-weight:700}
+      .lab{font-size:12px;font-weight:700;letter-spacing:.06em}
+      .mono{font-family:'JetBrains Mono',ui-monospace,monospace;font-size:11.5px}
+      .lime{fill:#b6e64a}
+      .cyan{fill:#58c6d8}
+      .muted{fill:#8b949e}
+      .amber{fill:#e3b341}
+    </style>
+    <marker id="ar" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto">
+      <path d="M0,0 L10,5 L0,10 z" fill="#58c6d8"/>
+    </marker>
+  </defs>
+  <rect class="bg" x="0" y="0" width="960" height="540" rx="14"/>
+  <text class="t h" x="32" y="42">One game's play → a small, fast, offline policy</text>
+  <text class="t sub" x="32" y="64">capture → normalize → consolidate → staticize → verify → package</text>
+
+  <!-- steps row -->
+  <rect class="panel" x="32" y="92" width="164" height="70" rx="9"/>
+  <text class="t step" x="46" y="122">1 · capture</text>
+  <text class="t sub mono" x="46" y="144">4 episodes</text>
+
+  <rect class="panel" x="220" y="92" width="164" height="70" rx="9"/>
+  <text class="t step" x="234" y="122">2 · normalize</text>
+  <text class="t sub mono" x="234" y="144">exact lineage</text>
+
+  <rect class="panel" x="408" y="92" width="164" height="70" rx="9"/>
+  <text class="t step" x="422" y="122">3 · consolidate</text>
+  <text class="t sub mono" x="422" y="144">evidence grade</text>
+
+  <rect class="hit" x="596" y="92" width="164" height="70" rx="9"/>
+  <text class="t step cyan" x="610" y="122">4 · staticize</text>
+  <text class="t sub mono" x="610" y="144">Behavior IR</text>
+
+  <rect class="panel" x="784" y="92" width="144" height="70" rx="9"/>
+  <text class="t step" x="798" y="122">5 · verify</text>
+  <text class="t sub mono" x="798" y="144">replay 1.0</text>
+
+  <line x1="196" y1="127" x2="216" y2="127" stroke="#58c6d8" stroke-width="2" marker-end="url(#ar)"/>
+  <line x1="384" y1="127" x2="404" y2="127" stroke="#58c6d8" stroke-width="2" marker-end="url(#ar)"/>
+  <line x1="572" y1="127" x2="592" y2="127" stroke="#58c6d8" stroke-width="2" marker-end="url(#ar)"/>
+  <line x1="760" y1="127" x2="780" y2="127" stroke="#58c6d8" stroke-width="2" marker-end="url(#ar)"/>
+
+  <!-- code: before -->
+  <text class="t lab muted" x="32" y="210">WHAT THE TEACHER DID (captured)</text>
+  <rect class="panel" x="32" y="222" width="430" height="150" rx="9"/>
+  <text class="t mono" x="48" y="250">sense() -> observation</text>
+  <text class="t mono amber" x="48" y="276">predict("observation -> target_index")</text>
+  <text class="t mono" x="48" y="302">collect(target_id=</text>
+  <text class="t mono lime" x="76" y="326">"G0-0"   # copied from the screen</text>
+  <text class="t mono" x="48" y="350">)</text>
+
+  <!-- code: after -->
+  <text class="t lab muted" x="498" y="210">WHAT SURVIVES (compiled)</text>
+  <rect class="ok" x="498" y="222" width="430" height="150" rx="9"/>
+  <text class="t mono" x="514" y="250">sense() -> observation</text>
+  <text class="t mono amber" x="514" y="276">predict("observation -> target_index")</text>
+  <text class="t mono" x="514" y="302">collect(target_id=</text>
+  <text class="t mono lime" x="542" y="326">observation.targets[$target_index].id</text>
+  <text class="t mono" x="514" y="350">)</text>
+
+  <text class="t sub" x="32" y="398">Lineage proved the argument was an exact element of the observation list, so the copy became a ref.</text>
+
+  <!-- result strip -->
+  <rect class="panel" x="32" y="418" width="896" height="94" rx="9"/>
+  <text class="t lab muted" x="50" y="444">MEASURED ON THE PROTOTYPE (examples/harness/game_capture.py)</text>
+  <g class="mono">
+    <text class="t lime" x="50" y="474">replay coverage 1.0</text>
+    <text class="t cyan" x="260" y="474">model burden 0.33</text>
+    <text class="t" x="470" y="474">deterministic coverage 0.67</text>
+    <text class="t" x="720" y="474">dataflow refs 1</text>
+    <text class="t sub" x="50" y="498">One residual `predict` (the index) · runs on unseen games with a small model · no big planner in the loop</text>
+  </g>
+</svg>
