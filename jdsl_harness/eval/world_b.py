@@ -64,7 +64,9 @@ class WorldB:
     def generate_episodes(self, n: int = 3, capture_id: str = "wb") -> list:
         sink = ListTraceSink()
         for i in range(n):
-            idx = self.target_index
+            # the request names which ticket to open, so the choice varies with
+            # the episode (like W1) — otherwise the declared residual is unfounded.
+            idx = (self.seed + i) % len(self.tickets)
             steps = [
                 store(act(self.lookup_customer, email=ref("email")), "account"),
                 store(act(self.list_tickets, account_id=ref("account.id")), "tickets"),
