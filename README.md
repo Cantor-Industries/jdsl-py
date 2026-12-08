@@ -11,8 +11,8 @@
 > **DSPy-style signatures** on the LLM leaves.
 
 Determinism lives in the tree (`seq` / `sel` / `act`); the model enters only at
-`predict` leaves, typed by a signature like `"message -> category"`. No codegen,
-no object-literal DSL — the tree structure *is* the call structure.
+`predict` leaves, typed by a signature like `"message -> category"`. The tree
+structure *is* the call structure.
 
 ```python
 from jdsl import tool, root, seq, sel, act, check, predict, ref, store
@@ -69,8 +69,7 @@ Full version: [examples/trip.py](examples/trip.py).
 
 ## Skill authoring TUI
 
-JDSL includes a compact terminal workbench for building restricted behavior
-trees without writing the initial Python DSL:
+A terminal workbench for building behavior trees without writing the Python DSL:
 
 ```bash
 uv run --extra tui jdsl tui
@@ -80,15 +79,8 @@ uv run --extra tui jdsl tui
   <img src="https://github.com/Cantor-Industries/jdsl-py/blob/e956f7d9140eda507a7914d74949cfb8a22cc1e7/docs/tui.png" alt="JDSL skill authoring TUI" width="960" />
 </p>
 
-Add sequence, selector, action, guard, predict, react, and repeat nodes; edit
-their properties; validate the tree; and save a portable `.jdsl` package. See
-the [TUI guide](docs/tui.md) for the authoring workflow.
-
-The workbench uses the Gruvbox Material palette, adapted from
-[sainnhe/gruvbox-material](https://github.com/sainnhe/gruvbox-material) and
-[curbol/omarchy-gruvbox-material](https://github.com/curbol/omarchy-gruvbox-material).
-Truecolor terminals are recommended (`COLORTERM=truecolor`). Use `Ctrl+M` to
-toggle reduced motion and `Ctrl+G` to switch between ASCII-safe and Unicode glyphs.
+Add nodes, edit properties, validate, and save a portable `.jdsl` package. See the
+[TUI guide](docs/tui.md).
 
 ## Install & run
 
@@ -117,22 +109,9 @@ pip install "jdsl[tui]"
 curl -fsSL https://cantorindustries.com/jdsl-py/install.sh | bash
 ```
 
-Or with options:
-```bash
-curl -fsSL https://cantorindustries.com/jdsl-py/install.sh | bash -s -- --version 0.6.3 --no-modify-path
-```
-
-The curl installer includes the harness dependency as well as the runtime CLI.
-
-Upgrade a previous curl installation with:
-
-```bash
-curl -fsSL https://cantorindustries.com/jdsl-py/install.sh | bash -s -- --uninstall
-curl -fsSL https://cantorindustries.com/jdsl-py/install.sh | bash -s -- --version 0.6.3
-```
-
-The installed CLI also supports `jdsl uninstall`; captures and provider
-credentials are preserved.
+This includes the harness dependency as well as the runtime CLI. Add
+`-s -- --uninstall` to remove, or `--no-modify-path` to leave your shell config
+alone; see [install.sh](install.sh) for all options.
 
 ### Development (uv)
 
@@ -148,8 +127,9 @@ uv run pytest                                             # tests (no network)
 ```
 
 The **provider is inferred from the model id**: `deepseek-chat` → DeepSeek,
-`claude-*` → Anthropic, `gpt-*`/`o*` → OpenAI. A `.env` in the working directory
-is loaded automatically.
+`claude-*` → Anthropic, `gpt-*`/`o*` → OpenAI, `<org>/<model>` → Tinker.
+A `.env` in the working directory is loaded automatically. See
+[docs/providers.md](docs/providers.md).
 
 ## The API in one screen
 
@@ -185,10 +165,9 @@ docs/          concepts, API reference, providers, harness & compiler
 ## Behavior harness & compiler
 
 jdsl can also *compile* observed frontier-model behavior into portable policy a
-smaller frozen model runs. The harness captures canonical traces, mines and
-verifies reusable structure (exact dataflow, sequencing, guards, recovery), and
-leaves only irreducible semantic decisions as typed signatures — exported as a
-deterministic `.jdsl`.
+smaller frozen model runs: the harness captures traces, mines and verifies
+reusable structure, and leaves only irreducible decisions as typed signatures,
+exported as a deterministic `.jdsl`.
 
 ```bash
 jdsl harness serve                 # local capture daemon
@@ -197,17 +176,17 @@ jdsl compile <id> --out retail.jdsl
 jdsl package run retail.jdsl --tools tools.py --model <small-model>
 ```
 
-See [docs/harness_usage.md](docs/harness_usage.md) for the hands-on guide (all
-three capture tiers, compile, verify, run) and [docs/harness.md](docs/harness.md)
-for the design-to-code map.
+See [docs/harness_usage.md](docs/harness_usage.md) for the guide and
+[docs/harness.md](docs/harness.md) for the design.
 
 ## Docs
 
-[cantor-industries.github.io/jdsl-py](https://cantor-industries.github.io/jdsl-py/) — full docs (quickstart, concepts, API reference, providers, TUI, harness).
+[cantor-industries.github.io/jdsl-py](https://cantor-industries.github.io/jdsl-py/) — quickstart, concepts, API reference, providers, TUI, harness.
 
 ## Status
 
-Active development. Core runtime, combinator API, signatures, and Anthropic / OpenAI-compatible backends are stable.
+Active development. Core runtime, combinator API, signatures, and provider
+backends are stable.
 
 ## License
 
