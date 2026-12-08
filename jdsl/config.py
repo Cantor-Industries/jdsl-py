@@ -29,14 +29,28 @@ BASE_URLS = {
     "tinker": "https://tinker.thinkingmachines.dev/services/tinker-prod/oai/api/v1",
 }
 
+# Model-id organizations hosted only on Tinker. Native DeepSeek's own API uses
+# bare ids (`deepseek-chat`), so an `org/model` id from one of these means
+# Tinker — including `openai/*`, which is Tinker's gpt-oss weights, not the
+# OpenAI API (that one uses bare `gpt-*` ids).
+TINKER_ORGS = ("thinkingmachines", "deepseek-ai", "qwen", "moonshotai", "nvidia",
+               "zai-org", "openai")
+
 
 def provider_for_model(model_id: str) -> str:
     name = model_id.lower()
+    org = name.split("/", 1)[0] if "/" in name else ""
+    # Tinker checkpoints and extended-context variants: `<org>/<model>:peft:<ctx>`
+    # (plus the free tier's `:free`), which no other provider uses.
+    if ":peft:" in name or name.endswith(":free"): return "tinker"
+    # `<org>/<model>` from a Tinker-hosted org wins over any bare-prefix rule:
+    # DeepSeek's own API has no `deepseek-ai/...` ids, only `deepseek-chat`.
+    if org in TINKER_ORGS: return "tinker"
     if name.startswith("claude"): return "anthropic"
     if name.startswith("deepseek"): return "deepseek"
     if name.startswith(("gpt", "o1", "o3", "o4")): return "openai"
     if name.startswith("gemini"): return "google"
-    if name.startswith(("thinkingmachines/", "inkling")): return "tinker"
+    if name.startswith("inkling"): return "tinker"
     return "anthropic"
 
 
