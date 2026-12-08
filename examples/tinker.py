@@ -1,7 +1,7 @@
-"""Probe small-step `predict` leaves on Tinker's Inkling base model.
+"""Probe small-step `predict` leaves on Tinker.
 
-Inkling is not instruction-tuned; the raw output may not follow a leaf's
-instructions, and a successful `predict` status does not validate correctness.
+Runs two chained `predict` steps against a Tinker chat model. Output is printed
+raw and unvalidated, so a successful status does not mean the answer is correct.
 
 Run: uv run jdsl run examples/tinker.py -i question="..."
 Or:  uv run python examples/tinker.py
@@ -12,7 +12,7 @@ from jdsl import predict, root, seq
 
 skill = (
     root("Tinker small steps", system="Work only on the current step. Be concise.")
-    .model("thinkingmachines/Inkling")
+    .model("deepseek-ai/DeepSeek-V4.1-Flash:peft:262144")
     .do(
         seq(
             predict(

@@ -1,6 +1,6 @@
 """The LLM backend. LanguageModel.generate dispatches by model-id prefix,
 pulls keys from per-provider routers, and rotates them on auth/rate-limit
-failures. Tinker base models use its OpenAI-compatible text-completions API."""
+failures. Tinker models use its OpenAI-compatible chat-completions API."""
 
 from __future__ import annotations
 
@@ -15,6 +15,12 @@ DEFAULT_MODEL = "claude-opus-4-8"
 _MAX_ATTEMPTS = 5
 _TRANSIENT_ATTEMPTS = 3
 _BACKOFF_BASE_SECONDS = 0.5
+
+# Tinker chat models burn reasoning tokens from the same budget as the answer
+# (a hybrid model like DeepSeek-V4.1-Flash spends 30-150 tokens thinking before
+# it emits anything), so a small cap yields `finish_reason=length` with no text.
+# This is an output ceiling, not a cost: unused tokens are never billed.
+_TINKER_MAX_TOKENS = 4096
 
 
 class _RetryableAuthError(Exception):
@@ -75,8 +81,6 @@ class LanguageModel:
         ModelTurn: final text, or tool calls to run and feed back. Used by react."""
         model = model_id or DEFAULT_MODEL
         provider = config.provider_for_model(model)
-        if provider == "tinker":
-            raise RuntimeError("Tinker models support predict/generate only; react requires chat tool calling.")
         router = self._router(provider)
         backend = _anthropic_converse if provider == "anthropic" else _openai_converse
         last_error: Exception | None = None
@@ -130,26 +134,44 @@ def _openai_compatible_generate(*, api_key, provider, model, system, messages) -
 
 
 def _tinker_generate(*, api_key, provider, model, system, messages) -> str:
-    """Generate from Tinker's base-model completions endpoint.
+    """Generate from Tinker's OpenAI-compatible inference API.
 
-    Tinker accepts a single text prompt for base models; its endpoint does not
-    support the chat-completions request used by the other OpenAI-compatible
-    providers.
+    Tinker serves chat/instruction-tuned models on `/chat/completions`, which is
+    what jdsl wants for `predict` leaves. Its pretrained *base* models reject
+    chat ("Base model ... is not a chat model"), so those fall back to the raw
+    `/completions` text-continuation endpoint.
     """
     import openai
     client = openai.OpenAI(api_key=api_key, base_url=config.BASE_URLS[provider])
-    prompt = _to_completion_prompt(system, messages)
+    chat = ([{"role": "system", "content": system}] if system else []) + [
+        {"role": m["role"], "content": m["content"]} for m in messages]
     try:
-        response = client.completions.create(
-            model=model,
-            prompt=prompt,
-            max_tokens=256,
-        )
+        try:
+            response = client.chat.completions.create(
+                model=model, max_tokens=_TINKER_MAX_TOKENS, temperature=0,
+                messages=chat)  # type: ignore[arg-type]
+        except openai.BadRequestError as err:
+            if "is not a chat model" not in str(err):
+                raise
+            response = client.completions.create(
+                model=model, max_tokens=_TINKER_MAX_TOKENS, temperature=0,
+                prompt=_to_completion_prompt(system, messages))
+            return response.choices[0].text or ""
     except (openai.AuthenticationError, openai.PermissionDeniedError, openai.RateLimitError) as err:
         raise _RetryableAuthError from err
     except (openai.APITimeoutError, openai.APIConnectionError, openai.InternalServerError) as err:
         raise _RetryableTransientError from err
-    return response.choices[0].text or ""
+    choice = response.choices[0]
+    text = choice.message.content or ""
+    if not text and choice.finish_reason == "length":
+        # Reasoning models spend the budget thinking first; an empty reply means
+        # the cap was hit before any answer token. Surface it instead of letting
+        # a leaf record a blank string as a successful prediction.
+        raise RuntimeError(
+            f"Tinker model {model!r} hit its {_TINKER_MAX_TOKENS}-token limit while still "
+            "reasoning and returned no answer text; raise _TINKER_MAX_TOKENS or pass "
+            "reasoning_effort=False for a hybrid model.")
+    return text
 
 
 def _anthropic_converse(*, api_key, provider, model, system, messages, tools) -> ModelTurn:

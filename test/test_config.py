@@ -17,6 +17,15 @@ from jdsl import config
         ("gemini-2.0", "google"),
         ("thinkingmachines/Inkling", "tinker"),
         ("inkling-base", "tinker"),
+        ("deepseek-ai/DeepSeek-V4.1-Flash:peft:262144", "tinker"),  # Tinker id, not api.deepseek.com
+        ("deepseek-ai/DeepSeek-V4.1-Flash", "tinker"),  # org wins; bad id, but Tinker's to reject
+        ("thinkingmachines/Inkling-2-Mini:peft:65536:free", "tinker"),
+        ("Qwen/Qwen3.5-9B-Base", "tinker"),
+        ("moonshotai/Kimi-K2.6", "tinker"),
+        ("nvidia/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16", "tinker"),
+        ("zai-org/GLM-5.3-Flash:peft:262144", "tinker"),
+        ("openai/gpt-oss-20b", "tinker"),  # Tinker's gpt-oss weights, not the OpenAI API
+        ("gpt-4o", "openai"),
         ("something-unknown", "anthropic"),  # default
     ],
 )

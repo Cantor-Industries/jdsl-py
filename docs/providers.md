@@ -8,21 +8,27 @@ from the id:
 | Model id prefix | Provider | Backend |
 | --------------- | -------- | ------- |
 | `claude-*` | `anthropic` | Anthropic SDK |
-| `deepseek-*` | `deepseek` | OpenAI SDK with `https://api.deepseek.com` |
+| `deepseek-*` (bare, e.g. `deepseek-chat`) | `deepseek` | OpenAI SDK with `https://api.deepseek.com` |
+| `deepseek-ai/*` | `tinker` | OpenAI SDK chat completions |
 | `gpt-*`, `o1/o3/o4-*` | `openai` | OpenAI SDK |
 | `gemini-*` | `google` | provider slot exists; backend is not wired yet |
-| `thinkingmachines/*`, `inkling*` | `tinker` | OpenAI SDK text completions |
+| `thinkingmachines/*`, `inkling*` | `tinker` | OpenAI SDK chat completions |
+| `qwen/*`, `moonshotai/*`, `nvidia/*`, `zai-org/*`, `openai/*` | `tinker` | OpenAI SDK chat completions |
+| any id containing `:peft:` or ending `:free` | `tinker` | OpenAI SDK chat completions |
 
 ```python
-root("S").model("deepseek-chat")   # DeepSeek
+root("S").model("deepseek-chat")   # DeepSeek's own API
 root("S").model("claude-opus-4-8") # Anthropic
+root("S").model("deepseek-ai/DeepSeek-V4.1-Flash:peft:262144")  # Tinker
 ```
 
-DeepSeek is OpenAI-compatible, so it runs through the OpenAI SDK with a DeepSeek
-base URL. Tinker base models use the OpenAI SDK's `completions.create` endpoint
-with a plain-text prompt; they do not use `chat.completions` or function
-calling. OpenAI-compatible chat calls use `temperature=0` for stable structured
-output.
+DeepSeek has two homes: the `deepseek-ai/<org-id>` form with `:peft:` is
+Tinker's copy, while bare `deepseek-chat`-style ids go to DeepSeek's own API.
+Tinker models use the OpenAI SDK's `chat.completions` endpoint (tool calling,
+streaming, and `reasoning_content` all work); Base models such as
+`Qwen/Qwen3.5-9B-Base` transparently fall back to `completions`. See
+`docs/draft/tinker_usage.md` for the full, verified Tinker guide. OpenAI-compatible
+chat calls use `temperature=0` for stable structured output.
 
 ## Keys
 
@@ -46,19 +52,21 @@ jdsl config list
 
 `config list` masks key values.
 
-For Tinker, set `TINKER_API_KEY` and use a base model such as
-`thinkingmachines/Inkling`:
+For Tinker, set `TINKER_API_KEY` and use a Tinker model id such as
+`thinkingmachines/Inkling` or `deepseek-ai/DeepSeek-V4.1-Flash:peft:262144`:
 
 ```python
-root("classify").model("thinkingmachines/Inkling")
+root("classify").model("deepseek-ai/DeepSeek-V4.1-Flash:peft:262144")
 ```
 
-Tinker currently supports bounded text generation for JDSL `predict` leaves.
-The base `thinkingmachines/Inkling` model is not instruction-tuned: it may
-continue with unrelated text after a correct prefix, so it is not suitable for
-exact branching or structured behavior contracts without a compatible
-instruction-tuned model or provider-side constrained decoding. `react` leaves
-require chat tool calling and fail explicitly for Tinker models.
+Tinker supports both `predict` and `react` leaves. Chat models get the
+`chat.completions` endpoint (with tool calling and native reasoning); Base models
+fall back to text completion. Because reasoning tokens are billed from the same
+`max_tokens` budget, jdsl gives Tinker calls a 4096-token ceiling and raises
+rather than recording an empty prediction if a model exhausts it while still
+thinking. Instruct the model in the `predict` signature as usual; if your id
+lacks the `:peft:` suffix it will be rejected with `400 Sampling is not
+supported`, so copy ids verbatim from `docs/draft/tinker_usage.md`.
 
 ## Routing and Rotation
 
