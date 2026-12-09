@@ -4,8 +4,9 @@ Evaluation artifacts for the v0.1 milestone defined in
 `docs/draft/JDSL-Bench-v0.1-Coding-Agent-Directive.md` (that draft is
 git-ignored and local-only; it is the contract this directory implements).
 
-Status: **B02 complete** (B01 pinned baseline + audit reproduction; B02 adds the
-v1 edge/slot scorer beside legacy v0). Nothing here is a performance claim.
+Status: **B03 complete** (B01 pinned baseline + audit reproduction; B02 adds the
+v1 edge/slot scorer beside legacy v0; B03 adds the verification obligation
+ledger). Nothing here is a performance claim.
 
 | File | What it is |
 | --- | --- |
@@ -24,6 +25,7 @@ v1 edge/slot scorer beside legacy v0). Nothing here is a performance claim.
 .venv/bin/python benchmarks/v0.1/probes/p30_w1_host_import.py
 .venv/bin/python benchmarks/v0.1/probes/d16_fixture_defect.py
 .venv/bin/python benchmarks/v0.1/probes/b02_scoring_v1.py
+.venv/bin/python benchmarks/v0.1/probes/b03_verification_ledger.py
 ```
 
 All probes are network-free and deterministic, and write only to temp dirs.
@@ -48,6 +50,7 @@ Work is one ticket per branch, stacked on the pinned baseline (`9f19841`):
 | `b01-pin-baseline` | `5dbda9e` | B01 baseline pin + audit reproduction, then B01.5 doc-accuracy fixes |
 | `chore-lint-cleanup` | `e5d5186` | clears the 56 pre-existing ruff errors (behaviour-neutral) |
 | `b02-scoring-v1` | `72d3633` | B02 edge/slot scorer v1, tests and the findings it raised |
+| `b03-verification-ledger` | (this branch) | B03 obligation ledger: counts, fractions, admission, pre-action guards |
 
 Each branch builds on the previous one and is green on its own. None is pushed;
 `d35-emit-residual` is left matching `origin`. Merge order is bottom-up: B01 →

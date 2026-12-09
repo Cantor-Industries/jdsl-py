@@ -234,3 +234,57 @@ summary cell are byte-identical; only `v1_*` keys and `n_rows` were added.
 
 Rollback: revert the B02 commit; v0 scoring and the runner's v0 columns are
 unaffected.
+
+## 10. B03 — verification obligation ledger
+
+`compiler/verify.py` no longer reduces verification to two counters. Each check
+is an `Obligation(episode, phase, kind, node, consumer, source, expected,
+observed, result)` with `result` in `pass / fail / unknown / not_applicable`.
+
+### Fractions (§B03)
+
+For N applicable obligations (P+F+U; not-applicable excluded):
+
+| Field | Formula | Zero denominator |
+| --- | --- | --- |
+| `checked_fraction` | (P+F)/N | `None` |
+| `pass_fraction_checked` | P/(P+F) | `None` |
+| `confirmed_fraction` | P/N | `None` |
+| `replay_coverage` (legacy) | alias of `confirmed_fraction` | `None`, never 1.0 |
+
+Verified arithmetic (`probes/b03_verification_ledger.py`): 20 pass + 80 unknown
+gives checked `0.2`, pass-among-checked `1.0`, confirmed `0.2`; zero checks gives
+`None` for all three.
+
+### Admission (distinct from `ok`)
+
+`rejected` (invalid/empty IR or a failed obligation) · `experimental` (valid, some
+passes, unknowns remain) · `replay_supported` (every applicable obligation
+observed and passed). None means executable or deployable.
+
+`verification.ok` stays a conservative "not rejected": a clean W0 compile has no
+failures but three *unknown* caller inputs, so it is `experimental` and `ok`, with
+`replay_coverage` 0.667 rather than the old 1.0. That is the honest reading; the
+old 1.0 came from a `1.0` fallback and from not replaying caller inputs at all.
+
+### E05 / E06 / E10
+
+* **E05** zero checks: `replay_coverage` is `None` and the run is `rejected`
+  (`probe` reports NOT REPRODUCED).
+* **E06** a guard is judged on the state *before* its protected action; a correct
+  refusal is `not_applicable`; a failed episode with no branch evidence is
+  `unknown`; a guard that controls no action and is false in a successful episode
+  is `fail`.
+* **E10** no successful episode: `admission=rejected`, `ok=False`, every fraction
+  `null`; the manifest records it and the loader still rejects the empty tree.
+
+### Compatibility
+
+`replay_checks` / `replay_passed` / `problems` / `to_dict()` are retained (now
+derived from the ledger); the manifest gains additive `admission`, `counts`,
+`checked_fraction`, `pass_fraction_checked`, `confirmed_fraction`. Package
+digests change only because `verification` content changed; this is an additive
+manifest schema change, not a migration.
+
+Rollback: revert the B03 commit; the old counters are reproducible from the
+ledger if needed.

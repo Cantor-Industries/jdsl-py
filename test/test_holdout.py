@@ -61,9 +61,13 @@ def test_held_out_report_fields_present_when_requested():
     assert report["held_out"]["episodes"] == len(held_ids)
     assert report["held_out"]["structural_ok"] is True
     assert report["held_out"]["replay_checks"] > 0
-    assert report["held_out"]["replay_passed"] == report["held_out"]["replay_checks"]
-    # the train-side verification is reported exactly as before
-    assert result.verification.replay_coverage == 1.0
+    # B03: no failure in the held-out replay either; unknowns (e.g. caller inputs)
+    # are counted separately, not folded into "passed".
+    assert report["held_out"]["counts"]["failed"] == 0
+    assert report["held_out"]["checked_fraction"] <= 1.0
+    # the train-side verification has no failures and is not rejected
+    assert result.verification.counts()["failed"] == 0
+    assert result.verification.ok
 
 
 def test_default_compile_has_no_held_out_section():
@@ -160,11 +164,11 @@ def test_seeded_coincidence_passes_train_replay_fails_held_out():
     actions = {n.tool: n for n in result.compiled.ir.walk() if isinstance(n, IRAction)}
     assert actions["notify"].arguments["reference"] == {"ref": "customer.id"}
     assert result.verification.ok
-    assert result.verification.replay_coverage == 1.0  # in-sample looks perfect
+    assert result.verification.counts()["failed"] == 0  # in-sample has no failures
 
     # held-out replay exposes it
     held = result.report()["held_out"]
     assert held["replay_checks"] > 0
-    assert held["replay_passed"] < held["replay_checks"]
-    assert held["replay_coverage"] < 1.0
+    assert held["counts"]["failed"] > 0
+    assert held["confirmed_fraction"] < 1.0
     assert any("notify" in p and "customer.id" in p for p in held["problems"])

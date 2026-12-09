@@ -2,10 +2,10 @@ E01      REPRODUCED       correct={1.0,1.0}, swapped-same-pathset={1.0,1.0}
 E02      REPRODUCED       input_accuracy=1.0 for an IR with a wrong constant; spurious_rate=0.0 is ref-only
 E03      REPRODUCED       W0 truth has guard/residual keys=False/False; _guard_recovered=None, _residual_recovered=None for a spurious guard+predict
 E04      NOT REPRODUCED   run_benchmark params=['seeds', 'n_episodes', 'worlds', 'infer_residuals', 'scoring']; _FIELDS missing=['input_accuracy']; summarise() emits no per-cell denominator
-E05      REPRODUCED       checks=0, coverage=1.0, ok=True
-E06      REPRODUCED       final-state guard eval=True, failed-episode auto-pass=True
+E05      NOT REPRODUCED   checks=0, coverage=None, admission=rejected, ok=False
+E06      NOT REPRODUCED   final-state guard eval=False, failed-episode auto-pass=False
 E07      REPRODUCED       train=['ep_0', 'ep_1', 'ep_3', 'ep_4', 'ep_5', 'ep_6', 'ep_7'], held=['ep_2']; all payloads identical
 E08      REPRODUCED       World exposes structural truth only; missing=['bind_tools', 'caller_input', 'check', 'reset']
 E09      REPRODUCED       first-source selection=True, positional slots skipped=True
-E10      REPRODUCED       children=0, stats={'note': 'no successful episode to compile'}, loader=rejected: sequence node 'empty_flow' has no children
+E10      NOT REPRODUCED   children=0, stats={'note': 'no successful episode to compile'}, admission=rejected, ok=False, loader=rejected: sequence node 'empty_flow' has no children
 E-extra  REPRODUCED       unlisted-file: ACCEPTED | traversal: ACCEPTED | consistent-tamper: ACCEPTED | predict bool-as-int accepted=True; out-of-maximum=(99, True)

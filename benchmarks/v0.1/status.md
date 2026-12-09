@@ -40,7 +40,7 @@ baseline, not a regression.
 | P13 controlled failure | merged | `test_d6_authored_ref_missing_still_raises` passes | — | — |
 | P14 manifest-listed sigs | merged | Passing test | Unlisted *non*-signature files still accepted | P2 |
 | P15 no silent failed skeleton | merged | Passing test | — | — |
-| P16 no promote on replay | merged | `promote_replay_verified` is a no-op; **no dedicated regression test** | Add one when touching verify (B03) | P1 |
+| P16 no promote on replay | merged; B03 adds ledger + test | no-op pinned by `test_replay_never_upgrades_provenance_to_e4` | — | done |
 | P17 evidence floor | merged | `_ACCEPTED_DATAFLOW={E2,E3,E4}`, `INFER_MIN_SUPPORT=3`; `test_support_floor_blocks_a_two_episode_coincidence` passes for *inference* | Dataflow still accepts 2-episode E1? (D5 above shows coincidence at 2) | P0 (B02) |
 | P18 randomized e2e fixture | merged via #29 | `test_compiler._capture` varies index and list order | — | — |
 | P19 recovery args | merged via #29 | `test_compiled_recovery_action_carries_arguments` passes | — | — |
@@ -82,7 +82,7 @@ baseline, not a regression.
 | --- | --- | --- |
 | D1 host traces lose decisions | fixed by P35 (flag) | Reproduced off-flag (host probe replay 5/6); fixed on-flag |
 | D2 no learned guards | open | Reproduced (`guard_recovered=0.0`, 0 `IRGuard`) |
-| D3 verification circular | P16 removed promotion | `promote_replay_verified` is a no-op; **no test pins it** |
+| D3 verification circular | P16 removed promotion; B03 pins it | `promote_replay_verified` is a no-op, now pinned by a regression test |
 | D4 failed episodes as skeleton | fixed P15 | Not reproduced |
 | D5 weak evidence accepted | P17 raised floor | Dataflow floor is E2 (≥3 support); 2-episode coincidence still becomes a ref (see P06) |
 | D6 bad index recovery | fixed P13 | Not reproduced for compiled refs |
@@ -110,12 +110,12 @@ unless noted.
 | E02 `input_accuracy` literal | **fixed in B02** (measured numerator/denominator) | B02 |
 | E03 null truth escapes guard/residual metrics | **fixed in B02** (`zero_invented`, `guard_fp`) | B02 |
 | E04 runner has no flags/denominators | **fixed in B02** (probe now reports NOT REPRODUCED) | B02 |
-| E05 vacuous replay = 1.0 | reproduced | B03 |
-| E06 guard uses final state / failed-episode pass | reproduced | B03 |
+| E05 vacuous replay = 1.0 | **fixed in B03** (coverage null; vacuous run rejected) | B03 |
+| E06 guard uses final state / failed-episode pass | **fixed in B03** (pre-action state; refusal=NA, failure=unknown) | B03 |
 | E07 split hashes ids only | reproduced | B03/B04 |
 | E08 no execution contract | reproduced | B05 |
 | E09 residual detector first-source | reproduced | B07 |
-| E10 no-success compiles empty | reproduced; loader rejects it | B03 |
+| E10 no-success compiles empty | **fixed in B03** (`admission=rejected`, `ok=False`, null fractions) | B03 |
 | E11 status drift | partially addressed by this ticket + `baseline.md` §7 | B12 |
 | E12 licensing | **owner decision** | — |
 
