@@ -283,7 +283,10 @@ def test_compile_verify_export_run(tmp_path):
 
     # structure + verification
     assert result.verification.structural_ok, result.verification.to_dict()
-    assert result.verification.replay_coverage == 1.0
+    # B03: replay_coverage is P/N. W0's caller input is not in captured state, so
+    # it is unknown, not a pass; nothing failed and the artifact is not rejected.
+    assert result.verification.counts()["failed"] == 0
+    assert result.verification.pass_fraction_checked == 1.0
     assert result.verification.ok
 
     # burden: the model only makes the one semantic decision

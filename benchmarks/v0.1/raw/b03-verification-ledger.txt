@@ -1,0 +1,29 @@
+== §B03 arithmetic: 20 pass, 80 unknown ==
+  checked=0.2 (expect 0.2)  pass_checked=1.0 (expect 1.0)  confirmed=0.2 (expect 0.2)
+
+== E05: zero checks ==
+  empty        admission=rejected         ok=False
+               counts={'applicable': 0, 'passed': 0, 'failed': 0, 'unknown': 0, 'not_applicable': 0}
+               checked=None pass_checked=None confirmed=None
+  zero-check coverage is None and admission is rejected (not pass)
+
+== clean worlds: no failures, unknowns are caller inputs ==
+  w0           admission=experimental     ok=True
+               counts={'applicable': 9, 'passed': 6, 'failed': 0, 'unknown': 3, 'not_applicable': 0}
+               checked=0.6667 pass_checked=1.0 confirmed=0.6667
+  w2           admission=experimental     ok=True
+               counts={'applicable': 14, 'passed': 10, 'failed': 0, 'unknown': 4, 'not_applicable': 0}
+               checked=0.7143 pass_checked=1.0 confirmed=0.7143
+
+== E06: guard semantics ==
+  mutated ref  admission=rejected         ok=False
+               counts={'applicable': 9, 'passed': 3, 'failed': 3, 'unknown': 3, 'not_applicable': 0}
+               checked=0.6667 pass_checked=0.5 confirmed=0.3333
+  failures: 3, first problem: replay ep_0: ref get_order.order_id [orders[99].id] did not resolve; recorded '#W420'
+
+== admission taxonomy ==
+  rejected       : failed obligation or invalid/empty IR
+  experimental   : valid + some pass, but unknowns remain (normal for
+                   captures that omit caller inputs)
+  replay_supported: valid, every applicable obligation observed and passed
+  (none of these is executable correctness or deployment authorization)
