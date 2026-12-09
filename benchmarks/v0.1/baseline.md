@@ -288,3 +288,76 @@ manifest schema change, not a migration.
 
 Rollback: revert the B03 commit; the old counters are reproducible from the
 ledger if needed.
+
+## 11. B04 — frozen datasets, split validation, and an independent checker
+
+B04 makes the benchmark test *itself* before it is allowed to say anything about
+the compiler. It is still the public development suite: nothing here is a blind
+result.
+
+### Splits are by group, not by row (§3.3)
+
+`jdsl_harness/eval/split.py` keys a dataset by **normalized instance identity**
+(tool sequence + non-target argument values), not by a random id. `validate_split`
+rejects, before any compile:
+
+* an identical payload under two ids across splits (E07);
+* a paraphrase sharing a scenario identity;
+* a group whose episodes straddle splits;
+* **generator-seed reuse** (one seed = one planted instance);
+* a **shared target/entity label** on both sides;
+* a **held-out branch family** that straddles splits;
+* a **checker-only answer key** in the compiler-visible payload.
+
+`ValidationResult.raise_for_leaks()` is called by `datasets.build_manifest`, so a
+leaky dataset cannot be frozen into a legitimate-looking manifest. A hash of the
+episode id is kept (`split.id_hash_partition`) only as a **historical replay
+partition**; it is not a split.
+
+One honest correction: the reserved-field set initially included `verdict`, which
+a real trace records in `episode.outcome` as the environment's own label. That
+would have rejected **every** real episode; the set now holds answer keys only
+(`expected_outcome`, `oracle_answer`, `hidden_truth`, `answer_key`, `checker`,
+`target_value`). A test pins that a real W0 trace passes the gate.
+
+### Truth labels and the checker
+
+`jdsl_harness/eval/checker.py` gives every world a versioned `TruthLabel`
+(`TRUTH_VERSION`) and an `OutcomeChecker` that reads only the final blackboard and
+the action audit — never a compiled IR. It must pass the oracle's own run and kill
+every mutant: wrong id, unapproved write, **incorrect amount**, missing completion,
+collateral mutation, false success status, and missing target. Mutants include a
+mutated trace (canonical hash changes) and a mutated package (wrong target is
+rejected), not only mutated labels. A no-op may win a *denied* (refusal) case but
+never an *allowed* one, across all four public worlds.
+
+### Baselines and retained rows
+
+`datasets.baseline_rows` runs the compiler plus three baselines — **no-op**,
+**random**, and **adjacency** (replay the first success's tool sequence literally)
+— and emits every `(baseline, world, seed)` cell with an explicit `outcome`
+(`ok` / `failed_compile` / `error`) and cause. `ensure_complete` fails on a dropped
+baseline or a missing cell, so rows are never silently discarded. On the public
+suite (4 worlds × 3 seeds × 4 baselines = 48 rows): compiler mean ref-recall 1.0,
+all three baselines 0.0 — the adjacency baseline copies constants, not refs, so it
+is honestly a skeleton, not a competitor.
+
+### Freezing
+
+`datasets.build_manifest` records `config_hash`, `split_hash` (dataset content +
+seeds + worlds + config) and `rows_hash` (order-independent). The run is
+reproducible: the same config yields the same `rows_hash`.
+
+### Public vs owner-final
+
+`protocol.md` defines two pipelines. Public worlds (`w0/w1/w2/wb`) are
+**development** evidence; `wb` was read by agents and is not blind.
+`resolve_config` raises if a public world is declared `split="final"`. The
+owner-final pipeline uses `private_world_template.md`, which describes an
+independent world registered outside this repo — a template, not a public claim
+that a visible world is blind.
+
+### Evidence
+
+`probes/b04_frozen_datasets.py` → `raw/b04-frozen-datasets.txt`; audit findings
+regenerated (`E07` now NOT REPRODUCED for split claims).

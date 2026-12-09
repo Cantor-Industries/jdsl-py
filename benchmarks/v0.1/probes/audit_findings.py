@@ -164,7 +164,15 @@ def e06_guard_uses_final_state_and_failed_episodes() -> None:
 
 
 def e07_split_hashes_ids_only() -> None:
-    """Identical payloads under different ids straddle the train/held-out split."""
+    """Identical payloads under different ids straddle an id-hash split.
+
+    B04 keeps `split_episodes` as a *historical replay partition* (it must stay
+    deterministic) but adds `validate_split`, which rejects exactly this overlap
+    before compile. The defect is reproduced if the id-hash split is presented as
+    a blind split; it is not reproduced if the validator refuses it.
+    """
+    from jdsl_harness.eval.split import validate_split
+
     def ep(i: int, eid: str) -> NormEpisode:
         e = NormEpisode(episode_id=eid)
         e.success = True
@@ -175,11 +183,13 @@ def e07_split_hashes_ids_only() -> None:
 
     eps = [ep(7, f"ep_{i}") for i in range(8)]
     train, held = split_episodes(eps, 0.33)
-    leak = bool(train) and bool(held)
-    verdict = "REPRODUCED" if leak else "NOT REPRODUCED"
+    id_hash_leaks = bool(train) and bool(held)
+    guarded = not validate_split({"train": train, "final": held}).ok
+    presented_as_blind = id_hash_leaks and not guarded
+    verdict = "REPRODUCED" if presented_as_blind else "NOT REPRODUCED"
     record("E07", verdict,
-           f"train={[e.episode_id for e in train]}, held={[e.episode_id for e in held]}; "
-           "all payloads identical")
+           f"id-hash split collides={id_hash_leaks}, validator rejects={guarded}; "
+           "id-hash kept only as a historical replay partition")
 
 
 def e08_no_execution_contract() -> None:

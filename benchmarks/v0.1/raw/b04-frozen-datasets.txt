@@ -1,0 +1,24 @@
+== config ==
+  {'mode': 'recovery', 'worlds': ['w0', 'w1', 'w2', 'wb'], 'seeds': [1, 2, 3], 'n_episodes': 3, 'split': 'dev'}
+  config_hash=0d20a06154e2b973...
+
+== leak rejection before compile (E07) ==
+  split ok=False kinds=['duplicate', 'near_duplicate']
+
+== retained rows ==
+  rows=48 (4 worlds x 3 seeds x 4 baselines)
+  outcomes={'ok': 48}
+  jdsl       mean ref_recall=1.0
+  noop       mean ref_recall=0.0
+  random     mean ref_recall=0.0
+  adjacency  mean ref_recall=0.0
+
+== reproducibility ==
+  rows_hash=08680c68329f9b39...
+  rerun identical=True
+
+== frozen manifest ==
+  config_hash=0d20a06154e2b973...
+  split_hash=a2227af722fb9b2f...
+  rows_hash=08680c68329f9b39...
+  n_rows=48 n_attempted=48
