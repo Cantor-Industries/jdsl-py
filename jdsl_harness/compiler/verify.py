@@ -444,6 +444,12 @@ def split_episodes(episodes: list[NormEpisode],
     a pure function of episode ids, not of list order or of Python's salted
     `hash`). Held-out episodes are never used for mining or staticization; they
     exist so replay can be measured out-of-sample.
+
+    NOT a blind benchmark split. Two ids carrying the same payload can land on
+    opposite sides (E07), so this is only a *historical replay partition*. For a
+    train/dev/final split that claims to be blind, use
+    `jdsl_harness.eval.split.validate_split` (which rejects exactly this leak)
+    plus `freeze` for the manifest.
     """
     if not 0 < held_out_fraction < 1:
         raise ValueError("held_out_fraction must be between 0 and 1 (exclusive)")
