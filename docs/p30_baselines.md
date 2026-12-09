@@ -75,3 +75,14 @@ limits, established in `benchmarks/v0.1/baseline.md` and
 - These rows predate the JDSL-Bench v0.1 **v1** metrics. New measurements must be
   published beside them under a v1 schema, never in place of them.
 
+
+### B02 update (v1 metrics published beside these rows)
+
+The v0 caveats above still describe the rows in this file, which are preserved
+unchanged. B02 adds `jdsl_harness/eval/scoring_v1.py` (edge/slot truth) and
+`v1_*` columns on `run_benchmark`; see `benchmarks/v0.1/baseline.md` §9 for the
+side-by-side evidence. On the same compiles, the v0 fields in
+`benchmarks/v0.1/raw/p30-legacy-v0.json` reproduce exactly; only additive keys
+appear beside them. The W2 guard gap shown above (`guard_recovered=0.0`) is
+unchanged in v1 (`guard_recall=0.0`, denominator 1), confirming it is a real
+compiler limitation, not a scoring artefact.

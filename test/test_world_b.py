@@ -70,7 +70,10 @@ def test_world_b_compiles_to_planted_ground_truth():
     result = compile_behavior(world.generate_episodes(3, capture_id="wb_test"),
                               name="wb")
     assert result.verification.ok
-    assert result.verification.replay_coverage == 1.0
+    # B03: P/N; the caller input `email` is unknown, so this is < 1.0, but no
+    # obligation failed.
+    assert result.verification.counts()["failed"] == 0
+    assert result.verification.pass_fraction_checked == 1.0
 
     score = score_ir(result.compiled.ir, ground_truth_b(world))
     assert score["ref_precision"] == 1.0

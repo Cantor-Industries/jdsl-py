@@ -179,3 +179,185 @@ done
 ```
 
 All probes are offline and deterministic; none writes outside a temp dir.
+
+## 9. B02 — structural recovery scorer v1
+
+`eval/scoring_v1.py` is a new module; `eval/scorer.py` (v0) is untouched so
+legacy rows stay reproducible. Nothing in `jdsl_harness/compiler/` changed.
+
+### What v1 measures
+
+The unit of scoring is an obligation, matched one-to-one, not a path string:
+
+| Kind | Identity used for matching |
+| --- | --- |
+| edge | `(consumer_tool, consumer_occurrence, consumer_argument, source_path)` |
+| input | the declared action slot that must carry a caller value |
+| constant | a slot that must hold a literal; a ref here is an edge FP |
+| capability | presence, dependency order, forbidden calls, final completion |
+| guard | semantic predicate (allowed vs denied on a finite domain) **and** placement before the protected action |
+| residual | signature presence, candidate-collection binding through the index, and downstream consumer binding |
+
+Undefined is `None`, never `1.0`: no truth and no predictions gives
+precision/recall `None` plus `zero_invented=True`; positive truth with no
+predictions gives recall `0.0` and precision `None`, so an empty graph cannot win
+by abstaining. `ref_spurious_rate` (refs only) and `structural_spurious_rate`
+(all kinds) are separate. Every rate has a `*_denominator` sibling.
+
+### Evidence
+
+`probes/b02_scoring_v1.py` → `raw/b02-scoring-v1.txt`:
+
+* **E01** swapped refs: v0 precision/recall stay `1.00/1.00`; v1 drops to
+  `tp=0 fp=2 fn=2`.
+* **E02** constant in an input slot: `input_tp=0 input_fn=1`, `accuracy=0.0`,
+  `denominator=1` (was a literal 1.0).
+* **E03** guard in a no-guard world: v0 `spurious_rate=0.000`; v1
+  `guard_fp=1`, `structural_spurious_rate=0.167` while `ref_spurious_rate=0.0`.
+* **E04** `run_benchmark` accepts `infer_residuals`; probe now prints
+  `NOT REPRODUCED`. v0 columns are unchanged and are a prefix of the CSV header;
+  `v1_*` columns are appended.
+* W2 guard recall is `0.0` with `guard_denominator=1` — the D2 gap is unchanged.
+
+`raw/p30-legacy-v0.json` was regenerated: all ten v0 fields per row and per
+summary cell are byte-identical; only `v1_*` keys and `n_rows` were added.
+
+### Findings raised, not fixed here
+
+* **D18** — W0's teacher always emits `predict(resolve_target)` while W0's truth
+  declares no residual, so `residual_recovered=None` hides one model call per
+  run and v1 honestly reports `residual_fp=1` (hence W0's `0.167`). Pinned by
+  `test_eval_w0_residual_fixture.py` (xfail). The fix is a fixture choice, not a
+  compiler change, and is left to the owner.
+* **D17** — the authoring guide's "minimal example shape" line is not parseable
+  JSON (found while clearing lint debt in the B02-prep commit).
+
+Rollback: revert the B02 commit; v0 scoring and the runner's v0 columns are
+unaffected.
+
+## 10. B03 — verification obligation ledger
+
+`compiler/verify.py` no longer reduces verification to two counters. Each check
+is an `Obligation(episode, phase, kind, node, consumer, source, expected,
+observed, result)` with `result` in `pass / fail / unknown / not_applicable`.
+
+### Fractions (§B03)
+
+For N applicable obligations (P+F+U; not-applicable excluded):
+
+| Field | Formula | Zero denominator |
+| --- | --- | --- |
+| `checked_fraction` | (P+F)/N | `None` |
+| `pass_fraction_checked` | P/(P+F) | `None` |
+| `confirmed_fraction` | P/N | `None` |
+| `replay_coverage` (legacy) | alias of `confirmed_fraction` | `None`, never 1.0 |
+
+Verified arithmetic (`probes/b03_verification_ledger.py`): 20 pass + 80 unknown
+gives checked `0.2`, pass-among-checked `1.0`, confirmed `0.2`; zero checks gives
+`None` for all three.
+
+### Admission (distinct from `ok`)
+
+`rejected` (invalid/empty IR or a failed obligation) · `experimental` (valid, some
+passes, unknowns remain) · `replay_supported` (every applicable obligation
+observed and passed). None means executable or deployable.
+
+`verification.ok` stays a conservative "not rejected": a clean W0 compile has no
+failures but three *unknown* caller inputs, so it is `experimental` and `ok`, with
+`replay_coverage` 0.667 rather than the old 1.0. That is the honest reading; the
+old 1.0 came from a `1.0` fallback and from not replaying caller inputs at all.
+
+### E05 / E06 / E10
+
+* **E05** zero checks: `replay_coverage` is `None` and the run is `rejected`
+  (`probe` reports NOT REPRODUCED).
+* **E06** a guard is judged on the state *before* its protected action; a correct
+  refusal is `not_applicable`; a failed episode with no branch evidence is
+  `unknown`; a guard that controls no action and is false in a successful episode
+  is `fail`.
+* **E10** no successful episode: `admission=rejected`, `ok=False`, every fraction
+  `null`; the manifest records it and the loader still rejects the empty tree.
+
+### Compatibility
+
+`replay_checks` / `replay_passed` / `problems` / `to_dict()` are retained (now
+derived from the ledger); the manifest gains additive `admission`, `counts`,
+`checked_fraction`, `pass_fraction_checked`, `confirmed_fraction`. Package
+digests change only because `verification` content changed; this is an additive
+manifest schema change, not a migration.
+
+Rollback: revert the B03 commit; the old counters are reproducible from the
+ledger if needed.
+
+## 11. B04 — frozen datasets, split validation, and an independent checker
+
+B04 makes the benchmark test *itself* before it is allowed to say anything about
+the compiler. It is still the public development suite: nothing here is a blind
+result.
+
+### Splits are by group, not by row (§3.3)
+
+`jdsl_harness/eval/split.py` keys a dataset by **normalized instance identity**
+(tool sequence + non-target argument values), not by a random id. `validate_split`
+rejects, before any compile:
+
+* an identical payload under two ids across splits (E07);
+* a paraphrase sharing a scenario identity;
+* a group whose episodes straddle splits;
+* **generator-seed reuse** (one seed = one planted instance);
+* a **shared target/entity label** on both sides;
+* a **held-out branch family** that straddles splits;
+* a **checker-only answer key** in the compiler-visible payload.
+
+`ValidationResult.raise_for_leaks()` is called by `datasets.build_manifest`, so a
+leaky dataset cannot be frozen into a legitimate-looking manifest. A hash of the
+episode id is kept (`split.id_hash_partition`) only as a **historical replay
+partition**; it is not a split.
+
+One honest correction: the reserved-field set initially included `verdict`, which
+a real trace records in `episode.outcome` as the environment's own label. That
+would have rejected **every** real episode; the set now holds answer keys only
+(`expected_outcome`, `oracle_answer`, `hidden_truth`, `answer_key`, `checker`,
+`target_value`). A test pins that a real W0 trace passes the gate.
+
+### Truth labels and the checker
+
+`jdsl_harness/eval/checker.py` gives every world a versioned `TruthLabel`
+(`TRUTH_VERSION`) and an `OutcomeChecker` that reads only the final blackboard and
+the action audit — never a compiled IR. It must pass the oracle's own run and kill
+every mutant: wrong id, unapproved write, **incorrect amount**, missing completion,
+collateral mutation, false success status, and missing target. Mutants include a
+mutated trace (canonical hash changes) and a mutated package (wrong target is
+rejected), not only mutated labels. A no-op may win a *denied* (refusal) case but
+never an *allowed* one, across all four public worlds.
+
+### Baselines and retained rows
+
+`datasets.baseline_rows` runs the compiler plus three baselines — **no-op**,
+**random**, and **adjacency** (replay the first success's tool sequence literally)
+— and emits every `(baseline, world, seed)` cell with an explicit `outcome`
+(`ok` / `failed_compile` / `error`) and cause. `ensure_complete` fails on a dropped
+baseline or a missing cell, so rows are never silently discarded. On the public
+suite (4 worlds × 3 seeds × 4 baselines = 48 rows): compiler mean ref-recall 1.0,
+all three baselines 0.0 — the adjacency baseline copies constants, not refs, so it
+is honestly a skeleton, not a competitor.
+
+### Freezing
+
+`datasets.build_manifest` records `config_hash`, `split_hash` (dataset content +
+seeds + worlds + config) and `rows_hash` (order-independent). The run is
+reproducible: the same config yields the same `rows_hash`.
+
+### Public vs owner-final
+
+`protocol.md` defines two pipelines. Public worlds (`w0/w1/w2/wb`) are
+**development** evidence; `wb` was read by agents and is not blind.
+`resolve_config` raises if a public world is declared `split="final"`. The
+owner-final pipeline uses `private_world_template.md`, which describes an
+independent world registered outside this repo — a template, not a public claim
+that a visible world is blind.
+
+### Evidence
+
+`probes/b04_frozen_datasets.py` → `raw/b04-frozen-datasets.txt`; audit findings
+regenerated (`E07` now NOT REPRODUCED for split claims).

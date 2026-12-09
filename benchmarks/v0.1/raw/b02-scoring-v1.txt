@@ -1,0 +1,35 @@
+== E01: ref swapped between consumer arguments ==
+  correct  v0 precision=1.00 recall=1.00 | v1 tp=2 fp=0 fn=0 precision=1.0 recall=1.0
+  swapped  v0 precision=1.00 recall=1.00 | v1 tp=0 fp=2 fn=2 precision=0.0 recall=0.0
+  => v0 cannot see the swap; v1 collapses to 0.
+
+== E02: input accuracy is measured, not literal ==
+  constant in an input slot: input_tp=0 input_fn=2 accuracy=0.0 denominator=1
+
+== E03: no-truth constructs become false positives ==
+  guard in a no-guard world: v0 guard_recovered not scored, spurious_rate=0.000 | v1 guard_fp=1 ref_spurious=0.000 structural=0.167
+
+== E04: runner flags, v1 columns, denominators ==
+  v0 columns (10): ['world', 'seed', 'compile_ok', 'replay_coverage', 'ref_precision', 'ref_recall', 'spurious_rate', 'caps_match', 'residual_recovered', 'guard_recovered']
+  all columns (20): ['world', 'seed', 'compile_ok', 'replay_coverage', 'ref_precision', 'ref_recall', 'spurious_rate', 'caps_match', 'residual_recovered', 'guard_recovered', 'v1_ref_precision', 'v1_ref_recall', 'v1_binding_accuracy', 'v1_input_accuracy', 'v1_structural_spurious_rate', 'v1_guard_recall', 'v1_guard_precision', 'v1_residual_recall', 'v1_residual_precision', 'v1_zero_invented']
+  w1 flag off: residual_recovered=[True, True, True]
+  w1 flag on : residual_recovered=[True, True, True]
+
+== v1 rows: seeds 1-3, n=3, all worlds ==
+  w0 seed=1 v0(ref 1.00/1.00) v1(ref 1.0/1.0 bind=1.0 struct_spur=0.167 guard_recall=None resid_recall=None)
+  w0 seed=2 v0(ref 1.00/1.00) v1(ref 1.0/1.0 bind=1.0 struct_spur=0.167 guard_recall=None resid_recall=None)
+  w0 seed=3 v0(ref 1.00/1.00) v1(ref 1.0/1.0 bind=1.0 struct_spur=0.167 guard_recall=None resid_recall=None)
+  w1 seed=1 v0(ref 1.00/1.00) v1(ref 1.0/1.0 bind=1.0 struct_spur=0.000 guard_recall=None resid_recall=1.0)
+  w1 seed=2 v0(ref 1.00/1.00) v1(ref 1.0/1.0 bind=1.0 struct_spur=0.000 guard_recall=None resid_recall=1.0)
+  w1 seed=3 v0(ref 1.00/1.00) v1(ref 1.0/1.0 bind=1.0 struct_spur=0.000 guard_recall=None resid_recall=1.0)
+  w2 seed=1 v0(ref 1.00/1.00) v1(ref 1.0/1.0 bind=1.0 struct_spur=0.000 guard_recall=0.0 resid_recall=None)
+  w2 seed=2 v0(ref 1.00/1.00) v1(ref 1.0/1.0 bind=1.0 struct_spur=0.000 guard_recall=0.0 resid_recall=None)
+  w2 seed=3 v0(ref 1.00/1.00) v1(ref 1.0/1.0 bind=1.0 struct_spur=0.000 guard_recall=0.0 resid_recall=None)
+  wb seed=1 v0(ref 1.00/1.00) v1(ref 1.0/1.0 bind=1.0 struct_spur=0.000 guard_recall=None resid_recall=1.0)
+  wb seed=2 v0(ref 1.00/1.00) v1(ref 1.0/1.0 bind=1.0 struct_spur=0.000 guard_recall=None resid_recall=1.0)
+  wb seed=3 v0(ref 1.00/1.00) v1(ref 1.0/1.0 bind=1.0 struct_spur=0.000 guard_recall=None resid_recall=1.0)
+
+  summary n_rows per world: {'w0': 3.0, 'w1': 3.0, 'w2': 3.0, 'wb': 3.0}
+
+== W2 guard gap is unchanged (D2) ==
+  guard_recall=0.0 guard_denominator=1 guard_fn=1  (D2 open)
