@@ -1,0 +1,211 @@
+{
+  "schema": "legacy-v0",
+  "runner": "jdsl_harness.eval.benchmark.run_benchmark",
+  "seeds": [
+    1,
+    2,
+    3
+  ],
+  "n_episodes": 3,
+  "worlds": [
+    "w0",
+    "w1",
+    "w2",
+    "wb"
+  ],
+  "summary": {
+    "w0": {
+      "compile_ok": 1.0,
+      "replay_coverage": 1.0,
+      "ref_precision": 1.0,
+      "ref_recall": 1.0,
+      "spurious_rate": 0.0,
+      "caps_match": 1.0
+    },
+    "w1": {
+      "compile_ok": 1.0,
+      "replay_coverage": 1.0,
+      "ref_precision": 1.0,
+      "ref_recall": 1.0,
+      "spurious_rate": 0.0,
+      "caps_match": 1.0,
+      "residual_recovered": 1.0
+    },
+    "w2": {
+      "compile_ok": 1.0,
+      "replay_coverage": 1.0,
+      "ref_precision": 1.0,
+      "ref_recall": 1.0,
+      "spurious_rate": 0.0,
+      "caps_match": 1.0,
+      "guard_recovered": 0.0
+    },
+    "wb": {
+      "compile_ok": 1.0,
+      "replay_coverage": 1.0,
+      "ref_precision": 1.0,
+      "ref_recall": 1.0,
+      "spurious_rate": 0.0,
+      "caps_match": 1.0,
+      "residual_recovered": 1.0
+    }
+  },
+  "rows": [
+    {
+      "world": "w0",
+      "seed": 1,
+      "compile_ok": true,
+      "replay_coverage": 1.0,
+      "ref_precision": 1.0,
+      "ref_recall": 1.0,
+      "input_accuracy": 1.0,
+      "spurious_rate": 0.0,
+      "caps_match": true,
+      "residual_recovered": null,
+      "guard_recovered": null
+    },
+    {
+      "world": "w0",
+      "seed": 2,
+      "compile_ok": true,
+      "replay_coverage": 1.0,
+      "ref_precision": 1.0,
+      "ref_recall": 1.0,
+      "input_accuracy": 1.0,
+      "spurious_rate": 0.0,
+      "caps_match": true,
+      "residual_recovered": null,
+      "guard_recovered": null
+    },
+    {
+      "world": "w0",
+      "seed": 3,
+      "compile_ok": true,
+      "replay_coverage": 1.0,
+      "ref_precision": 1.0,
+      "ref_recall": 1.0,
+      "input_accuracy": 1.0,
+      "spurious_rate": 0.0,
+      "caps_match": true,
+      "residual_recovered": null,
+      "guard_recovered": null
+    },
+    {
+      "world": "w1",
+      "seed": 1,
+      "compile_ok": true,
+      "replay_coverage": 1.0,
+      "ref_precision": 1.0,
+      "ref_recall": 1.0,
+      "input_accuracy": 1.0,
+      "spurious_rate": 0.0,
+      "caps_match": true,
+      "residual_recovered": true,
+      "guard_recovered": null
+    },
+    {
+      "world": "w1",
+      "seed": 2,
+      "compile_ok": true,
+      "replay_coverage": 1.0,
+      "ref_precision": 1.0,
+      "ref_recall": 1.0,
+      "input_accuracy": 1.0,
+      "spurious_rate": 0.0,
+      "caps_match": true,
+      "residual_recovered": true,
+      "guard_recovered": null
+    },
+    {
+      "world": "w1",
+      "seed": 3,
+      "compile_ok": true,
+      "replay_coverage": 1.0,
+      "ref_precision": 1.0,
+      "ref_recall": 1.0,
+      "input_accuracy": 1.0,
+      "spurious_rate": 0.0,
+      "caps_match": true,
+      "residual_recovered": true,
+      "guard_recovered": null
+    },
+    {
+      "world": "w2",
+      "seed": 1,
+      "compile_ok": true,
+      "replay_coverage": 1.0,
+      "ref_precision": 1.0,
+      "ref_recall": 1.0,
+      "input_accuracy": 1.0,
+      "spurious_rate": 0.0,
+      "caps_match": true,
+      "residual_recovered": null,
+      "guard_recovered": false
+    },
+    {
+      "world": "w2",
+      "seed": 2,
+      "compile_ok": true,
+      "replay_coverage": 1.0,
+      "ref_precision": 1.0,
+      "ref_recall": 1.0,
+      "input_accuracy": 1.0,
+      "spurious_rate": 0.0,
+      "caps_match": true,
+      "residual_recovered": null,
+      "guard_recovered": false
+    },
+    {
+      "world": "w2",
+      "seed": 3,
+      "compile_ok": true,
+      "replay_coverage": 1.0,
+      "ref_precision": 1.0,
+      "ref_recall": 1.0,
+      "input_accuracy": 1.0,
+      "spurious_rate": 0.0,
+      "caps_match": true,
+      "residual_recovered": null,
+      "guard_recovered": false
+    },
+    {
+      "world": "wb",
+      "seed": 1,
+      "compile_ok": true,
+      "replay_coverage": 1.0,
+      "ref_precision": 1.0,
+      "ref_recall": 1.0,
+      "input_accuracy": 1.0,
+      "spurious_rate": 0.0,
+      "caps_match": true,
+      "residual_recovered": true,
+      "guard_recovered": null
+    },
+    {
+      "world": "wb",
+      "seed": 2,
+      "compile_ok": true,
+      "replay_coverage": 1.0,
+      "ref_precision": 1.0,
+      "ref_recall": 1.0,
+      "input_accuracy": 1.0,
+      "spurious_rate": 0.0,
+      "caps_match": true,
+      "residual_recovered": true,
+      "guard_recovered": null
+    },
+    {
+      "world": "wb",
+      "seed": 3,
+      "compile_ok": true,
+      "replay_coverage": 1.0,
+      "ref_precision": 1.0,
+      "ref_recall": 1.0,
+      "input_accuracy": 1.0,
+      "spurious_rate": 0.0,
+      "caps_match": true,
+      "residual_recovered": true,
+      "guard_recovered": null
+    }
+  ]
+}

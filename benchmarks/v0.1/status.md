@@ -1,0 +1,139 @@
+# JDSL-Bench v0.1 — ticket status on HEAD `9f19841`
+
+Baseline identity, commands and raw artifacts: [`baseline.md`](baseline.md).
+This is a **source + test inspection on one checkout**, not a claim about other
+branches. "Observed HEAD evidence" means: a test that passes or a probe that
+runs on `9f19841`. Nothing is marked fixed without either.
+
+Legend — **Claimed**: what the supplied plan / README / docs assert.
+**Observed**: what this checkout actually does. Where they disagree, the
+disagreement is the finding.
+
+## Baseline failures (resolve before compiler work)
+
+| ID | Failure | Evidence | Priority |
+| --- | --- | --- | --- |
+| BL-1 | `ruff check jdsl jdsl_harness examples test` is **red**: 56 errors (E501 32, W292 12, I001 10, F401 2) | `baseline.md` §3.2 | P2 — violates the project's own quality gate; unrelated to bench |
+| BL-2 | `test_d16_constant_chosen_index_repro` xfails for a **fixture** reason, not D16 | `raw/d16-probe.txt` | P1 — a green suite hid a dead repro |
+| BL-3 | `docs/harness.md` Known-Limitations table is stale (P02–P05 shown `xfail`, they pass) | `baseline.md` §7 | P2 — doc accuracy |
+| BL-4 | `P11` license decision record: `LICENSE-NOTES.md` referenced in the plan does not exist; pyproject says `LicenseRef-O-Saasy`, LICENSE is MIT + no-compete, README says "O\`Saasy" | `status.md` §E12 | owner |
+
+Everything else in the table below is *reproduced*, i.e. it is expected red
+baseline, not a regression.
+
+## Incremental PR list P01–P50
+
+| ID | Claimed status | Observed HEAD evidence | Remaining limitation | Priority |
+| --- | --- | --- | --- | --- |
+| P01 Baseline recorded | done (master `2e2f1f4`) | No CI lint workflow covers `jdsl_harness`; no `.github/workflows` test job exists | Baseline was ad-hoc; this ticket supplies a real one | P1 |
+| P02 D8 positional args | done, fixed by P12 (PR #19) | `test_d8_positional_args_survive_compilation` **passes** | — | — |
+| P03 D6 bad residual index | done, fixed by P13 | `test_d6_bad_residual_index_falls_back` **passes**; lowered packages use `raise_ref_error=False` | Selector fallback verified for refs only, not for every leaf | P2 |
+| P04 D9 unlisted signature | done, fixed by P14 (PR #20) | `test_d9_unlisted_signature_file_rejected` **passes** | Only `signatures/` is checked; other unlisted files load (see E-extra) | P2 |
+| P05 D4 unlabeled failure | done, fixed by P15 | `test_d4_unlabeled_failure_not_silent_skeleton` **passes** | Unlabeled episode → empty package (not an error) | P2 |
+| P06 D3/D5 coincidence | "documented" | `test_d3_coincidence_not_verified_ref` passes for its fixture; **D5 reproduces with 2 episodes**: a coincidence compiles to `{"ref": {"const": "X"}}` | Coincident equal value still becomes a ref at low support in the 2-episode case | P0 (B02) |
+| P07 D16 constant index | xfail | **Not reproduced**; xfail is a fixture defect (`raw/d16-probe.txt`) | Rewrite the repro before trusting it | P1 |
+| P08 D1 varying choice | fixed by P35, flag off | `test_d1_varying_choice_has_dynamic_ref` passes; host-import probe: off → replay 5/6, on → 3/3 | Default still off; flag-on host path unverified beyond W1 data | P1 (B07) |
+| P09 D2 no guards | xfail | genuine repro: `assert 0 > 0`, W2 `guard_recovered=0.0` | Guard learning absent | P1 (B08) |
+| P10 status table | done in `docs/harness.md` | Present but stale (BL-3) | Keep in sync | P2 |
+| P11 license record | "done, LICENSE-NOTES.md" | File **absent** | Owner decision | P2 |
+| P12 keep positional args | merged | Passing test (above) | — | — |
+| P13 controlled failure | merged | `test_d6_authored_ref_missing_still_raises` passes | — | — |
+| P14 manifest-listed sigs | merged | Passing test | Unlisted *non*-signature files still accepted | P2 |
+| P15 no silent failed skeleton | merged | Passing test | — | — |
+| P16 no promote on replay | merged | `promote_replay_verified` is a no-op; **no dedicated regression test** | Add one when touching verify (B03) | P1 |
+| P17 evidence floor | merged | `_ACCEPTED_DATAFLOW={E2,E3,E4}`, `INFER_MIN_SUPPORT=3`; `test_support_floor_blocks_a_two_episode_coincidence` passes for *inference* | Dataflow still accepts 2-episode E1? (D5 above shows coincidence at 2) | P0 (B02) |
+| P18 randomized e2e fixture | merged via #29 | `test_compiler._capture` varies index and list order | — | — |
+| P19 recovery args | merged via #29 | `test_compiled_recovery_action_carries_arguments` passes | — | — |
+| P20 prompt truncation | merged via #29 | `test_render_signature_prompt_truncates_large_values` passes | — | — |
+| P21 transient retries | merged via #29 | 3 transient-retry tests pass | Retry side-effects for non-idempotent tools untested | P2 (B09) |
+| P22 metrics module | done | `test_metrics.py` 8 tests pass (`pass^k`, CI, breakeven) | Metrics not wired to a runner yet | P1 (B10) |
+| P23 W0 world | done | `test_world_gen.py` passes | — | — |
+| P24 oracle/checker W0 | done | `test_oracle_w0.py` passes | Outcome checker is W0-only, not an execution contract (E08) | P0 (B05) |
+| P25 scorer | done | `test_p25_*` pass | **E01/E02**: set-of-paths, `input_accuracy` literal | P0 (B02) |
+| P26 runner | done | `run_benchmark` deterministic (probe + `test_p26_*`) | No flags, no denominators (E04) | P0 (B02) |
+| P27 coincidence traps | done | `test_world_options.py` passes; trap scored spurious | — | — |
+| P28 W1 residual | done | W1 residual recovered 1.0 | In-sample only | — |
+| P29 W2 guard | done | Generates allowed/refused; guard *learning* 0.0 | Guard absent (P09) | P1 |
+| P30 baselines | done | Re-run matches `docs/p30_baselines.md` exactly | Historic values are trainer replay (E01–E04) | P0 |
+| P31 verifier mutation | done | `test_p31_mutation_verifier_fails` passes | Not the full M01–M12 matrix (B02) | P0 |
+| P32 metamorphic | done | 3 tests pass | — | — |
+| P33 held-out replay | merged `46ff946` | `test_holdout.py` passes; `held_out_fraction` wired | Split hashes ids only (E07); replay ≠ execution | P0 (B03/B04) |
+| P34 residual detect | merged | `test_residual_infer.py` passes | First-source, skips positional (E09) | P1 |
+| P35 residual emit | merged at `7bc5997`, PR #34 | `test_residual_emit.py` passes; at `7bc5997` suite = **296 passed, 2 xfailed** (verified in a worktree) | Flag default off; needs B07 hardening | P1 |
+| P36 dynamic-ref validity | **not done** | No `exists(...)` guard emitted for `$`-refs; W1 IR has 0 guards | Invalid index escapes to the action today (see E10/D6) | P1 (B07) |
+| P37 guard contrast report | **not done** | `GUARD` constant exists but `extract_facts` never produces one; report has no guard candidates | — | P1 (B08) |
+| P38 emit guards | **not done** | `guard_recovered=0.0` | — | P1 (B08) |
+| P39 flip defaults | **not done** | `infer_residuals` defaults `False` in `compile_behavior` and CLI | Blocked on gates | P1 |
+| P40 ingest negative tests | mostly done | `test_server_cli.py` (14 tests) passes: bad token, bad origin, oversized, malformed, non-loopback, rate limit | **No `Host` header test** | P2 (B09) |
+| P41 Host header | **not done** | `server.py` checks `Origin`, **not** `Host` | Rebinding-style Host accepted | P2 (B09) |
+| P42 canary secret | **not done** | No canary test; probe: raw secret lands in `captures/<id>.jsonl` | Redaction not applied on ingest | P1 (B09) |
+| P43 redaction before persist | **not done** | `store.py` never references `Redactor` | Same | P1 (B09) |
+| P44 archive loading limits | **not done** | Probe: unlisted file, `../` traversal and consistent tamper all **load** | Path traversal + no size/ratio limits | P0 for packaging (B09) |
+| P45 IR/expr depth limits | **not done** | `evaluate` on a depth-2000 expression → **RecursionError** | DoS on untrusted guard expr | P2 (B09) |
+| P46 prompt injection | **not done** | No injection test | Residual leaves are an injection surface | P1 (B09) |
+| P47 effect warnings in inspect | partly | `package inspect` prints reads/writes from effects; no "unguarded destructive tool" warning | — | P2 (B09) |
+| P48 per-run call budget | **not done** | `Root.run`/`RunContext` have no budget params | — | P1 (B09) |
+| P49 predict output validation | partly | `_coerce` enforces type/enum/minimum; probe: **accepts `True` as int, ignores `maximum`**, extra prose → FAILURE | Not hardened to B09 spec | P1 (B07) |
+| P50 fault matrix | **not done** | No fault-matrix test | — | P1 (B09) |
+
+## Evaluation-plan defects D1–D16
+
+| ID | Claimed | Observed on HEAD |
+| --- | --- | --- |
+| D1 host traces lose decisions | fixed by P35 (flag) | Reproduced off-flag (host probe replay 5/6); fixed on-flag |
+| D2 no learned guards | open | Reproduced (`guard_recovered=0.0`, 0 `IRGuard`) |
+| D3 verification circular | P16 removed promotion | `promote_replay_verified` is a no-op; **no test pins it** |
+| D4 failed episodes as skeleton | fixed P15 | Not reproduced |
+| D5 weak evidence accepted | P17 raised floor | Dataflow floor is E2 (≥3 support); 2-episode coincidence still becomes a ref (see P06) |
+| D6 bad index recovery | fixed P13 | Not reproduced for compiled refs |
+| D7 recovery args dropped | fixed P19 | Not reproduced |
+| D8 positional args dropped | fixed P12 | Not reproduced |
+| D9 unlisted signature | fixed P14 | Not reproduced for `signatures/`; **unlisted non-sig files still load** |
+| D10 manifest unauthenticated | open by design | Reproduced: consistent tamper loads; digests are integrity-only |
+| D11 injection via tool output | open | Not tested; `Predict._build_prompt` interpolates tool values |
+| D12 large lists stringified | P20 truncates | Truncation present; **not a token budget**, only a value cap |
+| D13 no retry / timeout abandons | P21 retries | Transient retry present; `tree.Timeout` still abandons threads |
+| D14 hook captures are text blobs | open | Adapters exist; lineage strictness for shell/file text unchanged |
+| D15 license inconsistent | open | E12 below |
+| D16 constant chosen index | xfail | **Not reproduced** (fixture defect) |
+
+## Audit findings E01–E12
+
+Reproduced by `probes/audit_findings.py` (output in `raw/audit-findings.txt`)
+unless noted.
+
+| ID | Verdict | Owner ticket |
+| --- | --- | --- |
+| E01 set-of-paths scorer | reproduced | B02 |
+| E02 `input_accuracy` literal | reproduced | B02 |
+| E03 null truth escapes guard/residual metrics | reproduced | B02 |
+| E04 runner has no flags/denominators | reproduced | B02 |
+| E05 vacuous replay = 1.0 | reproduced | B03 |
+| E06 guard uses final state / failed-episode pass | reproduced | B03 |
+| E07 split hashes ids only | reproduced | B03/B04 |
+| E08 no execution contract | reproduced | B05 |
+| E09 residual detector first-source | reproduced | B07 |
+| E10 no-success compiles empty | reproduced; loader rejects it | B03 |
+| E11 status drift | partially addressed by this ticket + `baseline.md` §7 | B12 |
+| E12 licensing | **owner decision** | — |
+
+E12 detail (do not auto-fix): `pyproject.toml` → `license = "LicenseRef-O-Saasy"`;
+`LICENSE` → MIT text **plus** a no-competing-SaaS clause; `README.md` §License →
+"O\`Saasy"; the P11 `LICENSE-NOTES.md` record does not exist. Requires owner
+choice among: real OSI license, source-available (BSL/BUSL), or dual.
+
+## Notes for the next ticket (B02)
+
+B02 may start; it depends only on this baseline. Points that already constrain
+the scorer rewrite:
+
+* `score_ir` is the source to replace (E01/E02) — confirmed, not `benchmark.py`.
+* W2 truth carries `refs = [customer.id, orders[k].id, order.id, order.status]`
+  with a **literal** `k`; a v1 edge scorer must not demand `$selected_index`
+  there or W2 will look broken for the wrong reason.
+* `residual_recovered`/`guard_recovered` (E03) need a third state ("world has no
+  truth for this construct") rather than `None`, or negative controls stay
+  unmeasurable.
+* `_FIELDS` is a public-enough surface: `write_csv` column order is asserted in
+  tests only through round-trip text, so v1 columns must be **added**, not
+  reordered, to keep `legacy-v0` rows reproducible.
