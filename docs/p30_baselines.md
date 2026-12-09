@@ -53,3 +53,25 @@ prove a residual or a guard was learned.
 - **Coincidence traps (P27)** are labelled `not a ref` in ground truth; the
   scorer counts a compiled ref into a trap slot as spurious even when the value
   matches. See `test/test_world_options.py`.
+
+## B01 caveat (appended 2026-12-09, HEAD `9f19841`)
+
+Everything above is retained as the historical **legacy-v0** record; it is not
+retracted and not overwritten. On re-run it reproduces exactly (seeds 1,2,3,
+n=3; raw rows in `benchmarks/v0.1/raw/p30-legacy-v0.json`). Read it with these
+limits, established in `benchmarks/v0.1/baseline.md` and
+`benchmarks/v0.1/status.md`:
+
+- The numbers are **in-sample trainer replay**, not held-out execution. They do
+  not show outcome success on unseen cases, correct guard semantics, or transfer.
+- `ref_precision`/`ref_recall` come from a **set-of-path** scorer that ignores
+  which consumer slot a reference feeds (`eval/scorer.py`, E01). Swapping refs
+  between arguments still scores 1.0. The values above are therefore weaker than
+  they look.
+- `input_accuracy` is a hard-coded `1.0` in this scorer and `spurious_rate` counts
+  references only, not every structural element (E02).
+- `replay_coverage` reports `1.0` when there were zero replay checks (E05), which
+  is why it reads 1.0 for every row here.
+- These rows predate the JDSL-Bench v0.1 **v1** metrics. New measurements must be
+  published beside them under a v1 schema, never in place of them.
+

@@ -107,7 +107,7 @@ Evidence grades used today:
 | `E1` | Repeated uncontested support, still weak. |
 | `E2` | At least three uncontested supports. |
 | `E3` | Contract-backed claim supplied by trusted metadata. |
-| `E4` | Replay-verified claim after deterministic checks pass. |
+| `E4` | Reserved for the verifier. **Not currently assigned**: P16 disabled replay-driven promotion, so replay alone no longer lifts a claim to `E4`. |
 
 If there is a counterexample, the candidate becomes `contested`. Contested facts
 can remain in reports, but they should not become hard deterministic policy.
@@ -166,8 +166,17 @@ Verification has two layers:
 
 A compiled ref must resolve in the recorded `state_before` to the exact argument
 the episode used. A compiled guard must hold in successful episodes where it
-would have allowed the recorded action. Passing replay checks can promote node
-provenance from E1/E2 to E4.
+would have allowed the recorded action.
+
+Replay does not change provenance grades. `promote_replay_verified` is a no-op
+since P16 (replaying the same training episodes is circular, D3), so passing
+replay checks is reported as consistency evidence only — never as verified
+execution, held-out generalization, or deployment authorization.
+
+One limitation to keep in mind when reading a replay percentage: coverage is
+`replay_passed / replay_checks` and reports `1.0` when there were **zero** checks,
+so a package with nothing replayable can show "full coverage". Check the
+`replay_checks` count alongside the fraction.
 
 Replay verification is not a universal correctness proof. It proves that the
 deterministic parts reproduce the source evidence they were compiled from.
