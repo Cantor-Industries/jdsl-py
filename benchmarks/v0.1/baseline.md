@@ -179,3 +179,58 @@ done
 ```
 
 All probes are offline and deterministic; none writes outside a temp dir.
+
+## 9. B02 — structural recovery scorer v1
+
+`eval/scoring_v1.py` is a new module; `eval/scorer.py` (v0) is untouched so
+legacy rows stay reproducible. Nothing in `jdsl_harness/compiler/` changed.
+
+### What v1 measures
+
+The unit of scoring is an obligation, matched one-to-one, not a path string:
+
+| Kind | Identity used for matching |
+| --- | --- |
+| edge | `(consumer_tool, consumer_occurrence, consumer_argument, source_path)` |
+| input | the declared action slot that must carry a caller value |
+| constant | a slot that must hold a literal; a ref here is an edge FP |
+| capability | presence, dependency order, forbidden calls, final completion |
+| guard | semantic predicate (allowed vs denied on a finite domain) **and** placement before the protected action |
+| residual | signature presence, candidate-collection binding through the index, and downstream consumer binding |
+
+Undefined is `None`, never `1.0`: no truth and no predictions gives
+precision/recall `None` plus `zero_invented=True`; positive truth with no
+predictions gives recall `0.0` and precision `None`, so an empty graph cannot win
+by abstaining. `ref_spurious_rate` (refs only) and `structural_spurious_rate`
+(all kinds) are separate. Every rate has a `*_denominator` sibling.
+
+### Evidence
+
+`probes/b02_scoring_v1.py` → `raw/b02-scoring-v1.txt`:
+
+* **E01** swapped refs: v0 precision/recall stay `1.00/1.00`; v1 drops to
+  `tp=0 fp=2 fn=2`.
+* **E02** constant in an input slot: `input_tp=0 input_fn=1`, `accuracy=0.0`,
+  `denominator=1` (was a literal 1.0).
+* **E03** guard in a no-guard world: v0 `spurious_rate=0.000`; v1
+  `guard_fp=1`, `structural_spurious_rate=0.167` while `ref_spurious_rate=0.0`.
+* **E04** `run_benchmark` accepts `infer_residuals`; probe now prints
+  `NOT REPRODUCED`. v0 columns are unchanged and are a prefix of the CSV header;
+  `v1_*` columns are appended.
+* W2 guard recall is `0.0` with `guard_denominator=1` — the D2 gap is unchanged.
+
+`raw/p30-legacy-v0.json` was regenerated: all ten v0 fields per row and per
+summary cell are byte-identical; only `v1_*` keys and `n_rows` were added.
+
+### Findings raised, not fixed here
+
+* **D18** — W0's teacher always emits `predict(resolve_target)` while W0's truth
+  declares no residual, so `residual_recovered=None` hides one model call per
+  run and v1 honestly reports `residual_fp=1` (hence W0's `0.167`). Pinned by
+  `test_eval_w0_residual_fixture.py` (xfail). The fix is a fixture choice, not a
+  compiler change, and is left to the owner.
+* **D17** — the authoring guide's "minimal example shape" line is not parseable
+  JSON (found while clearing lint debt in the B02-prep commit).
+
+Rollback: revert the B02 commit; v0 scoring and the runner's v0 columns are
+unaffected.

@@ -49,8 +49,8 @@ baseline, not a regression.
 | P22 metrics module | done | `test_metrics.py` 8 tests pass (`pass^k`, CI, breakeven) | Metrics not wired to a runner yet | P1 (B10) |
 | P23 W0 world | done | `test_world_gen.py` passes | — | — |
 | P24 oracle/checker W0 | done | `test_oracle_w0.py` passes | Outcome checker is W0-only, not an execution contract (E08) | P0 (B05) |
-| P25 scorer | done | `test_p25_*` pass | **E01/E02**: set-of-paths, `input_accuracy` literal | P0 (B02) |
-| P26 runner | done | `run_benchmark` deterministic (probe + `test_p26_*`) | No flags, no denominators (E04) | P0 (B02) |
+| P25 scorer | done; B02 adds `scoring_v1` | `test_p25_*`, `test_eval_scoring_v1` | v0 kept for legacy rows | done |
+| P26 runner | done; B02 adds `v1_*` columns + `infer_residuals` | `test_p26_*`, `test_eval_runner_v1` | v0 column order frozen | done |
 | P27 coincidence traps | done | `test_world_options.py` passes; trap scored spurious | — | — |
 | P28 W1 residual | done | W1 residual recovered 1.0 | In-sample only | — |
 | P29 W2 guard | done | Generates allowed/refused; guard *learning* 0.0 | Guard absent (P09) | P1 |
@@ -96,6 +96,8 @@ baseline, not a regression.
 | D14 hook captures are text blobs | open | Adapters exist; lineage strictness for shell/file text unchanged |
 | D15 license inconsistent | open | E12 below |
 | D16 constant chosen index | xfail | **Not reproduced** (fixture defect) |
+| D17 authoring-guide example | open (xfail) | The "minimal example shape" line in `behavior_ir_authoring_guide()` is not parseable JSON (one `}` short); pinned by `test_authoring_guide_minimal_example_is_valid_json` |
+| D18 W0 emits a model leaf without residual truth | open (xfail, found in B02) | `_generate_chain` always emits `predict(resolve_target)`, but W0's truth has no `residual`, so `residual_recovered=None` hides 1 model call/run. Pinned by `test_eval_w0_residual_fixture.py`; fix is a fixture choice (declare it or stop emitting it), **not** a compiler change |
 
 ## Audit findings E01–E12
 
@@ -104,10 +106,10 @@ unless noted.
 
 | ID | Verdict | Owner ticket |
 | --- | --- | --- |
-| E01 set-of-paths scorer | reproduced | B02 |
-| E02 `input_accuracy` literal | reproduced | B02 |
-| E03 null truth escapes guard/residual metrics | reproduced | B02 |
-| E04 runner has no flags/denominators | reproduced | B02 |
+| E01 set-of-paths scorer | **fixed in B02** (edge/slot truth) | B02 |
+| E02 `input_accuracy` literal | **fixed in B02** (measured numerator/denominator) | B02 |
+| E03 null truth escapes guard/residual metrics | **fixed in B02** (`zero_invented`, `guard_fp`) | B02 |
+| E04 runner has no flags/denominators | **fixed in B02** (probe now reports NOT REPRODUCED) | B02 |
 | E05 vacuous replay = 1.0 | reproduced | B03 |
 | E06 guard uses final state / failed-episode pass | reproduced | B03 |
 | E07 split hashes ids only | reproduced | B03/B04 |

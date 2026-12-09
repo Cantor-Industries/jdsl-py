@@ -7,9 +7,10 @@ any future v1 metrics and must not be overwritten.
     .venv/bin/python benchmarks/v0.1/probes/p30_legacy_v0.py \
         > benchmarks/v0.1/raw/p30-legacy-v0.json
 
-Note: `run_benchmark` takes no experimental flags, so `infer_residuals=True` is
-not reachable through the v0 runner (see p30_infer_residuals_on.py for the
-direct-API counterpart).
+B02 note: `run_benchmark` now accepts `infer_residuals` and emits additive `v1_*`
+columns and `n_rows`. This probe still runs with the default (flag off) and the
+v0 fields below are unchanged; only extra keys appear beside them. See
+`p30_infer_residuals_on.py` for the flag-on counterpart.
 """
 from __future__ import annotations
 

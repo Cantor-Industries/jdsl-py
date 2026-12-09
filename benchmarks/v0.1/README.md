@@ -4,13 +4,13 @@ Evaluation artifacts for the v0.1 milestone defined in
 `docs/draft/JDSL-Bench-v0.1-Coding-Agent-Directive.md` (that draft is
 git-ignored and local-only; it is the contract this directory implements).
 
-Status: **B01 complete** (pinned baseline + audit reproduction). Nothing here is
-a performance claim.
+Status: **B02 complete** (B01 pinned baseline + audit reproduction; B02 adds the
+v1 edge/slot scorer beside legacy v0). Nothing here is a performance claim.
 
 | File | What it is |
 | --- | --- |
-| [`baseline.md`](baseline.md) | B01: commit identity, environment, exact test/lint/wheel commands and results, P30 re-run, E01–E10 reproduction |
-| [`status.md`](status.md) | B01: P01–P50, D1–D16 and E01–E12 inventory on `9f19841`, with observed evidence per row |
+| [`baseline.md`](baseline.md) | B01: commit identity, environment, exact test/lint/wheel commands and results, P30 re-run, E01–E10 reproduction. §9 is B02: the v1 scorer, its evidence and the findings it raised |
+| [`status.md`](status.md) | P01–P50, D1–D18 and E01–E12 inventory on `9f19841`, with observed evidence per row and the B02 verdicts |
 | `raw/` | Immutable, machine-readable baseline output (`legacy-v0` rows, capture-tier comparison, audit probes) |
 | `probes/` | The offline scripts that produced `raw/`; re-run them to reproduce |
 
@@ -23,6 +23,7 @@ a performance claim.
 .venv/bin/python benchmarks/v0.1/probes/p30_infer_residuals_on.py
 .venv/bin/python benchmarks/v0.1/probes/p30_w1_host_import.py
 .venv/bin/python benchmarks/v0.1/probes/d16_fixture_defect.py
+.venv/bin/python benchmarks/v0.1/probes/b02_scoring_v1.py
 ```
 
 All probes are network-free and deterministic, and write only to temp dirs.

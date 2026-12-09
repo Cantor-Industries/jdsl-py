@@ -1,9 +1,9 @@
-"""B01.3 - the `infer_residuals=True` counterpart the v0 runner cannot express.
+"""B01.3 - the `infer_residuals=True` counterpart to the legacy v0 run.
 
-`run_benchmark` accepts no compiler flags (E04), so the P35 flag-on rows are
-produced by replaying the runner's exact loop over the same worlds/seeds/n and
-scoring with the same functions. This is the "capture default and
-`infer_residuals=True` where supported by direct API" step of B01.
+Originally written because `run_benchmark` accepted no compiler flags (E04).
+B02 added `infer_residuals`, but this probe is kept as the independent
+direct-API check: it replays the runner's loop by hand so the flag-on rows do not
+depend on the runner's plumbing. Retaining both is the B02 cross-check.
 
     .venv/bin/python benchmarks/v0.1/probes/p30_infer_residuals_on.py \
         > benchmarks/v0.1/raw/p30-infer-residuals-on.json
