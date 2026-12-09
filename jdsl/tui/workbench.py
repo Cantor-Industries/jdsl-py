@@ -475,7 +475,8 @@ class SkillWorkbench(Vertical):
             self.open_definitions()
 
     def add_node(self, node_type: str) -> None:
-        parent = self.selected_node if isinstance(self.selected_node, (IRComposite, IRRepeat, IRDecorator)) else self.skill_ir.root
+        composite = (IRComposite, IRRepeat, IRDecorator)
+        parent = self.selected_node if isinstance(self.selected_node, composite) else self.skill_ir.root
         if isinstance(parent, (IRRepeat, IRDecorator)) and parent.child is not None:
             parent = self.skill_ir.root
         node_id = self._new_node_id(node_type)

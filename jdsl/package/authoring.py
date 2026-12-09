@@ -98,7 +98,10 @@ def package_from_root(
         signature_number += 1
         context_system = "\n\n".join(contexts)
         output = node.outputs[0]
-        output_schema = (node.output_schemas or {}).get(output, {"type": "string"}) if isinstance(node, Predict) else {"type": "string"}
+        output_schema = (
+            (node.output_schemas or {}).get(output, {"type": "string"})
+            if isinstance(node, Predict) else {"type": "string"}
+        )
         instruction = node.instructions or ""
         signatures[signature_id] = Signature(
             id=signature_id,
@@ -199,7 +202,9 @@ def package_from_root(
             return IRReact(type="react", id=node_id, signature=signature_id,
                            max_steps=node.max_steps)
         if isinstance(node, GuardCall):
-            raise ValueError("guard_call nodes need a separately declared predicate capability and cannot yet be exported")
+            raise ValueError(
+                "guard_call nodes need a separately declared predicate capability "
+                "and cannot yet be exported")
         if isinstance(node, (Timeout, OneShot)):
             raise ValueError(f"{type(node).__name__} nodes are not representable in Behavior IR")
         raise ValueError(f"node type {type(node).__name__} is not representable in Behavior IR")

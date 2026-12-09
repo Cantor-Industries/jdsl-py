@@ -7,7 +7,7 @@ from typing import Any
 
 from textual.app import ComposeResult
 from textual.containers import Horizontal, Vertical
-from textual.widgets import Button, Input, Static, TabPane, TabbedContent, TextArea
+from textual.widgets import Button, Input, Static, TabbedContent, TabPane, TextArea
 
 
 class RunInputsEditor(Vertical):

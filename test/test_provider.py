@@ -22,7 +22,8 @@ def test_generate_dispatches_by_model_prefix(isolated_config, monkeypatch):
     assert lm.generate(system="", messages=[], model_id="deepseek-chat") == "OAI:deepseek"
     assert lm.generate(system="", messages=[], model_id="thinkingmachines/Inkling") == "TINKER:tinker"
     # Tinker-hosted, non-Inkling ids route to the same backend
-    assert lm.generate(system="", messages=[], model_id="deepseek-ai/DeepSeek-V4.1-Flash:peft:262144") == "TINKER:tinker"
+    model_id = "deepseek-ai/DeepSeek-V4.1-Flash:peft:262144"
+    assert lm.generate(system="", messages=[], model_id=model_id) == "TINKER:tinker"
 
 
 def test_tinker_completion_prompt():

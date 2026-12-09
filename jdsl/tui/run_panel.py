@@ -2,11 +2,11 @@
 
 from __future__ import annotations
 
+import json
+
 from textual.app import ComposeResult
 from textual.containers import Vertical
 from textual.message import Message
-import json
-
 from textual.widgets import ProgressBar, RichLog, Static
 
 

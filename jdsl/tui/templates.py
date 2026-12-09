@@ -23,7 +23,6 @@ from jdsl.ir.schema import (
 )
 from jdsl.package.manifest import ToolContract, ToolEffects
 
-
 TemplateFactory = Callable[[], tuple[BehaviorIR, list[ToolContract]]]
 
 
@@ -138,7 +137,8 @@ def _triage() -> tuple[BehaviorIR, list[ToolContract]]:
         contracts=(
             _contract("route_billing", "Route the message to the billing queue.", read_only=False, idempotent=False),
             _contract("route_support", "Route the message to the support queue.", read_only=False, idempotent=False),
-            _contract("escalate_to_human", "Escalate an unclassified message to a human.", read_only=False, idempotent=False),
+            _contract("escalate_to_human", "Escalate an unclassified message to a human.",
+                      read_only=False, idempotent=False),
         ),
     )
 
@@ -173,7 +173,8 @@ def _pipeline() -> tuple[BehaviorIR, list[ToolContract]]:
         ]),
         signatures=(category, urgency, reply),
         contracts=(
-            _contract("page_oncall", "Notify the on-call team about a high-urgency ticket.", read_only=False, idempotent=False),
+            _contract("page_oncall", "Notify the on-call team about a high-urgency ticket.",
+                      read_only=False, idempotent=False),
             _contract("log_ticket", "Record a normal-urgency ticket.", read_only=False, idempotent=False),
         ),
     )
@@ -254,7 +255,8 @@ def _react() -> tuple[BehaviorIR, list[ToolContract]]:
 def _trip() -> tuple[BehaviorIR, list[ToolContract]]:
     tools = ("distance_km", "drive_hours", "fuel_cost")
     agent = _signature("trip_planner", ("request",), "answer",
-                       "Use tools for every distance, duration, and cost. State assumptions and units; do not estimate.",
+                       "Use tools for every distance, duration, and cost. "
+                       "State assumptions and units; do not estimate.",
                        kind="react", tools=tools)
     return _document(
         IRSequence(type="sequence", id="root", children_=[
@@ -277,7 +279,8 @@ def _shop() -> tuple[BehaviorIR, list[ToolContract]]:
     tools = ("find_products", "get_product", "check_stock", "coupon_discount", "shipping_cost", "order_total")
     agent = _signature(
         "shopping_assistant", ("request",), "answer",
-        "Use tools for catalog facts and every calculation. Compare matching in-stock items before recommending. Never place an order unless an explicit order tool is added.",
+        "Use tools for catalog facts and every calculation. Compare matching in-stock items "
+        "before recommending. Never place an order unless an explicit order tool is added.",
         kind="react", tools=tools,
     )
     return _document(
@@ -312,7 +315,8 @@ def _db() -> tuple[BehaviorIR, list[ToolContract]]:
     tools = ("list_tables", "describe_table", "query_rows", "mean")
     agent = _signature(
         "data_analyst", ("question",), "answer",
-        "Discover the schema before querying. Use tools for calculations, restrict queries to authorized data, and state relevant limitations.",
+        "Discover the schema before querying. Use tools for calculations, restrict queries "
+        "to authorized data, and state relevant limitations.",
         kind="react", tools=tools,
     )
     return _document(
@@ -360,17 +364,38 @@ def _wiki() -> tuple[BehaviorIR, list[ToolContract]]:
 
 
 TEMPLATES = (
-    TemplateDefinition("greeter", "Greeter", "A deterministic action with a typed input capability.", "greeter.py", _greeter),
-    TemplateDefinition("gate", "Guarded access", "Best-effort audit, role checks, and a deny-by-default fallback.", "gate.py", _gate),
-    TemplateDefinition("triage", "Message triage", "Classify a message, route known categories, and escalate unknowns.", "triage.py", _triage),
-    TemplateDefinition("pipeline", "Support workflow", "Classify urgency, route the ticket, then draft a customer reply.", "pipeline.py", _pipeline),
-    TemplateDefinition("reason", "Evidence-based answer", "Extract concise facts, then produce a separate final answer.", "reason.py", _reason),
-    TemplateDefinition("refine", "Bounded refinement", "Draft, review, and revise with an explicit acceptance check and loop limit.", "refine.py", _refine),
-    TemplateDefinition("react", "Research with tools", "Chain typed read tools and a calculation tool to answer a question.", "react.py", _react),
-    TemplateDefinition("trip", "Trip planner", "Estimate a route, driving time, and fuel cost through separate capabilities.", "trip.py", _trip),
-    TemplateDefinition("shop", "Product comparison", "Compare stock and prices, calculate a total, and never submit an order.", "shop.py", _shop),
-    TemplateDefinition("db", "Data analyst", "Discover a schema, query authorized data, and calculate an aggregate.", "db.py", _db),
-    TemplateDefinition("wiki", "Knowledge lookup", "Search, select a matching title, then fetch its content.", "wiki.py", _wiki),
+    TemplateDefinition(
+        "greeter", "Greeter", "A deterministic action with a typed input capability.", "greeter.py", _greeter),
+    TemplateDefinition(
+        "gate", "Guarded access", "Best-effort audit, role checks, and a deny-by-default fallback.",
+        "gate.py", _gate),
+    TemplateDefinition(
+        "triage", "Message triage", "Classify a message, route known categories, and escalate unknowns.",
+        "triage.py", _triage),
+    TemplateDefinition(
+        "pipeline", "Support workflow", "Classify urgency, route the ticket, then draft a customer reply.",
+        "pipeline.py", _pipeline),
+    TemplateDefinition(
+        "reason", "Evidence-based answer", "Extract concise facts, then produce a separate final answer.",
+        "reason.py", _reason),
+    TemplateDefinition(
+        "refine", "Bounded refinement", "Draft, review, and revise with an explicit acceptance check and loop limit.",
+        "refine.py", _refine),
+    TemplateDefinition(
+        "react", "Research with tools", "Chain typed read tools and a calculation tool to answer a question.",
+        "react.py", _react),
+    TemplateDefinition(
+        "trip", "Trip planner", "Estimate a route, driving time, and fuel cost through separate capabilities.",
+        "trip.py", _trip),
+    TemplateDefinition(
+        "shop", "Product comparison", "Compare stock and prices, calculate a total, and never submit an order.",
+        "shop.py", _shop),
+    TemplateDefinition(
+        "db", "Data analyst", "Discover a schema, query authorized data, and calculate an aggregate.",
+        "db.py", _db),
+    TemplateDefinition(
+        "wiki", "Knowledge lookup", "Search, select a matching title, then fetch its content.",
+        "wiki.py", _wiki),
 )
 
 TEMPLATES_BY_ID = {template.id: template for template in TEMPLATES}

@@ -6,7 +6,6 @@ Run it:  uv run jdsl run examples/author_behavior.py
 from __future__ import annotations
 
 import json
-from typing import Any
 
 from jdsl import check, predict, react, repeat, root, sel, seq, tool
 from jdsl.ir.schema import IRAction, IRNode, IRPredict, IRReact
@@ -18,7 +17,6 @@ from jdsl.package import (
     export_jdsl,
 )
 from jdsl.package import package_from_proposal as _package_from_proposal
-
 
 _drafts: dict[str, BehaviorPackage] = {}
 
@@ -163,7 +161,8 @@ skill = root(
             ),
             predict(
                 "request -> answer",
-                instructions="Explain that this assistant handles JDSL tree authoring or JDSL questions; ask the user to reframe other requests.",
+                instructions="Explain that this assistant handles JDSL tree authoring "
+                "or JDSL questions; ask the user to reframe other requests.",
                 id="unsupported_request",
             ),
             id="route_request",
