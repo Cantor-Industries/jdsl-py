@@ -14,8 +14,8 @@ from textual.widgets import (
     Input,
     SelectionList,
     Static,
-    TabPane,
     TabbedContent,
+    TabPane,
     TextArea,
 )
 

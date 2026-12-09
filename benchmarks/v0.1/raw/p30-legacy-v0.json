@@ -20,7 +20,14 @@
       "ref_precision": 1.0,
       "ref_recall": 1.0,
       "spurious_rate": 0.0,
-      "caps_match": 1.0
+      "caps_match": 1.0,
+      "v1_ref_precision": 1.0,
+      "v1_ref_recall": 1.0,
+      "v1_binding_accuracy": 1.0,
+      "v1_input_accuracy": 1.0,
+      "v1_structural_spurious_rate": 0.16666666666666666,
+      "v1_residual_precision": 0.0,
+      "n_rows": 3.0
     },
     "w1": {
       "compile_ok": 1.0,
@@ -29,7 +36,15 @@
       "ref_recall": 1.0,
       "spurious_rate": 0.0,
       "caps_match": 1.0,
-      "residual_recovered": 1.0
+      "residual_recovered": 1.0,
+      "v1_ref_precision": 1.0,
+      "v1_ref_recall": 1.0,
+      "v1_binding_accuracy": 1.0,
+      "v1_input_accuracy": 1.0,
+      "v1_structural_spurious_rate": 0.0,
+      "v1_residual_recall": 1.0,
+      "v1_residual_precision": 1.0,
+      "n_rows": 3.0
     },
     "w2": {
       "compile_ok": 1.0,
@@ -38,7 +53,14 @@
       "ref_recall": 1.0,
       "spurious_rate": 0.0,
       "caps_match": 1.0,
-      "guard_recovered": 0.0
+      "guard_recovered": 0.0,
+      "v1_ref_precision": 1.0,
+      "v1_ref_recall": 1.0,
+      "v1_binding_accuracy": 1.0,
+      "v1_input_accuracy": 1.0,
+      "v1_structural_spurious_rate": 0.0,
+      "v1_guard_recall": 0.0,
+      "n_rows": 3.0
     },
     "wb": {
       "compile_ok": 1.0,
@@ -47,7 +69,15 @@
       "ref_recall": 1.0,
       "spurious_rate": 0.0,
       "caps_match": 1.0,
-      "residual_recovered": 1.0
+      "residual_recovered": 1.0,
+      "v1_ref_precision": 1.0,
+      "v1_ref_recall": 1.0,
+      "v1_binding_accuracy": 1.0,
+      "v1_input_accuracy": 1.0,
+      "v1_structural_spurious_rate": 0.0,
+      "v1_residual_recall": 1.0,
+      "v1_residual_precision": 1.0,
+      "n_rows": 3.0
     }
   },
   "rows": [
@@ -62,7 +92,17 @@
       "spurious_rate": 0.0,
       "caps_match": true,
       "residual_recovered": null,
-      "guard_recovered": null
+      "guard_recovered": null,
+      "v1_ref_precision": 1.0,
+      "v1_ref_recall": 1.0,
+      "v1_binding_accuracy": 1.0,
+      "v1_input_accuracy": 1.0,
+      "v1_structural_spurious_rate": 0.16666666666666666,
+      "v1_guard_recall": null,
+      "v1_guard_precision": null,
+      "v1_residual_recall": null,
+      "v1_residual_precision": 0.0,
+      "v1_zero_invented": null
     },
     {
       "world": "w0",
@@ -75,7 +115,17 @@
       "spurious_rate": 0.0,
       "caps_match": true,
       "residual_recovered": null,
-      "guard_recovered": null
+      "guard_recovered": null,
+      "v1_ref_precision": 1.0,
+      "v1_ref_recall": 1.0,
+      "v1_binding_accuracy": 1.0,
+      "v1_input_accuracy": 1.0,
+      "v1_structural_spurious_rate": 0.16666666666666666,
+      "v1_guard_recall": null,
+      "v1_guard_precision": null,
+      "v1_residual_recall": null,
+      "v1_residual_precision": 0.0,
+      "v1_zero_invented": null
     },
     {
       "world": "w0",
@@ -88,7 +138,17 @@
       "spurious_rate": 0.0,
       "caps_match": true,
       "residual_recovered": null,
-      "guard_recovered": null
+      "guard_recovered": null,
+      "v1_ref_precision": 1.0,
+      "v1_ref_recall": 1.0,
+      "v1_binding_accuracy": 1.0,
+      "v1_input_accuracy": 1.0,
+      "v1_structural_spurious_rate": 0.16666666666666666,
+      "v1_guard_recall": null,
+      "v1_guard_precision": null,
+      "v1_residual_recall": null,
+      "v1_residual_precision": 0.0,
+      "v1_zero_invented": null
     },
     {
       "world": "w1",
@@ -101,7 +161,17 @@
       "spurious_rate": 0.0,
       "caps_match": true,
       "residual_recovered": true,
-      "guard_recovered": null
+      "guard_recovered": null,
+      "v1_ref_precision": 1.0,
+      "v1_ref_recall": 1.0,
+      "v1_binding_accuracy": 1.0,
+      "v1_input_accuracy": 1.0,
+      "v1_structural_spurious_rate": 0.0,
+      "v1_guard_recall": null,
+      "v1_guard_precision": null,
+      "v1_residual_recall": 1.0,
+      "v1_residual_precision": 1.0,
+      "v1_zero_invented": null
     },
     {
       "world": "w1",
@@ -114,7 +184,17 @@
       "spurious_rate": 0.0,
       "caps_match": true,
       "residual_recovered": true,
-      "guard_recovered": null
+      "guard_recovered": null,
+      "v1_ref_precision": 1.0,
+      "v1_ref_recall": 1.0,
+      "v1_binding_accuracy": 1.0,
+      "v1_input_accuracy": 1.0,
+      "v1_structural_spurious_rate": 0.0,
+      "v1_guard_recall": null,
+      "v1_guard_precision": null,
+      "v1_residual_recall": 1.0,
+      "v1_residual_precision": 1.0,
+      "v1_zero_invented": null
     },
     {
       "world": "w1",
@@ -127,7 +207,17 @@
       "spurious_rate": 0.0,
       "caps_match": true,
       "residual_recovered": true,
-      "guard_recovered": null
+      "guard_recovered": null,
+      "v1_ref_precision": 1.0,
+      "v1_ref_recall": 1.0,
+      "v1_binding_accuracy": 1.0,
+      "v1_input_accuracy": 1.0,
+      "v1_structural_spurious_rate": 0.0,
+      "v1_guard_recall": null,
+      "v1_guard_precision": null,
+      "v1_residual_recall": 1.0,
+      "v1_residual_precision": 1.0,
+      "v1_zero_invented": null
     },
     {
       "world": "w2",
@@ -140,7 +230,17 @@
       "spurious_rate": 0.0,
       "caps_match": true,
       "residual_recovered": null,
-      "guard_recovered": false
+      "guard_recovered": false,
+      "v1_ref_precision": 1.0,
+      "v1_ref_recall": 1.0,
+      "v1_binding_accuracy": 1.0,
+      "v1_input_accuracy": 1.0,
+      "v1_structural_spurious_rate": 0.0,
+      "v1_guard_recall": 0.0,
+      "v1_guard_precision": null,
+      "v1_residual_recall": null,
+      "v1_residual_precision": null,
+      "v1_zero_invented": null
     },
     {
       "world": "w2",
@@ -153,7 +253,17 @@
       "spurious_rate": 0.0,
       "caps_match": true,
       "residual_recovered": null,
-      "guard_recovered": false
+      "guard_recovered": false,
+      "v1_ref_precision": 1.0,
+      "v1_ref_recall": 1.0,
+      "v1_binding_accuracy": 1.0,
+      "v1_input_accuracy": 1.0,
+      "v1_structural_spurious_rate": 0.0,
+      "v1_guard_recall": 0.0,
+      "v1_guard_precision": null,
+      "v1_residual_recall": null,
+      "v1_residual_precision": null,
+      "v1_zero_invented": null
     },
     {
       "world": "w2",
@@ -166,7 +276,17 @@
       "spurious_rate": 0.0,
       "caps_match": true,
       "residual_recovered": null,
-      "guard_recovered": false
+      "guard_recovered": false,
+      "v1_ref_precision": 1.0,
+      "v1_ref_recall": 1.0,
+      "v1_binding_accuracy": 1.0,
+      "v1_input_accuracy": 1.0,
+      "v1_structural_spurious_rate": 0.0,
+      "v1_guard_recall": 0.0,
+      "v1_guard_precision": null,
+      "v1_residual_recall": null,
+      "v1_residual_precision": null,
+      "v1_zero_invented": null
     },
     {
       "world": "wb",
@@ -179,7 +299,17 @@
       "spurious_rate": 0.0,
       "caps_match": true,
       "residual_recovered": true,
-      "guard_recovered": null
+      "guard_recovered": null,
+      "v1_ref_precision": 1.0,
+      "v1_ref_recall": 1.0,
+      "v1_binding_accuracy": 1.0,
+      "v1_input_accuracy": 1.0,
+      "v1_structural_spurious_rate": 0.0,
+      "v1_guard_recall": null,
+      "v1_guard_precision": null,
+      "v1_residual_recall": 1.0,
+      "v1_residual_precision": 1.0,
+      "v1_zero_invented": null
     },
     {
       "world": "wb",
@@ -192,7 +322,17 @@
       "spurious_rate": 0.0,
       "caps_match": true,
       "residual_recovered": true,
-      "guard_recovered": null
+      "guard_recovered": null,
+      "v1_ref_precision": 1.0,
+      "v1_ref_recall": 1.0,
+      "v1_binding_accuracy": 1.0,
+      "v1_input_accuracy": 1.0,
+      "v1_structural_spurious_rate": 0.0,
+      "v1_guard_recall": null,
+      "v1_guard_precision": null,
+      "v1_residual_recall": 1.0,
+      "v1_residual_precision": 1.0,
+      "v1_zero_invented": null
     },
     {
       "world": "wb",
@@ -205,7 +345,17 @@
       "spurious_rate": 0.0,
       "caps_match": true,
       "residual_recovered": true,
-      "guard_recovered": null
+      "guard_recovered": null,
+      "v1_ref_precision": 1.0,
+      "v1_ref_recall": 1.0,
+      "v1_binding_accuracy": 1.0,
+      "v1_input_accuracy": 1.0,
+      "v1_structural_spurious_rate": 0.0,
+      "v1_guard_recall": null,
+      "v1_guard_precision": null,
+      "v1_residual_recall": 1.0,
+      "v1_residual_precision": 1.0,
+      "v1_zero_invented": null
     }
   ]
 }

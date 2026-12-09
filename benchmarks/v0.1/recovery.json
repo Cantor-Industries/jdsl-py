@@ -1,0 +1,7 @@
+{
+  "mode": "recovery",
+  "worlds": ["w0", "w1", "w2", "wb"],
+  "seeds": [1, 2, 3],
+  "n_episodes": 3,
+  "split": "dev"
+}

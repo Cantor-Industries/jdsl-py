@@ -5,8 +5,7 @@ from __future__ import annotations
 from textual.app import ComposeResult
 from textual.containers import Horizontal, Vertical
 from textual.screen import ModalScreen
-from textual.widgets import Button, Input, Markdown, Select, Static
-from textual.widgets import DirectoryTree
+from textual.widgets import Button, DirectoryTree, Input, Markdown, Select, Static
 
 from jdsl.tui.templates import TEMPLATES
 
@@ -153,9 +152,12 @@ tool arguments or results."""
 
 class TourScreen(ModalScreen[bool]):
     STEPS = [
-        "**Tree**\n\nBuild the behavior on the left. Select a node to edit it; use Add, Move, and the command palette for keyboard-first changes.",
-        "**Inspector**\n\nFields follow the selected node type. Structured editors keep refs and schemas explicit, with Raw JSON for advanced expressions.",
-        "**State and trust**\n\nValidity, dirty state, and RDB stay visible. Running imports local Python only after you approve that file's content hash.",
+        "**Tree**\n\nBuild the behavior on the left. Select a node to edit it; "
+        "use Add, Move, and the command palette for keyboard-first changes.",
+        "**Inspector**\n\nFields follow the selected node type. Structured editors "
+        "keep refs and schemas explicit, with Raw JSON for advanced expressions.",
+        "**State and trust**\n\nValidity, dirty state, and RDB stay visible. Running "
+        "imports local Python only after you approve that file's content hash.",
     ]
 
     def __init__(self) -> None:

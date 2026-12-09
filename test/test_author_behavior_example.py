@@ -2,13 +2,13 @@ import json
 
 import pytest
 
-from jdsl import ModelTurn, ToolCall
-from jdsl.ir.validate import validate_ir
-from jdsl.package import export_jdsl, load_package
-from jdsl.ir.schema import IRReact
-from jdsl.tree import Check, Predict, React, Repeat, Selector, Sequence
 from examples import author_behavior
 from examples.author_behavior import available_capabilities, jdsl_node_reference, package_from_proposal
+from jdsl import ModelTurn, ToolCall
+from jdsl.ir.schema import IRReact
+from jdsl.ir.validate import validate_ir
+from jdsl.package import export_jdsl, load_package
+from jdsl.tree import Check, Predict, React, Repeat, Selector, Sequence
 
 
 def _proposal():
@@ -220,6 +220,9 @@ def test_authoring_agent_rejects_ir_validation_errors():
         package_from_proposal("invalid", json.dumps(proposal))
 
     proposal = _proposal()
-    proposal["behavior"]["root"]["children"][1]["children"][0]["children"][1]["arguments"]["query"]["ref"] = "missing_input"
+    # drill: children[1].children[0].children[1].arguments.query.ref
+    query_arg = (proposal["behavior"]["root"]["children"][1]["children"][0]
+                 ["children"][1]["arguments"]["query"])
+    query_arg["ref"] = "missing_input"
     with pytest.raises(ValueError, match="reads 'missing_input' before it is available"):
         package_from_proposal("invalid", json.dumps(proposal))

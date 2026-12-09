@@ -1,6 +1,7 @@
+
 import pytest
 
-from jdsl import act, check, react, ref, root, seq, store, tool, timeout
+from jdsl import act, check, react, ref, root, seq, store, timeout, tool
 from jdsl.package import ToolContract, ToolEffects, export_jdsl, load_package, load_package_object
 from jdsl.tree import React
 
@@ -86,3 +87,37 @@ def test_python_skill_export_requires_explicit_tool_contracts():
     skill = root("Lookup").do(act(lookup, "term"))
     with pytest.raises(ValueError, match="needs an explicit ToolContract"):
         skill.to_package()
+
+
+def test_authoring_guide_renders_unchanged():
+    """The IR authoring contract is prompt text; pin it so a refactor that
+    reformats the source cannot silently change what models are told."""
+    import hashlib
+
+    from jdsl.package.proposal import behavior_ir_authoring_guide
+
+    guide = behavior_ir_authoring_guide()
+    lines = guide.splitlines()
+    assert lines[0] == "JDSL behavior authoring format: jdsl.behavior.v1"
+    assert "- behavior: an object with format='jdsl.behavior.v1' and root=<node>" in lines
+    assert len(lines) == 24
+    for node in ("sequence", "selector", "optional", "invert", "repeat", "action",
+                 "guard", "check", "predict", "react"):
+        assert f"- {node}: " in guide
+    assert hashlib.sha256(guide.encode()).hexdigest() == (
+        "3b1b34169d01eec691fd2d88829498f33c4319aed5224399963226f1a11986f7"
+    ), "authoring guide text changed; if intentional, update this digest"
+
+
+@pytest.mark.xfail(strict=True, reason="D17 [confirmed]: the minimal example in the "
+                                       "authoring guide is not parseable JSON")
+def test_authoring_guide_minimal_example_is_valid_json():
+    """The guide's last line is presented to a model as the exact shape to emit.
+    It should parse. (Found while clearing lint debt in B02 prep.)"""
+    import json
+
+    from jdsl.package.proposal import behavior_ir_authoring_guide
+
+    parsed = json.loads(behavior_ir_authoring_guide().splitlines()[-1])
+    assert set(parsed) == {"behavior", "signatures"}
+    assert parsed["behavior"]["format"] == "jdsl.behavior.v1"

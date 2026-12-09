@@ -8,7 +8,7 @@ from typing import Any
 from textual.app import ComposeResult
 from textual.containers import Horizontal, Vertical
 from textual.message import Message
-from textual.widgets import Button, Input, Select, Static, TabPane, TabbedContent, TextArea
+from textual.widgets import Button, Input, Select, Static, TabbedContent, TabPane, TextArea
 
 from jdsl.ir.expr import validate_expr
 

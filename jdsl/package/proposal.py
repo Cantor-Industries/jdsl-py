@@ -58,31 +58,74 @@ _SIGNATURE_FIELDS = {
 
 def behavior_ir_authoring_guide() -> str:
     """A compact authoring contract for an LLM proposing Behavior IR JSON."""
-    return f"""JDSL behavior authoring format: {BEHAVIOR_FORMAT}
-
-Return one JSON object with exactly two keys:
-- behavior: an object with format={BEHAVIOR_FORMAT!r} and root=<node>
-- signatures: an object keyed by signature id
-
-Node forms and semantics:
-- sequence: {{"type":"sequence","id":"unique-id","children":[node,...]}}; run in order, stop on first failure.
-- selector: {{"type":"selector","id":"unique-id","children":[node,...]}}; try in order, stop on first success.
-- optional: {{"type":"optional","id":"unique-id","child":node}}; always succeeds after running its child.
-- invert: {{"type":"invert","id":"unique-id","child":node}}; reverses the child's success/failure.
-- repeat: {{"type":"repeat","id":"unique-id","child":node,"max":3,"until":optional-node}}; bounded loop, stops when until succeeds.
-- action: {{"type":"action","id":"unique-id","tool":"capability-id","arguments":{{"arg":{{"ref":"input"}}}},"store":"optional-key"}}; calls a host capability.
-- guard: {{"type":"guard","id":"unique-id","expression":{{"eq":[{{"ref":"key"}},"value"]}}}}; expression operators: exists, eq, neq, lt, lte, gt, gte, in, and, or, not.
-- check: {{"type":"check","id":"unique-id","key":"category","equals":"research"}}; compares one blackboard key to a JSON value.
-- predict: {{"type":"predict","id":"unique-id","signature":"signature-id"}}; one model call.
-- react: {{"type":"react","id":"unique-id","signature":"signature-id","max_steps":6}}; bounded model/tool loop.
-
-Signatures use fields id, kind (predict or react), inputs, output, instruction, examples, tools, context_policy, and validator. Each input is {{"source":"blackboard-key","schema":{{"type":"string"}}}}. Each signature has exactly one output, e.g. {{"name":"answer","schema":{{"type":"string"}}}}. A react signature lists capability ids in tools. Put extra system guidance in context_policy={{"system":"..."}}.
-
-Rules: every node needs a unique non-empty id; composites need at least one child; refs must be produced earlier or supplied as inputs; repeat and react limits must be bounded; action arguments must match the selected capability's required/property names; action/react tools must be chosen from the supplied capability catalog; never emit guard_call or executable code. For action arguments, use exactly one of {{"ref":"path"}} or {{"const":json-value}}.
-
-Minimal example shape:
-{{"behavior":{{"format":"{BEHAVIOR_FORMAT}","root":{{"type":"sequence","id":"root","children":[{{"type":"predict","id":"answer","signature":"answer_sig"}}]}}}}}},"signatures":{{"answer_sig":{{"id":"answer_sig","kind":"predict","inputs":{{"request":{{"source":"request","schema":{{"type":"string"}}}}}},"output":{{"name":"answer","schema":{{"type":"string"}}}},"instruction":"Answer the request clearly."}}}}}}
-"""
+    # Built from plain parts (not an f-string of one long literal) so the emitted
+    # text stays reviewable and inside the line-length limit. The rendered output
+    # is asserted byte-for-byte in test/test_dsl_package.py.
+    node_forms = "\n".join([
+        '- sequence: {"type":"sequence","id":"unique-id","children":[node,...]}; '
+        "run in order, stop on first failure.",
+        '- selector: {"type":"selector","id":"unique-id","children":[node,...]}; '
+        "try in order, stop on first success.",
+        '- optional: {"type":"optional","id":"unique-id","child":node}; '
+        "always succeeds after running its child.",
+        '- invert: {"type":"invert","id":"unique-id","child":node}; '
+        "reverses the child's success/failure.",
+        '- repeat: {"type":"repeat","id":"unique-id","child":node,"max":3,'
+        '"until":optional-node}; bounded loop, stops when until succeeds.',
+        '- action: {"type":"action","id":"unique-id","tool":"capability-id",'
+        '"arguments":{"arg":{"ref":"input"}},"store":"optional-key"}; '
+        "calls a host capability.",
+        '- guard: {"type":"guard","id":"unique-id","expression":'
+        '{"eq":[{"ref":"key"},"value"]}}; expression operators: '
+        "exists, eq, neq, lt, lte, gt, gte, in, and, or, not.",
+        '- check: {"type":"check","id":"unique-id","key":"category",'
+        '"equals":"research"}; compares one blackboard key to a JSON value.',
+        '- predict: {"type":"predict","id":"unique-id","signature":"signature-id"}; '
+        "one model call.",
+        '- react: {"type":"react","id":"unique-id","signature":"signature-id",'
+        '"max_steps":6}; bounded model/tool loop.',
+    ])
+    signature_forms = (
+        "Signatures use fields id, kind (predict or react), inputs, output, "
+        "instruction, examples, tools, context_policy, and validator. Each input is "
+        '{"source":"blackboard-key","schema":{"type":"string"}}. Each signature has '
+        'exactly one output, e.g. {"name":"answer","schema":{"type":"string"}}. '
+        "A react signature lists capability ids in tools. Put extra system guidance "
+        'in context_policy={"system":"..."}.'
+    )
+    rules = (
+        "Rules: every node needs a unique non-empty id; composites need at least one "
+        "child; refs must be produced earlier or supplied as inputs; repeat and react "
+        "limits must be bounded; action arguments must match the selected capability's "
+        "required/property names; action/react tools must be chosen from the supplied "
+        "capability catalog; never emit guard_call or executable code. For action "
+        'arguments, use exactly one of {"ref":"path"} or {"const":json-value}.'
+    )
+    minimal_example = (
+        '{"behavior":{"format":"' + BEHAVIOR_FORMAT + '","root":{"type":"sequence",'
+        '"id":"root","children":[{"type":"predict","id":"answer",'
+        '"signature":"answer_sig"}]}}},"signatures":{"answer_sig":{"id":"answer_sig",'
+        '"kind":"predict","inputs":{"request":{"source":"request",'
+        '"schema":{"type":"string"}}},"output":{"name":"answer",'
+        '"schema":{"type":"string"}},"instruction":"Answer the request clearly."}}}'
+    )
+    return (
+        f"JDSL behavior authoring format: {BEHAVIOR_FORMAT}\n"
+        "\n"
+        "Return one JSON object with exactly two keys:\n"
+        f"- behavior: an object with format={BEHAVIOR_FORMAT!r} and root=<node>\n"
+        "- signatures: an object keyed by signature id\n"
+        "\n"
+        "Node forms and semantics:\n"
+        f"{node_forms}\n"
+        "\n"
+        f"{signature_forms}\n"
+        "\n"
+        f"{rules}\n"
+        "\n"
+        "Minimal example shape:\n"
+        f"{minimal_example}\n"
+    )
 
 
 def package_from_proposal(

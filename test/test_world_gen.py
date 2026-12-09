@@ -1,7 +1,7 @@
 """P23: Minimal world generator W0 (Track C)."""
 from __future__ import annotations
 
-from jdsl_harness.eval.worlds import WorldW0, generate_episodes, ground_truth
+from jdsl_harness.eval.worlds import WorldW0, generate_episodes
 
 
 def test_world_seed_reproducibility():
