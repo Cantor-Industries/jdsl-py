@@ -1,0 +1,121 @@
+{
+  "schema": "capture-tier-comparison",
+  "world": "w1",
+  "seeds": [
+    1,
+    2,
+    3
+  ],
+  "native_capture": "TierA (predict event present)",
+  "host_capture": "TierB/C (literal choice, no decision event)",
+  "rows": [
+    {
+      "seed": 1,
+      "chosen": [
+        1,
+        0,
+        1
+      ],
+      "flag_off": {
+        "predicts": [],
+        "get_order": {
+          "order_id": {
+            "ref": "orders[1].id"
+          }
+        },
+        "verification_ok": false,
+        "replay_checks": 6,
+        "replay_passed": 5,
+        "problems": [
+          "replay ep_1: ref 'orders[1].id' for get_order.order_id resolved to '#W11' != recorded '#W10'"
+        ]
+      },
+      "flag_on": {
+        "predicts": [
+          "infer_get_order_2_order_id"
+        ],
+        "get_order": {
+          "order_id": {
+            "ref": "orders[$selected_index].id"
+          }
+        },
+        "verification_ok": true,
+        "replay_checks": 3,
+        "replay_passed": 3,
+        "problems": []
+      }
+    },
+    {
+      "seed": 2,
+      "chosen": [
+        0,
+        1,
+        0
+      ],
+      "flag_off": {
+        "predicts": [],
+        "get_order": {
+          "order_id": {
+            "ref": "orders[0].id"
+          }
+        },
+        "verification_ok": false,
+        "replay_checks": 6,
+        "replay_passed": 5,
+        "problems": [
+          "replay ep_1: ref 'orders[0].id' for get_order.order_id resolved to '#W20' != recorded '#W21'"
+        ]
+      },
+      "flag_on": {
+        "predicts": [
+          "infer_get_order_2_order_id"
+        ],
+        "get_order": {
+          "order_id": {
+            "ref": "orders[$selected_index].id"
+          }
+        },
+        "verification_ok": true,
+        "replay_checks": 3,
+        "replay_passed": 3,
+        "problems": []
+      }
+    },
+    {
+      "seed": 3,
+      "chosen": [
+        1,
+        0,
+        1
+      ],
+      "flag_off": {
+        "predicts": [],
+        "get_order": {
+          "order_id": {
+            "ref": "orders[1].id"
+          }
+        },
+        "verification_ok": false,
+        "replay_checks": 6,
+        "replay_passed": 5,
+        "problems": [
+          "replay ep_1: ref 'orders[1].id' for get_order.order_id resolved to '#W31' != recorded '#W30'"
+        ]
+      },
+      "flag_on": {
+        "predicts": [
+          "infer_get_order_2_order_id"
+        ],
+        "get_order": {
+          "order_id": {
+            "ref": "orders[$selected_index].id"
+          }
+        },
+        "verification_ok": true,
+        "replay_checks": 3,
+        "replay_passed": 3,
+        "problems": []
+      }
+    }
+  ]
+}

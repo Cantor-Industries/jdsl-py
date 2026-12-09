@@ -1,0 +1,11 @@
+== original fixture shape: list_orders(self, cid) called as customer_id=
+   -> TypeError before compilation (fixture bug, not a compiler defect)
+== fixture signature fixed, NO success verdict
+   stats: {'note': 'no successful episode to compile'} | IR children: 0 | verification.ok: False
+== fixture signature fixed, verdict emitted
+   replay: 6 / 6 | verification.ok: True
+   fresh target_pos=0 -> Status.SUCCESS selected=#F0 expected=#F0
+   fresh target_pos=1 -> Status.SUCCESS selected=#F1 expected=#F1
+
+CONCLUSION: D16's stated suspicion (constant chosen index) is NOT reproduced.
+The xfail is a fixture defect: wrong kwarg + missing success verdict.

@@ -155,17 +155,21 @@ See [Using the Harness and Compiler](harness_usage.md) for commands and
 
 ---
 
-## Known Limitations (P02–P09 confirmed)
+## Known Limitations (verified on `9f19841`, 2026-12-09)
+
+Statuses below were checked by running each test on HEAD. P02–P05 were listed as
+`xfail` here long after their fixes landed; they pass. P07's xfail is a defect in
+the test fixture, not a compiler repro (it fails on a wrong keyword argument and
+a missing success verdict before reaching the compiler). See
+`benchmarks/v0.1/status.md` for the full ticket inventory.
 
 | PR | Defect | Test | Status |
 |---|---|---|---|
-| P02 | D8 positional args dropped | `test_d8_positional_args_survive_compilation` | xfail (confirmed) |
-| P03 | D6 bad residual index | `test_d6_bad_residual_index_falls_back` | xfail / fix P13 landed |
-| P04 | D9 unlisted signature file | `test_d9_unlisted_signature_file_rejected` | xfail |
-| P05 | D4 unlabeled failure skeleton | `test_d4_unlabeled_failure_not_silent_skeleton` | xfail |
-| P06 | D3/D5 coincidence → verified ref | `test_d3_coincidence_not_verified_ref` | documented |
-| P07 | D16 constant chosen index | `test_d16_constant_chosen_index_repro` | xfail |
-| P08 | D1 varying choice literal index | `test_d1_varying_choice_has_dynamic_ref` | fixed by P35 (flag `--infer-residuals`) |
-| P09 | D2 no learned guards | `test_d2_no_learned_guards` | xfail |
-
-Updated: Track A batch (P06–P10) merged via PR sequence.
+| P02 | D8 positional args dropped | `test_d8_positional_args_survive_compilation` | passes (fixed by P12) |
+| P03 | D6 bad residual index | `test_d6_bad_residual_index_falls_back` | passes (fixed by P13) |
+| P04 | D9 unlisted signature file | `test_d9_unlisted_signature_file_rejected` | passes (fixed by P14); non-signature files still load |
+| P05 | D4 unlabeled failure skeleton | `test_d4_unlabeled_failure_not_silent_skeleton` | passes (fixed by P15) |
+| P06 | D3/D5 coincidence → verified ref | `test_d3_coincidence_not_verified_ref` | D3 promotion disabled (P16); D5 still reproduces at 2-episode support |
+| P07 | D16 constant chosen index | `test_d16_constant_chosen_index_repro` | xfail — fixture bug, D16 not reproduced |
+| P08 | D1 varying choice literal index | `test_d1_varying_choice_has_dynamic_ref` | fixed by P35 (flag `--infer-residuals`, default off) |
+| P09 | D2 no learned guards | `test_d2_no_learned_guards` | xfail — genuine repro (`guard_recovered = 0.0`) |

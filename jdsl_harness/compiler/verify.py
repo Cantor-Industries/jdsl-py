@@ -3,8 +3,12 @@
 Compilation without verification produces fragile policies (§32). None of this
 trusts the compiler model — every check is deterministic (§24.1): structural
 validity (§32.1), then replay of the compiled deterministic behavior against the
-historical episodes (§32.2). Dataflow refs that reproduce the recorded values, and
-guards that pick the recorded branch, are promoted to replay-verified (E4).
+historical episodes (§32.2).
+
+Replay does **not** raise evidence grades: `promote_replay_verified` is a no-op
+since P16, because replay over the training episodes is circular (D3). Replay is
+a consistency check against captured evidence, not a correctness proof and not
+held-out evaluation.
 """
 
 from __future__ import annotations
