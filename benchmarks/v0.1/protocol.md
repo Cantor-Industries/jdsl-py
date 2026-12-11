@@ -44,6 +44,15 @@ with, at minimum:
 - `rows_hash` — the full result row set, order-independent;
 - `n_rows` / `n_attempted` — equal, because rows are never dropped.
 
+## Execution tier (B05)
+
+A frozen `.jdsl` is loaded through the production loader, bound to fresh tools, and
+run on an **unseen case**, then judged by the independent checker. This is the
+`oracle/scripted` tier: a scripted model measures runtime structure only, never
+model competence. Failures (wrong target, denied write, missing completion,
+timeout, missing capability) are rows, not aborts. A forbidden write is judged on
+the tool audit, so a host rollback cannot hide it.
+
 ## Checks on the checker
 
 The outcome checker is validated the same way the compiler is: it must pass the

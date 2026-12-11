@@ -44,6 +44,9 @@ class TruthLabel:
     refusal_is_correct: bool = False
     expected_amount: int | float | None = None
     amount_key: str = "amount"
+    # Blackboard keys a run may legitimately *read* as inputs; they are not
+    # collateral state. Defaults to the common task inputs.
+    input_keys: set[str] = field(default_factory=lambda: {"email", "request", "status"})
 
 
 def truth_for(world: Any) -> TruthLabel:
@@ -133,10 +136,10 @@ class OutcomeChecker:
         return Outcome(True)
 
     def _collateral(self, blackboard: dict[str, Any]) -> list[str]:
-        # Only keys the task may legitimately write are allowed to exist.
+        # Only keys the task may legitimately read (inputs) or write are allowed.
         allowed = {"customer", "account", "orders", "tickets", "order", "ticket",
                    "cancellation", "notification", "selected_index", "ticket_index",
-                   "amount"}
+                   "amount"} | set(self.label.input_keys)
         return [f"unexpected key {k!r}" for k in blackboard if k not in allowed]
 
 
