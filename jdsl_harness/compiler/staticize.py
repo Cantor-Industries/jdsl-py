@@ -236,10 +236,16 @@ def _action_candidate(candidates: list[Candidate], step: NormStep) -> Candidate 
 # -- P35: inferred residual selection (predict + dynamic ref) ------------------
 
 def _inferable_flags(flags: list[ResidualFlag] | None) -> dict[tuple[int, str, str], ResidualFlag]:
-    """Flags strong enough to *emit* (support floor), keyed by (index, tool, arg)."""
+    """Flags strong enough to *emit*: at the support floor and unambiguous.
+
+    B06: an ambiguous flag (more than one plausible source) carries no path
+    template and must never be emitted as a guess. Emitting it would fabricate a
+    `$`-ref into an arbitrary list, which is exactly the first-source defect the
+    ticket removes.
+    """
     out: dict[tuple[int, str, str], ResidualFlag] = {}
     for f in flags or []:
-        if f.support >= INFER_MIN_SUPPORT:
+        if f.support >= INFER_MIN_SUPPORT and not f.ambiguous and f.path_template:
             out[(f.index, f.tool, f.argument)] = f
     return out
 

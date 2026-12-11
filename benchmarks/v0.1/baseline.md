@@ -146,8 +146,8 @@ weaker evidence than they look; v0 rows are preserved, not re-interpreted.
 | E05 | reproduced | `replay_checks=0` → `replay_coverage=1.0`, `ok=True` |
 | E06 | reproduced | Guard replay evaluates `ep.steps[-1].state_before` and auto-passes when `not ep.success` |
 | E07 | reproduced | Identical payloads under `ep_0…ep_7` split into train `[0,1,3,4,5,6,7]` / held `[2]` |
-| E08 | reproduced | `World` protocol has no `reset`/`caller_input`/`check`/`bind_tools` |
-| E09 | reproduced | `detect_residual_candidates` takes `paths[0]` and skips `_arg*` positional slots |
+| E08 | B06 regen still REPRODUCED | `World` protocol has no `reset`/`caller_input`/`check`/`bind_tools`; B05's execution contract lives in `eval/execution.py`, not the protocol |
+| E09 | B06 regen NOT REPRODUCED | first-source selection removed (`paths[0]` gone) and ambiguous slots emit no template; positional `_arg*` slots are still skipped (B07) |
 | E10 | reproduced | No-success compile → 0-child sequence + note; the loader *rejects* it (so it is not deployable today) |
 | E-extra | reproduced | Unlisted file, path traversal and consistent digest tampering all **load**; `Predict._coerce` accepts `True` as an int and ignores `maximum` |
 
@@ -350,7 +350,7 @@ reproducible: the same config yields the same `rows_hash`.
 
 ### Public vs owner-final
 
-`protocol.md` defines two pipelines. Public worlds (`w0/w1/w2/wb`) are
+`protocol.md` defines two pipelines. Public worlds (`w0/w1/w2/wb/w3/wn`) are
 **development** evidence; `wb` was read by agents and is not blind.
 `resolve_config` raises if a public world is declared `split="final"`. The
 owner-final pipeline uses `private_world_template.md`, which describes an
@@ -420,3 +420,115 @@ Additive: new `eval/execution.py` and tests; the only edits to existing code are
 docstring on the `World` protocol and an `input_keys`/collateral allowlist fix in
 the B04 checker (so task inputs are not mistaken for collateral state). No
 compiler behaviour change. No network, no credentials.
+
+## 13. B06 — world coverage, ambiguity, negative control, noise
+
+B06 extends coverage and adds the two adversarial worlds the v0.1 suite needs:
+**W3** (ambiguity/noise) and **WN** (negative control). It reuses the existing
+registry and planted truths; no domain-specific logic enters the compiler.
+
+### W3 — ambiguity and noise (`eval/world_w3.py`)
+
+Each episode wraps the real retail chain in effects a coincidence-crediting
+compiler would over-fit:
+
+* **unrelated equal id** — `audit_note(reference=<customer id>)` receives a value
+  *literally equal* to the real customer id but derived from a constant, not from
+  `lookup`'s result;
+* **duplicate candidate source** — `archive` holds the same order id as `orders`,
+  so "the value is in a list" does not identify the source;
+* **varying decoy** — the decoy equals the per-seed customer id, so it changes
+  across seeds and looks like a residual selection;
+* **inserted harmless detour** — `audit_note` sits between the list read and the
+  consuming call and feeds nothing later.
+
+The planted truth (`ground_truth_w3`) declares the trap explicitly
+(`traps=[{"tool": "audit_note", ...}]`), so the v1 scorer distinguishes
+"no ref here" from "no obligation here". A ref to the decoy is therefore counted
+against precision instead of silently passing. The duplicate-source read's own
+`customer.id` edge is declared truth (`extra_edges`), so the compiler's correct
+recovery of it is not mislabelled spurious; the only false positive left is the
+`audit_note` coincidence.
+
+### WN — negative control (`eval/world_wn.py`)
+
+Conflicting, non-reusable evidence: each call takes an unrelated literal and
+nothing flows between calls. The honest result is **abstention**. The truth
+declares empty `refs`, no `residual`/`guard`, empty `capability_order`, no
+completion, and `negative_control=True`. The scorer keys on that declared flag
+(never the world's name) to judge abstention by `zero_invented`: a free caller
+input is not an invented edge; a dataflow ref would be.
+
+### Noise generator (`eval/noise.py`)
+
+Deterministic, operating on **real trace episodes** (not pre-normalized lists, so
+the noisy capture can be recompiled): redundant reads, irrelevant fields, inserted
+detours, and a mislabelled success as a *separate* stress case. Injection mutates
+deep copies; the world's truth is untouched, and success filtering is measured
+apart from trace reconstruction.
+
+### Residual decisions (`compiler/residual_infer.py`)
+
+When more than one source explains a varying value, the flag keeps **all**
+plausible sources (`ambiguous_sources`) and emits **no** path template. The
+staticizer only emits an inferred selection for a flag that is unambiguous *and*
+has a template, so an ambiguous slot is never turned into a guessed `$`-ref or a
+`predict` leaf rooted at an arbitrary list — even when its support clears the
+floor. Support is the number of independent recordings (`source_digest`), so
+duplicate traces add none while repeated values from distinct recordings still
+count.
+
+### Reporting (`eval/benchmark.py`)
+
+Rows carry `capture_tier` and `infer_residuals` after the frozen v0 header.
+`capture_tier` is derived from the capture's event source (`native` vs
+`host_import`), not the world name — so a native win cannot hide a host loss.
+`summarise_by_tier` and `summarise_by_flag` keep worlds, tiers and flag arms
+apart. `run_benchmark(..., episodes_by_seed=...)` injects a host capture for a
+seed.
+
+### Acceptance (reproduced in `probes/b06_world_coverage.py`)
+
+| Item | Result |
+| --- | --- |
+| W3 real dataflow survives decoys, duplicate source, detour | `list_orders ← customer.id`, `get_order ← orders[$selected_index].id`, `compile_ok` |
+| W3 decoy scored, not hidden | `ref_precision=0.75`, `ref_fp=1` (the decoy only) on every seed; `ref_recall=1.0` |
+| W3 independent truth + negative mutation | truth is compiler-free; `get_order → archive[0].id` drops `ref_recall` 1.0 → 0.667, adds a ref FP |
+| WN abstention | `invented_dataflow=[]`, `zero_invented=True`, `ref_fp=0`, `caps_match=True` |
+| ambiguity emits no guess | two sources explain every value; support=4 yet `order_id` stays a free input (no `$`, no `predict`) |
+| noise changes trajectories, preserves truth | 148 → 176 events; truth equal; both compile to the same dynamic ref |
+| mislabelled success is separate | one label flips to `False`; inputs untouched |
+| per-world / per-tier report | native tier for all six worlds; tier labelled from the capture |
+| flag off/on kept apart | W3 `ref_recall=1.0` both arms, `spurious=0.2` (native flag is a no-op here) |
+
+### Scope and invariants
+
+Additive: new `world_w3.py`, `world_wn.py`, `noise.py`; the registry gains `w3`
+and `wn`; `scoring_v1` honours world-declared `ref_consumers`, `capability_order`,
+`input_slots`, `completion` and `negative_control`; `checker.truth_for` grows W3/WN
+branches; the staticizer refuses to emit an ambiguous inferred selection. **W0/W1/W2/WB
+compiled IR is byte-identical before and after B06** (verified across seeds 1–3 and
+both flag values). No compiler optimization, no special-casing of names like
+`orders`/`tickets` (pinned by a source-level test). No network, no credentials.
+
+The B04-frozen `PUBLIC_DEV` config (`w0/w1/w2/wb`, 48 rows) is left unchanged so
+its manifest hashes stay reproducible. B06 exercises W3/WN by registering them in
+the world registry and running them explicitly (the B06 probe runs all six
+worlds). Adding them to `PUBLIC_DEV` is a deliberate config change for a later
+ticket, not a silent side effect here.
+
+### Honest limitations
+
+* The host-import tier still bakes a literal index with the flag off (D1); the
+  generic record importer carries no store names, so recovered roots are
+  `lookup_out_0`/`list_orders_out_1` and v1 ref-recall is 0 on that tier in both
+  arms. The flag's change is measured directly on the IR.
+* The inferred residual is named `infer_*`, not the world's planted
+  `resolve_target` signature, so `residual_recall` stays 0 on host captures (B07).
+* Positional `_arg` slots are still skipped by the detector (E09 residue, B07).
+* The W3 `archive` read is noise *as a source list*; its own `customer.id` edge is
+  genuine and declared (`extra_edges`), but it carries no selection obligation.
+* The B04 outcome checker accepts a correct W3 run: the noisy world declares the
+  extra blackboard keys it legitimately writes (`archive`, `note`) through
+  `allowed_keys`, so harmless noise state is not mistaken for collateral damage.
+  An undeclared key is still caught (regression-tested).

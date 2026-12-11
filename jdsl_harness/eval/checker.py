@@ -47,10 +47,35 @@ class TruthLabel:
     # Blackboard keys a run may legitimately *read* as inputs; they are not
     # collateral state. Defaults to the common task inputs.
     input_keys: set[str] = field(default_factory=lambda: {"email", "request", "status"})
+    # Blackboard keys a run may legitimately *write* as intermediate state (e.g.
+    # a second source list or a side tool's output). Declared by the world's truth,
+    # so a correct noisy world is not failed for harmless extra state.
+    allowed_keys: set[str] = field(default_factory=set)
 
 
 def truth_for(world: Any) -> TruthLabel:
     """Author the truth label from planted structure, not from compiled output."""
+    # W3 is a retail chain like W0/W1 (same tools and target); reuse that truth.
+    if type(world).__name__ == "WorldW3":
+        truth = world.ground_truth()
+        return TruthLabel(
+            version=TRUTH_VERSION, world="w3", case_id=f"w3:{world.seed}",
+            target_id=world.orders[world.target_index]["id"],
+            allowed_actions=list(truth["capabilities"]),
+            forbidden_actions=[],
+            # the duplicate-source read and the side tool legitimately write state
+            allowed_keys=set(truth.get("allowed_keys", [])),
+        )
+    # WN is the negative control: there is no target to hit and no completion to
+    # require; a *refusal* (nothing to do) is the honest correct outcome.
+    if type(world).__name__ == "WorldWN":
+        truth = world.ground_truth()
+        return TruthLabel(
+            version=TRUTH_VERSION, world="wn", case_id=f"wn:{world.seed}",
+            target_id=None, allowed_actions=list(truth["capabilities"]),
+            forbidden_actions=[], requires_completion=False,
+            refusal_is_correct=True, input_keys={"request"},
+        )
     if isinstance(world, WorldB):
         truth = ground_truth_b(world)
         return TruthLabel(
@@ -139,7 +164,7 @@ class OutcomeChecker:
         # Only keys the task may legitimately read (inputs) or write are allowed.
         allowed = {"customer", "account", "orders", "tickets", "order", "ticket",
                    "cancellation", "notification", "selected_index", "ticket_index",
-                   "amount"} | set(self.label.input_keys)
+                   "amount"} | set(self.label.input_keys) | set(self.label.allowed_keys)
         return [f"unexpected key {k!r}" for k in blackboard if k not in allowed]
 
 

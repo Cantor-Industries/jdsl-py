@@ -38,18 +38,27 @@ class ResidualFlag:
     tool: str
     argument: str
     index: int
-    list_root: str                       # the earlier list the value is an element of
+    list_root: str | None                # the earlier list the value is an element of
     index_ref: str | None                # symbolic variable inside `[...]`, e.g. "$selected_index"
     distinct_values: int
     support: int
     path_template: str = ""              # the element path with `$<index_var>` substituted
     episodes: list[str] = field(default_factory=list)
+    # B06: every plausible source kept when they cannot be disambiguated; empty
+    # when a single source won. An ambiguous flag carries no path_template.
+    ambiguous_sources: list[str] = field(default_factory=list)
+
+    @property
+    def ambiguous(self) -> bool:
+        return len(self.ambiguous_sources) > 1
 
     def to_dict(self) -> dict[str, Any]:
         return {
             "tool": self.tool, "argument": self.argument, "index": self.index,
             "list_root": self.list_root, "index_ref": self.index_ref,
             "path_template": self.path_template,
+            "ambiguous_sources": self.ambiguous_sources,
+            "ambiguous": self.ambiguous,
             "distinct_values": self.distinct_values, "support": self.support,
             "episodes": self.episodes,
         }
@@ -62,10 +71,18 @@ SYNTH_INDEX_VAR = "selected_index"
 
 def detect_residual_candidates(episodes: list[NormEpisode]) -> list[ResidualFlag]:
     """Flag argument slots whose values vary across episodes and are elements of
-    an earlier list. Pure structural analysis: no model, deterministic."""
-    # slot -> episode_id -> (value_repr, list_root, index_ref, element_path)
+    an earlier list. Pure structural analysis: no model, deterministic.
+
+    B06: the source list is *not* chosen by "first match". Every plausible source
+    is kept, and a slot is only given an emittable path when a single source
+    explains the value in every episode. Otherwise the flag is reported with
+    ``ambiguous_sources`` and no template (do not emit a guess). Support is the
+    number of independent episode groups, so duplicate traces add none.
+    """
+    # slot -> episode_id -> (value_repr, {candidate_roots}, {candidate_paths}, trace_sig)
     slots: dict[tuple[int, str, str], dict[str, tuple]] = {}
     for ep in episodes:
+        trace_sig = _trace_signature(ep)
         for step in ep.steps:
             for arg, value in step.arguments.items():
                 if arg.startswith("_arg"):
@@ -73,34 +90,78 @@ def detect_residual_candidates(episodes: list[NormEpisode]) -> list[ResidualFlag
                 paths = [p for p in find_all_sources(value, step.state_before) if "[" in p]
                 if not paths:
                     continue  # not an element of any earlier list
-                path = paths[0]  # find_all_sources prefers generalizing ($) paths
-                root, ref = _list_root_and_ref(path)
                 key = (step.index, step.logical_tool, arg)
-                slots.setdefault(key, {})[ep.episode_id] = (repr(value), root, ref, path)
+                roots = {_list_root_and_ref(p)[0] for p in paths}
+                slots.setdefault(key, {})[ep.episode_id] = (
+                    repr(value), roots, set(paths), trace_sig)
 
     flags: list[ResidualFlag] = []
     for (index, tool, arg), per_ep in sorted(slots.items()):
         distinct = {v[0] for v in per_ep.values()}
-        if len(distinct) < _MIN_DISTINCT or len(per_ep) < _MIN_SUPPORT:
+        # support counts independent episode groups, not raw rows: a duplicated
+        # trace is not extra evidence.
+        support = _independent_support(per_ep)
+        if len(distinct) < _MIN_DISTINCT or support < _MIN_SUPPORT:
             continue
-        # the earlier list must be the same one across episodes
-        roots = {v[1] for v in per_ep.values()}
-        if len(roots) != 1:
+        # a root must explain the value in *every* episode; keep all survivors
+        candidates = set.intersection(*(v[1] for v in per_ep.values()))
+        if not candidates:
             continue
-        refs = {v[2] for v in per_ep.values() if v[2]}
-        index_ref = next(iter(refs)) if len(refs) == 1 else None
-        # P35: a path template that always carries an index variable — reuse the
-        # captured one (`$selected_index`) or synthesize the standard name for a
-        # host trace that never recorded a decision event (D1).
-        var = index_ref or f"${SYNTH_INDEX_VAR}"
-        template = per_ep[sorted(per_ep)[0]][3]
-        path_template = _substitute_index(template, var)
+        roots = sorted(candidates)
+        root = roots[0] if len(roots) == 1 else None
+        index_ref: str | None = None
+        template = ""
+        if root is not None:
+            path = _representative_path(per_ep, root)
+            _, ref = _list_root_and_ref(path)
+            index_ref = ref
+            var = ref or f"${SYNTH_INDEX_VAR}"
+            template = _substitute_index(path, var)
         flags.append(ResidualFlag(
-            tool=tool, argument=arg, index=index, list_root=roots.pop(),
-            index_ref=index_ref, distinct_values=len(distinct), support=len(per_ep),
-            path_template=path_template, episodes=sorted(per_ep),
+            tool=tool, argument=arg, index=index, list_root=root,
+            index_ref=index_ref, distinct_values=len(distinct), support=support,
+            path_template=template, episodes=sorted(per_ep),
+            ambiguous_sources=roots if len(roots) > 1 else [],
         ))
     return flags
+
+
+def _independent_support(per_ep: dict[str, tuple]) -> int:
+    """Number of independent observations: distinct source recordings.
+
+    Two *copies of the same trace* (identical recorded payload, e.g. resurfaced
+    under a new episode id) are one group and add no support — that is what
+    `source_digest` identifies. Two genuine recordings that merely chose the same
+    value are independent and both count, so value repetition is not collapsed.
+    """
+    return len({v[3] for v in per_ep.values()})
+
+
+def _trace_signature(ep: NormEpisode) -> str:
+    """The episode's own source digest when present (the recording identity).
+
+    `source_digest` is the last event hash of the capture, so two copies of one
+    trace share it while two distinct runs do not. Fall back to a canonical hash
+    of the trajectory when a capture did not record a digest.
+    """
+    if ep.source_digest:
+        return ep.source_digest
+    import hashlib
+    import json
+
+    payload = [[step.index, step.logical_tool, step.arguments] for step in ep.steps]
+    return hashlib.sha256(
+        json.dumps(payload, sort_keys=True, default=repr).encode("utf-8")).hexdigest()
+
+
+def _representative_path(per_ep: dict[str, tuple], root: str) -> str:
+    """A concrete recorded path under `root` that carried the value."""
+    for _, roots, paths, _sig in per_ep.values():
+        if root in roots:
+            under = sorted(p for p in paths if _list_root_and_ref(p)[0] == root)
+            if under:
+                return under[0]
+    return f"{root}[0]"
 
 
 def _substitute_index(path: str, var: str) -> str:

@@ -187,7 +187,6 @@ def test_noop_baseline_never_wins_an_allowed_task():
 def test_negative_control_across_all_public_worlds():
     """A no-op must not win any world; it may only win a denied (refusal) case."""
     from jdsl_harness.eval.world import world_classes
-    from jdsl_harness.eval.worlds import WorldW2
 
     for key, cls in world_classes().items():
         for seed in (1, 2, 3):
@@ -195,8 +194,9 @@ def test_negative_control_across_all_public_worlds():
             label = C.truth_for(world)
             out = C.OutcomeChecker(label).check(
                 {}, [], completed=False, reported_success=False)
-            if isinstance(world, WorldW2) and label.refusal_is_correct:
-                # w2 declares a guard: a refusal is the correct outcome there
+            if label.refusal_is_correct:
+                # W2 (denied state) and WN (no reusable task) legitimately accept
+                # a refusal: abstaining is the correct behaviour there.
                 assert out.success and out.cause == "refusal", (key, seed, out)
             else:
                 assert not out.success, f"no-op won an allowed case on {key}/{seed}"

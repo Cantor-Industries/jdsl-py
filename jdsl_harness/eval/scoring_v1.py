@@ -78,6 +78,13 @@ def ground_truth_v1(world: Any) -> dict[str, Any]:
     # derived from the world's own tool signature, never from compiled output.
     for ref, (consumer, arg) in _ref_consumers(world, legacy).items():
         edges.append({"tool": consumer, "argument": arg, "occurrence": 0, "source": ref})
+    # A world may declare extra genuine edges beyond its primary ref map (e.g. a
+    # second read that consumes the same ref). Declaring them stops a correct
+    # recovery from being counted as spurious. Never derived from compiled output.
+    for extra in legacy.get("extra_edges", []):
+        edges.append({"tool": extra["tool"], "argument": extra["argument"],
+                      "occurrence": extra.get("occurrence", 0),
+                      "source": extra["source"]})
 
     # A trap slot must receive a constant. Its presence in truth lets the scorer
     # distinguish "no ref here" from "no obligation here".
@@ -91,21 +98,32 @@ def ground_truth_v1(world: Any) -> dict[str, Any]:
         "inputs": inputs,
         # action slots that must be fed by a caller input (the rest of `inputs`
         # are consumed by model leaves or guards, and are scored by input_accuracy)
-        "input_slots": _input_slots(world),
+        "input_slots": _input_slots(world, legacy),
         "constants": constants,
         "capabilities": caps,
-        "capability_order": _capability_order(world),
-        "completion": _completion(world),
+        "capability_order": _capability_order(world, legacy),
+        "completion": _completion(world, legacy),
         "forbidden": _forbidden(world),
         "traps": traps,
         "guard": _guard_obligation(guard) if guard else None,
         "residual": _residual_obligation(residual, world) if residual else None,
         "target_index_range": legacy.get("target_index_range"),
+        # A declared negative control: correct behaviour is abstention, judged by
+        # whether any structure was invented. Set by the world, not by its name.
+        "negative_control": bool(legacy.get("negative_control", False)),
     }
 
 
-def _input_slots(world: Any) -> list[dict[str, Any]]:
-    """The action argument that must be populated from a caller input."""
+def _input_slots(world: Any, legacy: dict[str, Any] | None = None) -> list[dict[str, Any]]:
+    """The action argument that must be populated from a caller input.
+
+    A world may declare `input_slots` (including an empty list: a world whose
+    calls take no caller input). Otherwise the known families are used.
+    """
+    legacy = legacy if legacy is not None else world.ground_truth()
+    declared = legacy.get("input_slots")
+    if declared is not None:
+        return [dict(slot) for slot in declared]
     if hasattr(world, "tickets"):  # world B
         return [{"tool": "lookup_customer", "argument": "email", "occurrence": 0,
                  "name": "email"}]
@@ -133,6 +151,14 @@ def _ref_consumers(world: Any, legacy: dict[str, Any]) -> dict[str, tuple[str, s
             "order.id": ("cancel_order", "order_id"),
             "order.status": ("cancel_order", "status"),
         }
+    # B06: a world may declare its own ref->consumer map so a new world (W3, …)
+    # needs no branch here. The world knows this; the scorer must not guess it.
+    if "ref_consumers" in legacy:
+        return {ref: tuple(consumer) for ref, consumer in legacy["ref_consumers"].items()}
+    # A world that declares no refs at all (the WN negative control) has no edges;
+    # it must not fall through to the retail default.
+    if legacy.get("refs") == []:
+        return {}
     # The choice index is symbolic in W0 and W1 truth. W0's generator happens to
     # pick the planted index, but the obligation is "the selected element", so
     # matching must not demand the literal position.
@@ -142,8 +168,17 @@ def _ref_consumers(world: Any, legacy: dict[str, Any]) -> dict[str, tuple[str, s
     }
 
 
-def _capability_order(world: Any) -> list[str]:
-    """The required dependency order of the world's tools (adjacent pairs)."""
+def _capability_order(world: Any, legacy: dict[str, Any] | None = None) -> list[str]:
+    """The required dependency order of the world's tools (adjacent pairs).
+
+    A world may declare `capability_order` in its truth (including an empty list:
+    a negative control has no order to satisfy). Declaring it keeps a new world
+    out of the scorer.
+    """
+    legacy = legacy if legacy is not None else world.ground_truth()
+    declared = legacy.get("capability_order")
+    if declared is not None:
+        return list(declared)
     if hasattr(world, "tickets"):
         return ["lookup_customer", "list_tickets", "open_ticket"]
     if getattr(world, "policy_guard", False):
@@ -151,9 +186,17 @@ def _capability_order(world: Any) -> list[str]:
     return ["lookup", "list_orders", "get_order"]
 
 
-def _completion(world: Any) -> str | None:
-    """The capability a successful run must finish with (last protected call)."""
-    order = _capability_order(world)
+def _completion(world: Any, legacy: dict[str, Any] | None = None) -> str | None:
+    """The capability a successful run must finish with (last protected call).
+
+    A world may declare `completion` explicitly; ``None`` means the run has no
+    required final action (the WN negative control), which is different from
+    falling back to the last step of a positive world's chain.
+    """
+    legacy = legacy if legacy is not None else world.ground_truth()
+    if "completion" in legacy:
+        return legacy["completion"]
+    order = _capability_order(world, legacy)
     return order[-1] if order else None
 
 
@@ -484,6 +527,13 @@ def score_ir_v1(ir: BehaviorIR, truth: dict[str, Any]) -> dict[str, Any]:
     # guard/residual defect cannot be masked by a low ref rate (directive §B02)
     ref_spurious = _rate(edge_fp, len(pred_edges_all)) if pred_edges_all else 0.0
 
+    # A declared negative control is *judged*, not skipped: abstention is correct
+    # exactly when nothing was invented. The world opts in (never a name check).
+    if truth.get("negative_control"):
+        zero_invented: bool | None = invented == 0
+    else:
+        zero_invented = (invented == 0) if not expected_structure else None
+
     return {
         # references / dataflow edges
         "ref_tp": edge_tp, "ref_fp": edge_fp, "ref_fn": edge_fn,
@@ -533,9 +583,10 @@ def score_ir_v1(ir: BehaviorIR, truth: dict[str, Any]) -> dict[str, Any]:
         "ref_spurious_rate": ref_spurious,
         "structural_spurious_rate": structural_spurious,
         "structural_emitted": emitted_structure,
-        # negative-control flag: True only when nothing was expected and nothing
-        # was invented; None when the world has positive obligations to meet
-        "zero_invented": (invented == 0) if not expected_structure else None,
+        # negative-control flag: a declared negative control is judged by whether
+        # it invented anything (abstention); otherwise True only when nothing was
+        # expected and nothing was invented, and None when positive obligations exist
+        "zero_invented": zero_invented,
     }
 
 

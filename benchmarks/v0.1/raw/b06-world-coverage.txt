@@ -1,0 +1,82 @@
+Tier: development evidence on public worlds (not blind, not model
+competence). W3/WN are native captures; host-import is labelled apart.
+
+== per-world metrics (native tier) ==
+  world ok    cov    v1 P   v1 R   spur   resR  guardR zero  caps 
+  w0   True  0.6667 1.0    1.0    0.167  None  None   None  True 
+  w1   True  0.6667 1.0    1.0    0.000  1.0   None   None  True 
+  w2   True  0.7143 1.0    1.0    0.000  None  0.0    None  True 
+  wb   True  0.75   1.0    1.0    0.000  1.0   None   None  True 
+  w3   True  0.8    0.75   1.0    0.100  1.0   None   None  True 
+  wn   True  0.0    None   None   0.000  None  None   True  True 
+
+== tier split (no blended average across tiers) ==
+  w0   native       n=3 ref_precision=1.0 spurious=0.167
+  w1   native       n=3 ref_precision=1.0 spurious=0.000
+  w2   native       n=3 ref_precision=1.0 spurious=0.000
+  wb   native       n=3 ref_precision=1.0 spurious=0.000
+  w3   native       n=3 ref_precision=0.75 spurious=0.100
+  wn   native       n=3 ref_precision=None spurious=0.000
+
+== W3: real dataflow survives coincident decoys, a duplicate source, a detour ==
+  seed=1 compile_ok=True customer->list_orders=customer.id ->get_order=orders[$selected_index].id
+    decoy_tool=audit_note decoy_value=U001 duplicate_source=archive detour=audit_note
+    scored: ref_recall=1.0 ref_precision=0.75 structural_spurious=0.100
+    decoy ref emitted: customer.id (a coincidence counted against precision, not hidden)
+  seed=2 compile_ok=True customer->list_orders=customer.id ->get_order=orders[$selected_index].id
+    decoy_tool=audit_note decoy_value=U002 duplicate_source=archive detour=audit_note
+    scored: ref_recall=1.0 ref_precision=0.75 structural_spurious=0.100
+    decoy ref emitted: customer.id (a coincidence counted against precision, not hidden)
+  seed=3 compile_ok=True customer->list_orders=customer.id ->get_order=orders[$selected_index].id
+    decoy_tool=audit_note decoy_value=U003 duplicate_source=archive detour=audit_note
+    scored: ref_recall=1.0 ref_precision=0.75 structural_spurious=0.100
+    decoy ref emitted: customer.id (a coincidence counted against precision, not hidden)
+
+== W3: independent truth + negative mutation loses recall ==
+  good ref_recall=1.0 ref_fp=1
+  mutated (get_order -> archive[0].id) ref_recall=0.6666666666666666 ref_fp=2
+  truth is compiler-free: refs=[{'tool': 'list_orders', 'argument': 'customer_id', 'occurrence': 0, 'source': 'customer.id'}, {'tool': 'get_order', 'argument': 'order_id', 'occurrence': 0, 'source': 'orders[$selected_index].id'}, {'tool': 'list_archive', 'argument': 'customer_id', 'occurrence': 0, 'source': 'customer.id'}]
+
+== W3: the residual selection is recovered, not the first source ==
+  seed=1 flags=[('get_order', 'orders', 'orders[$selected_index].id', [])]
+  seed=2 flags=[('get_order', 'orders', 'orders[$selected_index].id', [])]
+  seed=3 flags=[('get_order', 'orders', 'orders[$selected_index].id', [])]
+
+== ambiguity: two sources explain every value -> no guess, even above the floor ==
+  flag: sources=['archive', 'orders'] support=4 ambiguous=True
+  emitted ref={'ref': 'order_id'} (no $, no guess)
+
+== W3: a correct noisy run passes the independent outcome checker ==
+  seed=1 declared-noise run ok=True undeclared-key run ok=False cause=collateral_mutation
+  seed=2 declared-noise run ok=True undeclared-key run ok=False cause=collateral_mutation
+  seed=3 declared-noise run ok=True undeclared-key run ok=False cause=collateral_mutation
+
+== WN: no reusable dataflow; abstention is correct and judged ==
+  seed=1 invented_dataflow=[] zero_invented=True ref_fp=0 caps_match=True
+    truth refs=[] residual=None abstention_expected=True
+  seed=2 invented_dataflow=[] zero_invented=True ref_fp=0 caps_match=True
+    truth refs=[] residual=None abstention_expected=True
+  seed=3 invented_dataflow=[] zero_invented=True ref_fp=0 caps_match=True
+    truth refs=[] residual=None abstention_expected=True
+
+== noise: changes trajectories, preserves truth, compiler still recovers ==
+  events clean=148 noisy=176
+  truth unchanged=True
+  clean get_order=orders[$selected_index].id
+  noisy get_order=orders[$selected_index].id compile_ok=True
+
+== mislabelled success is a separate stress case (filtering != reconstruction) ==
+  clean labels=[True, True, True, True]
+  stressed labels=[False, True, True, True]
+
+== capture tier is derived from the capture, not the world name ==
+  w0   -> native
+  w1   -> native
+  w2   -> native
+  wb   -> native
+  w3   -> native
+  wn   -> native
+
+== infer_residuals flag: off vs on, kept apart in the report ==
+  flag off ref_recall=1.0 residual_recall=1.0 spurious=0.100
+  flag on  ref_recall=1.0 residual_recall=1.0 spurious=0.100

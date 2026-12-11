@@ -4,15 +4,17 @@ Evaluation artifacts for the v0.1 milestone defined in
 `docs/draft/JDSL-Bench-v0.1-Coding-Agent-Directive.md` (that draft is
 git-ignored and local-only; it is the contract this directory implements).
 
-Status: **B05 complete** (B01 pinned baseline + audit; B02 v1 edge/slot scorer;
+Status: **B06 complete** (B01 pinned baseline + audit; B02 v1 edge/slot scorer;
 B03 verification obligation ledger; B04 frozen splits + independent checker;
-B05 fresh execution). Every result is oracle/scripted or development evidence —
-nothing here is blind or a model-competence claim.
+B05 fresh execution; B06 W3 ambiguity/noise, WN negative control, deterministic
+noise generator, per-world/per-tier/flag reporting). Every result is
+oracle/scripted or development evidence — nothing here is blind or a
+model-competence claim.
 
 | File | What it is |
 | --- | --- |
-| [`baseline.md`](baseline.md) | B01: commit identity, environment, exact test/lint/wheel commands and results, P30 re-run, E01–E10 reproduction. §9 is B02 (v1 scorer); §10 is B03 (verification ledger); §11 is B04 (frozen splits + checker); §12 is B05 (fresh execution) |
-| [`status.md`](status.md) | P01–P50, D1–D18 and E01–E12 inventory on `9f19841`, with observed evidence per row and the B02–B04 verdicts |
+| [`baseline.md`](baseline.md) | B01: commit identity, environment, exact test/lint/wheel commands and results, P30 re-run, E01–E10 reproduction. §9 is B02 (v1 scorer); §10 is B03 (verification ledger); §11 is B04 (frozen splits + checker); §12 is B05 (fresh execution); §13 is B06 (world coverage, ambiguity, negative control, noise) |
+| [`status.md`](status.md) | P01–P50, D1–D18 and E01–E12 inventory on `9f19841`, with observed evidence per row and the B02–B06 verdicts |
 | [`protocol.md`](protocol.md) | B04: the two pipelines (public dev / owner final), split rules, freezing and reporting contract |
 | [`private_world_template.md`](private_world_template.md) | B04: what the owner must supply for a blind final set; a template, not a working world |
 | `smoke.json` / `recovery.json` / `exploratory.json` | B04: frozen benchmark configs (all `split: dev`) |
@@ -32,6 +34,7 @@ nothing here is blind or a model-competence claim.
 .venv/bin/python benchmarks/v0.1/probes/b03_verification_ledger.py
 .venv/bin/python benchmarks/v0.1/probes/b04_frozen_datasets.py
 .venv/bin/python benchmarks/v0.1/probes/b05_execution.py
+.venv/bin/python benchmarks/v0.1/probes/b06_world_coverage.py
 ```
 
 All probes are network-free and deterministic, and write only to temp dirs.
@@ -58,8 +61,8 @@ Work is one ticket per branch, stacked on the pinned baseline (`9f19841`):
 | `b02-scoring-v1` | `72d3633` | B02 edge/slot scorer v1, tests and the findings it raised |
 | `b03-verification-ledger` | `0bc332a` | B03 obligation ledger: counts, fractions, admission, pre-action guards |
 | `b04-freeze-datasets` | `1d46bb1` | B04 split validation, versioned truth, checker mutants, baselines, frozen manifests |
-| `b05-execution-contract` | (this branch) | B05 freeze→load→bind→fresh execute→independent check; oracle/scripted tier |
+| `b05-execution-contract` | `985f133` | B05 freeze→load→bind→fresh execute→independent check; oracle/scripted tier |
+| `b06-world-coverage` | (this branch) | B06 W3 ambiguity/noise, WN negative control, deterministic noise generator, per-world/per-tier/flag reporting |
 
-Each branch builds on the previous one and is green on its own. None is pushed;
-`d35-emit-residual` is left matching `origin`. Merge order is bottom-up: B01 →
-lint → B02.
+Each branch builds on the previous one and is green on its own. Merge order is
+bottom-up (B01 → lint → B02 → … → B06).

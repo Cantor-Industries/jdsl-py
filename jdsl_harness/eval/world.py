@@ -41,8 +41,11 @@ def world_classes() -> dict[str, type]:
     """Registry: benchmark key -> world class. Imports lazily so a world module
     can depend on this one without a cycle. Add a new world here only."""
     from jdsl_harness.eval.world_b import WorldB
+    from jdsl_harness.eval.world_w3 import WorldW3
+    from jdsl_harness.eval.world_wn import WorldWN
     from jdsl_harness.eval.worlds import WorldW0, WorldW1, WorldW2
-    return {"w0": WorldW0, "w1": WorldW1, "w2": WorldW2, "wb": WorldB}
+    return {"w0": WorldW0, "w1": WorldW1, "w2": WorldW2, "wb": WorldB,
+            "w3": WorldW3, "wn": WorldWN}
 
 
 def get_world(key: str, seed: int) -> World:
