@@ -6,6 +6,6 @@ E05      NOT REPRODUCED   checks=0, coverage=None, admission=rejected, ok=False
 E06      NOT REPRODUCED   final-state guard eval=False, failed-episode auto-pass=False
 E07      NOT REPRODUCED   id-hash split collides=True, validator rejects=True; id-hash kept only as a historical replay partition
 E08      REPRODUCED       World exposes structural truth only; missing=['bind_tools', 'caller_input', 'check', 'reset']
-E09      NOT REPRODUCED   first-source selection=False, positional slots skipped=True
+E09      NOT REPRODUCED   first-source selection=False, positional slots skipped=False
 E10      NOT REPRODUCED   children=0, stats={'note': 'no successful episode to compile'}, admission=rejected, ok=False, loader=rejected: sequence node 'empty_flow' has no children
 E-extra  REPRODUCED       unlisted-file: ACCEPTED | traversal: ACCEPTED | consistent-tamper: ACCEPTED | predict bool-as-int accepted=True; out-of-maximum=(99, True)

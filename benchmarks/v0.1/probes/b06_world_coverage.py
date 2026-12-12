@@ -155,6 +155,113 @@ def main() -> None:
     print(f"  emitted ref={amb_actions['_read_item']['order_id']} "
           f"(no $, no guess)")
 
+    section("multiple simultaneous selections: one output variable each, correct values")
+    from jdsl import act, ref, root, seq, store
+    from jdsl.context import RunContext
+    from jdsl.ir.lower import RuntimeBindings, lower
+    from jdsl.ir.schema import IRPredict
+    from jdsl.trace import ListTraceSink, TraceEvent, segment_episodes
+    from jdsl_harness.eval.scripted import ScriptedModel
+
+    list_a = [{"id": "a0"}, {"id": "a1"}]
+    list_b = [{"id": "b0"}, {"id": "b1"}]
+    seen_pair: dict[str, str] = {}
+
+    def _list_a(customer_id):
+        return list_a
+
+    def _list_b(customer_id):
+        return list_b
+
+    def _pair(a_id, b_id):
+        seen_pair["a"], seen_pair["b"] = a_id, b_id
+        return {"a": a_id, "b": b_id}
+
+    pair_sink = ListTraceSink()
+    for i, (ia, ib) in enumerate([(0, 1), (1, 0), (0, 1)]):
+        root("r").do(seq(
+            store(act(_list_a, customer_id=ref("c")), "A"),
+            store(act(_list_b, customer_id=ref("c")), "B"),
+            store(act(_pair, a_id=list_a[ia]["id"], b_id=list_b[ib]["id"]), "pair"),
+        )).run(trace_sink=pair_sink, model=ScriptedModel("0"),
+               episode_id=f"ep_{i}", capture_id="cap_pair", c="c")
+        pair_sink.events.append(TraceEvent.new(
+            kind="environment.verdict", actor="environment", capture_id="cap_pair",
+            episode_id=f"ep_{i}", payload={"verdict": "success"}))
+    pair_eps = segment_episodes(pair_sink.events)
+    pair_comp = compile_behavior(pair_eps, name="pair", infer_residuals=True)
+    pair_predicts = [n for n in pair_comp.compiled.ir.walk() if isinstance(n, IRPredict)]
+    outputs = [pair_comp.compiled.ir.signatures[p.signature].output.name
+               for p in pair_predicts]
+    pair_tree = lower(pair_comp.compiled.ir, RuntimeBindings(
+        tools={"_list_a": _list_a, "_list_b": _list_b, "_pair": _pair}))
+    pair_ctx = RunContext(blackboard={"c": "c"}, model=ScriptedModel("0", "1"))
+    pair_status = pair_tree.tick(pair_ctx)
+    print(f"  predicts={len(pair_predicts)} output_vars={outputs} "
+          f"distinct={len(set(outputs)) == len(outputs)}")
+    print(f"  pair(a,b)=({seen_pair['a']},{seen_pair['b']}) "
+          f"expected (a0,b1) status={pair_status}")
+
+    section("support counts contradicting groups, not only positive matches")
+    from jdsl_harness.compiler.residual_infer import detect_residual_candidates
+
+    values = [{"id": "ord-a"}, {"id": "ord-b"}, {"id": "ord-c"}]
+
+    def _slot_episode(eid: str, value: str):
+        ep = NormEpisode(episode_id=eid)
+        ep.success, ep.source_digest = True, f"{eid}-digest"
+        ep.steps = [
+            NormStep(index=0, logical_tool="_list_orders", host_tool="_list_orders",
+                     arguments={"customer_id": "c"}, arg_lineage={"customer_id": None},
+                     result=values, store="orders", state_before={}),
+            NormStep(index=1, logical_tool="_read_item", host_tool="_read_item",
+                     arguments={"order_id": value}, arg_lineage={"order_id": None},
+                     result={"id": value}, store="order", state_before={"orders": values}),
+        ]
+        return ep
+
+    mixed = [_slot_episode("e0", "ord-a"), _slot_episode("e1", "ord-b"),
+             _slot_episode("e2", "manual-hold"), _slot_episode("e3", "manual-review")]
+    mixed_flags = detect_residual_candidates(mixed)
+    print(f"  2 fit + 2 contradict -> support={mixed_flags[0].support} "
+          f"fits={mixed_flags[0].fits} template={mixed_flags[0].path_template!r}")
+    all_fit = detect_residual_candidates(
+        [_slot_episode("f0", "ord-a"), _slot_episode("f1", "ord-b"),
+         _slot_episode("f2", "ord-c")])
+    print(f"  3 fit only -> support={all_fit[0].support} fits={all_fit[0].fits} "
+          f"template={all_fit[0].path_template!r}")
+
+    section("positional arg selection is flagged and rewrites to a dynamic ref")
+    from jdsl_harness.compiler.consolidate import consolidate as _consolidate
+    from jdsl_harness.compiler.residual_infer import detect_residual_candidates as _detect
+    from jdsl_harness.compiler.staticize import staticize as _staticize
+
+    pos_values = [{"id": "ord-a"}, {"id": "ord-b"}, {"id": "ord-c"}]
+
+    def _pos_episode(eid: str, chosen: int):
+        ep = NormEpisode(episode_id=eid)
+        ep.success, ep.source_digest = True, f"{eid}-digest"
+        ep.steps = [
+            NormStep(index=0, logical_tool="_list_orders", host_tool="_list_orders",
+                     arguments={"customer_id": "c"}, arg_lineage={"customer_id": None},
+                     result=pos_values, store="orders", state_before={}),
+            NormStep(index=1, logical_tool="_read_item", host_tool="_read_item",
+                     arguments={"_arg0": pos_values[chosen]["id"]},
+                     arg_lineage={"_arg0": None},
+                     result={"id": pos_values[chosen]["id"]}, store="order",
+                     state_before={"orders": pos_values}),
+        ]
+        return ep
+
+    pos_eps = [_pos_episode("p0", 0), _pos_episode("p1", 1), _pos_episode("p2", 2)]
+    pos_flags = _detect(pos_eps)
+    pos_comp = _staticize(pos_eps, _consolidate(pos_eps), name="pos",
+                          infer_residuals=True, residual_flags=pos_flags)
+    pos_args = {n.tool: n.arguments for n in pos_comp.ir.walk() if isinstance(n, IRAction)}
+    print(f"  flag slot={pos_flags[0].argument} template={pos_flags[0].path_template!r}")
+    print(f"  compiled _arg0={pos_args['_read_item']['_arg0']} "
+          f"(slot name kept, dynamic ref, no invented keyword)")
+
     section("W3: a correct noisy run passes the independent outcome checker")
     from jdsl_harness.eval.checker import OutcomeChecker, truth_for
 

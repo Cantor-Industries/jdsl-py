@@ -46,6 +46,18 @@ competence). W3/WN are native captures; host-import is labelled apart.
   flag: sources=['archive', 'orders'] support=4 ambiguous=True
   emitted ref={'ref': 'order_id'} (no $, no guess)
 
+== multiple simultaneous selections: one output variable each, correct values ==
+  predicts=2 output_vars=['selected_index_pair_2_a_id', 'selected_index_pair_2_b_id'] distinct=True
+  pair(a,b)=(a0,b1) expected (a0,b1) status=Status.SUCCESS
+
+== support counts contradicting groups, not only positive matches ==
+  2 fit + 2 contradict -> support=4 fits=2 template=''
+  3 fit only -> support=3 fits=3 template='orders[$selected_index].id'
+
+== positional arg selection is flagged and rewrites to a dynamic ref ==
+  flag slot=_arg0 template='orders[$selected_index].id'
+  compiled _arg0={'ref': 'orders[$selected_index].id'} (slot name kept, dynamic ref, no invented keyword)
+
 == W3: a correct noisy run passes the independent outcome checker ==
   seed=1 declared-noise run ok=True undeclared-key run ok=False cause=collateral_mutation
   seed=2 declared-noise run ok=True undeclared-key run ok=False cause=collateral_mutation

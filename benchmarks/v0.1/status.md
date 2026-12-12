@@ -58,7 +58,7 @@ baseline, not a regression.
 | P31 verifier mutation | done | `test_p31_mutation_verifier_fails` passes | Not the full M01–M12 matrix (B02) | P0 |
 | P32 metamorphic | done | 3 tests pass | — | — |
 | P33 held-out replay | merged `46ff946`; B04 relabels it a replay partition | `test_holdout.py` passes; `validate_split` guards blind splits | replay partition ≠ blind split ≠ execution | done (B04) |
-| P34 residual detect | merged; B06 hardens the decision | `test_residual_infer.py`, `test_residual_infer_ambiguity.py` pass | Ambiguity kept (no first source); duplicate traces add no support. Positional `_arg` slots still skipped (E09), which B07 owns | P1 (B07) |
+| P34 residual detect | merged; B06 hardens the decision | `test_residual_infer.py`, `test_residual_infer_ambiguity.py` pass | Ambiguity kept (no first source); duplicate traces add no support; support counts contradicting groups (`fits < support` suppresses the template); positional `_arg` slots are now flagged and rewritten | done (B06) |
 | P35 residual emit | merged at `7bc5997`, PR #34 | `test_residual_emit.py` passes; at `7bc5997` suite = **296 passed, 2 xfailed** (verified in a worktree) | Flag default off; needs B07 hardening | P1 |
 | P36 dynamic-ref validity | **not done** | No `exists(...)` guard emitted for `$`-refs; W1 IR has 0 guards | Invalid index escapes to the action today (see E10/D6) | P1 (B07) |
 | P37 guard contrast report | **not done** | `GUARD` constant exists but `extract_facts` never produces one; report has no guard candidates | — | P1 (B08) |
@@ -135,7 +135,7 @@ unless noted.
 | E06 guard uses final state / failed-episode pass | **fixed in B03** (pre-action state; refusal=NA, failure=unknown) | B03 |
 | E07 split hashes ids only | **fixed for split claims in B04** (id-hash kept as replay partition only; `validate_split` rejects the overlap) | B04 |
 | E08 no execution contract | **partly addressed in B05**: a fresh-execution contract exists in `eval/execution.py` (freeze → load → bind → execute → independent check), but the `World` protocol itself is unchanged, so the narrow protocol-surface probe still reports REPRODUCED (see `raw/audit-findings.txt`) | B05/B12 |
-| E09 residual detector first-source | **fixed in B06** (all plausible sources kept; ambiguous flags emit no template; probe now NOT REPRODUCED for first-source. Positional `_arg` slots are still skipped — that residue is B07) | B06/B07 |
+| E09 residual detector first-source | **fixed in B06** (all plausible sources kept; ambiguous flags emit no template; support counts contradicting groups; positional `_arg` slots flagged and rewritten; probe NOT REPRODUCED for first-source) | B06 |
 | E10 no-success compiles empty | **fixed in B03** (`admission=rejected`, `ok=False`, null fractions) | B03 |
 | E11 status drift | partially addressed by this ticket + `baseline.md` §7 | B12 |
 | E12 licensing | **owner decision** | — |

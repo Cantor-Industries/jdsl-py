@@ -478,6 +478,23 @@ floor. Support is the number of independent recordings (`source_digest`), so
 duplicate traces add none while repeated values from distinct recordings still
 count.
 
+Three further rules make the decision evidence-complete:
+
+* **Every applicable group counts, not just the fits.** An episode that supplies
+  the slot but whose value is *not* an element of any earlier list is a
+  contradicting group. `support` counts all of them and `fits` counts the subset a
+  single list explains; a template is emitted only when `fits == support`. A slot
+  that sometimes carries a manual override therefore reports `fits < support` and
+  stays a free input instead of being fitted to half the evidence.
+* **Positional slots are selections too.** A positional call arrives as `_argN`
+  (P12) and is flagged under that exact name, so the staticizer rewrites the same
+  slot to a dynamic ref rather than inventing a keyword argument.
+* **Each inferred selection owns its output variable.** When one action consumes
+  two independently chosen args, each `predict` leaf writes its own index variable
+  (`selected_index_<tool>_<i>_<arg>`), so the second does not overwrite the first.
+  A lone selection keeps the canonical `$selected_index`, leaving W0/W1/W2/WB IR
+  byte-identical.
+
 ### Reporting (`eval/benchmark.py`)
 
 Rows carry `capture_tier` and `infer_residuals` after the frozen v0 header.
@@ -496,6 +513,9 @@ seed.
 | W3 independent truth + negative mutation | truth is compiler-free; `get_order → archive[0].id` drops `ref_recall` 1.0 → 0.667, adds a ref FP |
 | WN abstention | `invented_dataflow=[]`, `zero_invented=True`, `ref_fp=0`, `caps_match=True` |
 | ambiguity emits no guess | two sources explain every value; support=4 yet `order_id` stays a free input (no `$`, no `predict`) |
+| two simultaneous selections get distinct variables | one action consuming two chosen args → 2 predicts, 2 output vars; `pair(a,b)=(a0,b1)` as answered |
+| support counts contradicting groups | 2 fit + 2 contradict → `support=4 fits=2 template=''`; 3 fit only → template emitted |
+| positional arg selection rewritten | `_arg0` flagged, compiled to `orders[$selected_index].id`, slot name kept |
 | noise changes trajectories, preserves truth | 148 → 176 events; truth equal; both compile to the same dynamic ref |
 | mislabelled success is separate | one label flips to `False`; inputs untouched |
 | per-world / per-tier report | native tier for all six worlds; tier labelled from the capture |

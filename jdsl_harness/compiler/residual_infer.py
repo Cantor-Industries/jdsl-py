@@ -41,7 +41,8 @@ class ResidualFlag:
     list_root: str | None                # the earlier list the value is an element of
     index_ref: str | None                # symbolic variable inside `[...]`, e.g. "$selected_index"
     distinct_values: int
-    support: int
+    support: int                         # every independent group that supplies the slot
+    fits: int = 0                        # independent groups the list actually explains
     path_template: str = ""              # the element path with `$<index_var>` substituted
     episodes: list[str] = field(default_factory=list)
     # B06: every plausible source kept when they cannot be disambiguated; empty
@@ -60,6 +61,7 @@ class ResidualFlag:
             "ambiguous_sources": self.ambiguous_sources,
             "ambiguous": self.ambiguous,
             "distinct_values": self.distinct_values, "support": self.support,
+            "fits": self.fits,
             "episodes": self.episodes,
         }
 
@@ -75,9 +77,12 @@ def detect_residual_candidates(episodes: list[NormEpisode]) -> list[ResidualFlag
 
     B06: the source list is *not* chosen by "first match". Every plausible source
     is kept, and a slot is only given an emittable path when a single source
-    explains the value in every episode. Otherwise the flag is reported with
-    ``ambiguous_sources`` and no template (do not emit a guess). Support is the
-    number of independent episode groups, so duplicate traces add none.
+    explains the value in **every applicable episode group**. Otherwise the flag is
+    reported without a template (do not emit a guess): either several sources
+    survive (``ambiguous_sources``) or some groups contradict the list entirely
+    (``fits < support``). Support counts every independent group that supplies the
+    slot — not just the positive matches — so duplicate traces add none and
+    contradicting evidence is not silently discarded.
     """
     # slot -> episode_id -> (value_repr, {candidate_roots}, {candidate_paths}, trace_sig)
     slots: dict[tuple[int, str, str], dict[str, tuple]] = {}
@@ -85,13 +90,15 @@ def detect_residual_candidates(episodes: list[NormEpisode]) -> list[ResidualFlag
         trace_sig = _trace_signature(ep)
         for step in ep.steps:
             for arg, value in step.arguments.items():
-                if arg.startswith("_arg"):
-                    continue
+                # Positional slots (`_argN`, P12) are selections too: a tool called
+                # positionally carries the same residual decision as a keyword one.
+                # Keeping the `_argN` name lets the staticizer rewrite that exact
+                # slot; renaming it to a keyword would invent an argument.
                 paths = [p for p in find_all_sources(value, step.state_before) if "[" in p]
-                if not paths:
-                    continue  # not an element of any earlier list
                 key = (step.index, step.logical_tool, arg)
                 roots = {_list_root_and_ref(p)[0] for p in paths}
+                # Every episode that supplies the slot is an applicable group, even
+                # when no earlier list explains its value (a contradiction).
                 slots.setdefault(key, {})[ep.episode_id] = (
                     repr(value), roots, set(paths), trace_sig)
 
@@ -103,16 +110,26 @@ def detect_residual_candidates(episodes: list[NormEpisode]) -> list[ResidualFlag
         support = _independent_support(per_ep)
         if len(distinct) < _MIN_DISTINCT or support < _MIN_SUPPORT:
             continue
-        # a root must explain the value in *every* episode; keep all survivors
-        candidates = set.intersection(*(v[1] for v in per_ep.values()))
+        # only groups a list actually explains can vote on *which* list; the rest
+        # are contradicting evidence counted in `support` but not `fits`.
+        fitting = {eid: v for eid, v in per_ep.items() if v[1]}
+        fits = _independent_support(fitting)
+        if not fits:
+            continue
+        # a root must explain the value in every *fitting* episode; keep survivors
+        candidates = set.intersection(*(v[1] for v in fitting.values()))
         if not candidates:
             continue
         roots = sorted(candidates)
-        root = roots[0] if len(roots) == 1 else None
+        # A single source must explain the value in *every* applicable group before
+        # a template may be emitted. `fits < support` means some groups contradict
+        # the list (e.g. a manual override rather than a selection), so the slot is
+        # not reliably a selection of that list: no guess.
+        root = roots[0] if len(roots) == 1 and fits == support else None
         index_ref: str | None = None
         template = ""
         if root is not None:
-            path = _representative_path(per_ep, root)
+            path = _representative_path(fitting, root)
             _, ref = _list_root_and_ref(path)
             index_ref = ref
             var = ref or f"${SYNTH_INDEX_VAR}"
@@ -120,7 +137,7 @@ def detect_residual_candidates(episodes: list[NormEpisode]) -> list[ResidualFlag
         flags.append(ResidualFlag(
             tool=tool, argument=arg, index=index, list_root=root,
             index_ref=index_ref, distinct_values=len(distinct), support=support,
-            path_template=template, episodes=sorted(per_ep),
+            fits=fits, path_template=template, episodes=sorted(per_ep),
             ambiguous_sources=roots if len(roots) > 1 else [],
         ))
     return flags

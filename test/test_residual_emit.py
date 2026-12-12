@@ -144,3 +144,96 @@ def test_support_floor_blocks_a_two_episode_coincidence():
     three = compile_behavior(_host_capture(["ord-a", "ord-b", "ord-a"]), name="three",
                              infer_residuals=True)
     assert any(isinstance(n, IRPredict) for n in three.compiled.ir.walk())
+
+
+# -- multiple independent selections in one run (B06/B07 focus) ----------------
+
+def _pair_capture(choices: list[tuple[int, int]]) -> list:
+    """Host-style episodes where ONE consumer takes two independently-selected
+    ids (a_id from list A, b_id from list B). No decision event is recorded, so
+    both slots must be inferred."""
+    lists_a = [{"id": "a0"}, {"id": "a1"}]
+    lists_b = [{"id": "b0"}, {"id": "b1"}]
+    sink = ListTraceSink()
+    for i, (ia, ib) in enumerate(choices):
+        root("r").do(seq(
+            store(act(_list_a, customer_id=ref("c")), "A"),
+            store(act(_list_b, customer_id=ref("c")), "B"),
+            store(act(_pair, a_id=lists_a[ia]["id"], b_id=lists_b[ib]["id"]), "pair"),
+        )).run(trace_sink=sink, model=FakeModel("0"), episode_id=f"ep_{i}",
+               capture_id="cap_pair", c="c")
+        sink.events.append(TraceEvent.new(
+            kind=EventKind.ENVIRONMENT_VERDICT, actor="environment",
+            capture_id="cap_pair", episode_id=f"ep_{i}", payload={"verdict": "success"}))
+    return segment_episodes(sink.events)
+
+
+def _list_a(customer_id):
+    return [{"id": "a0"}, {"id": "a1"}]
+
+
+def _list_b(customer_id):
+    return [{"id": "b0"}, {"id": "b1"}]
+
+
+def _pair(a_id, b_id):
+    return {"a": a_id, "b": b_id}
+
+
+def test_two_independent_selections_do_not_share_a_synthesized_variable():
+    """Two flagged slots fed to the *same* action must not both write
+    `selected_index`: otherwise the second predict overwrites the first and one
+    argument silently gets the wrong value (B06/B07 acceptance)."""
+    episodes = _pair_capture([(0, 1), (1, 0), (0, 1)])
+    result = compile_behavior(episodes, name="pair", infer_residuals=True)
+    predicts = [n for n in result.compiled.ir.walk() if isinstance(n, IRPredict)]
+    outputs = [result.compiled.ir.signatures[p.signature].output.name for p in predicts]
+    assert len(predicts) == 2
+    assert len(set(outputs)) == 2, f"selections share an output variable: {outputs}"
+
+    seen: dict[str, str] = {}
+
+    def pair(a_id, b_id):
+        seen["a"], seen["b"] = a_id, b_id
+        return {"a": a_id, "b": b_id}
+
+    tree = lower(result.compiled.ir, RuntimeBindings(
+        tools={"_list_a": _list_a, "_list_b": _list_b, "_pair": pair}))
+    # the two predicts are answered "0" then "1": a=a0, b=b1
+    ctx = RunContext(blackboard={"c": "c"}, model=FakeModel("0", "1"))
+    assert tree.tick(ctx) is Status.SUCCESS
+    assert (seen["a"], seen["b"]) == ("a0", "b1")
+
+
+def _joint_capture(choices: list[tuple[int, int]]) -> list:
+    """Same-shaped capture, but the two selections are arguments of one call *at
+    the same step* — the tighter case for output-variable uniqueness."""
+    lists_a = [{"id": "a0"}, {"id": "a1"}]
+    lists_b = [{"id": "b0"}, {"id": "b1"}]
+    sink = ListTraceSink()
+    for i, (ia, ib) in enumerate(choices):
+        root("r").do(seq(
+            store(act(_list_a, customer_id=ref("c")), "A"),
+            store(act(_list_b, customer_id=ref("c")), "B"),
+            store(act(_joint, x=lists_a[ia]["id"], y=lists_b[ib]["id"]), "joint"),
+        )).run(trace_sink=sink, model=FakeModel("0"), episode_id=f"ep_{i}",
+               capture_id="cap_joint", c="c")
+        sink.events.append(TraceEvent.new(
+            kind=EventKind.ENVIRONMENT_VERDICT, actor="environment",
+            capture_id="cap_joint", episode_id=f"ep_{i}", payload={"verdict": "success"}))
+    return segment_episodes(sink.events)
+
+
+def _joint(x, y):
+    return {"x": x, "y": y}
+
+
+def test_two_selections_in_one_step_get_distinct_output_variables():
+    """Tool and step index are identical, so the variable name must also include
+    the argument: otherwise both slots collide again."""
+    episodes = _joint_capture([(0, 1), (1, 0), (0, 1)])
+    result = compile_behavior(episodes, name="joint", infer_residuals=True)
+    predicts = [n for n in result.compiled.ir.walk() if isinstance(n, IRPredict)]
+    outputs = [result.compiled.ir.signatures[p.signature].output.name for p in predicts]
+    assert len(predicts) == 2
+    assert len(set(outputs)) == 2, f"selections share an output variable: {outputs}"

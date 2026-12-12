@@ -140,3 +140,47 @@ def test_flags_do_not_change_the_compiled_ir():
     from jdsl_harness.compiler.residual_infer import detect_residual_candidates
     again = detect_residual_candidates(result.normalized)
     assert [f.to_dict() for f in again] == [f.to_dict() for f in result.residual_flags]
+
+
+# -- positional arg selection --------------------------------------------------
+
+def _positional_episodes():
+    """Tool calls delivered positionally: the pipeline stores them as `_arg0`,
+    so the detector must not skip a positional selection (B06 required test)."""
+    from jdsl.trace import ListTraceSink, TraceEvent, segment_episodes
+    from jdsl_harness.compiler import normalize_all
+
+    values = [{"id": "ord-a"}, {"id": "ord-b"}, {"id": "ord-c"}]
+
+    def _list_orders(customer_id):
+        return values
+
+    def _read_item(order_id):
+        return {"id": order_id}
+
+    sink = ListTraceSink()
+    for i, chosen in enumerate([0, 1, 2]):
+        root("r").do(seq(
+            store(act(_list_orders, customer_id=ref("c")), "orders"),
+            store(act(_read_item, ref(f"orders[{chosen}].id")), "order"),
+        )).run(trace_sink=sink, model=FakeModel(str(chosen)), episode_id=f"ep_{i}",
+               capture_id="cap_pos", c="c")
+        sink.events.append(TraceEvent.new(
+            kind="environment.verdict", actor="environment", capture_id="cap_pos",
+            episode_id=f"ep_{i}", payload={"verdict": "success"}))
+    return normalize_all(segment_episodes(sink.events))
+
+
+def test_positional_arg_selection_is_flagged_with_its_slot_name():
+    """A positional selection arrives as `_arg0` (P12). It is the same residual
+    decision as a keyword one and must be reported under that exact slot name, so
+    the staticizer can rewrite it without inventing a keyword."""
+    episodes = _positional_episodes()
+    assert any("_arg0" in step.arguments for ep in episodes for step in ep.steps)
+    flags = detect_residual_candidates(episodes)
+    assert len(flags) == 1
+    flag = flags[0]
+    assert flag.tool == "_read_item"
+    assert flag.argument == "_arg0"
+    assert flag.list_root == "orders"
+    assert "$selected_index" in flag.path_template

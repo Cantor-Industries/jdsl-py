@@ -140,3 +140,85 @@ def _relabel(events, new_id: str):
         for event in ep.events:
             event.episode_id = new_id
     return cloned
+
+
+# -- support counts every applicable group, not only the ones that fit ---------
+
+_LIST = [{"id": "ord-a"}, {"id": "ord-b"}, {"id": "ord-c"}]
+
+
+def _fitting(eid: str, chosen: int):
+    """The slot value *is* an element of the earlier list."""
+    from jdsl_harness.compiler.normalize import NormEpisode, NormStep
+
+    ep = NormEpisode(episode_id=eid)
+    ep.success, ep.source_digest = True, f"{eid}-digest"
+    value = _LIST[chosen]["id"]
+    ep.steps = [
+        NormStep(index=0, logical_tool="_list_orders", host_tool="_list_orders",
+                 arguments={"customer_id": "c"}, arg_lineage={"customer_id": None},
+                 result=_LIST, store="orders", state_before={}),
+        NormStep(index=1, logical_tool="_read_item", host_tool="_read_item",
+                 arguments={"order_id": value}, arg_lineage={"order_id": None},
+                 result={"id": value}, store="order", state_before={"orders": _LIST}),
+    ]
+    return ep
+
+
+def _contradicting(eid: str, value: str):
+    """Same slot, but the value is *not* in the list: the hypothesis does not fit."""
+    from jdsl_harness.compiler.normalize import NormEpisode, NormStep
+
+    ep = NormEpisode(episode_id=eid)
+    ep.success, ep.source_digest = True, f"{eid}-digest"
+    ep.steps = [
+        NormStep(index=0, logical_tool="_list_orders", host_tool="_list_orders",
+                 arguments={"customer_id": "c"}, arg_lineage={"customer_id": None},
+                 result=_LIST, store="orders", state_before={}),
+        NormStep(index=1, logical_tool="_read_item", host_tool="_read_item",
+                 arguments={"order_id": value}, arg_lineage={"order_id": None},
+                 result={"id": value}, store="order", state_before={"orders": _LIST}),
+    ]
+    return ep
+
+
+def test_support_counts_contradicting_groups_not_only_positive_matches():
+    """B06: "use support among all applicable independent groups, not simply
+    positive matches." Two episodes fit the list hypothesis and two disagree with
+    it, so the slot is *not* reliably a selection of that list. Counting only the
+    two fits would emit a template from half the evidence."""
+    eps = [
+        _fitting("e0", 0), _fitting("e1", 1),
+        _contradicting("e2", "manual-hold"), _contradicting("e3", "manual-review"),
+    ]
+    flags = detect_residual_candidates(eps)
+    # the fitting episodes are outnumbered/equalled by contradicting ones: the
+    # slot is ambiguous evidence, so no emittable template is produced.
+    assert all(f.path_template == "" for f in flags), [f.to_dict() for f in flags]
+    assert all(not f.path_template or f.fits < f.support for f in flags)
+
+
+def test_dominant_fitting_groups_still_emit():
+    """Control: when the list explains *every* applicable episode, the template is
+    still emitted — the new accounting must not suppress a genuine selection."""
+    eps = [_fitting("e0", 0), _fitting("e1", 1), _fitting("e2", 2)]
+    flags = detect_residual_candidates(eps)
+    assert len(flags) == 1
+    assert flags[0].path_template.endswith("].id")
+    assert flags[0].support == 3
+
+
+def test_one_contradiction_among_many_fits_is_recorded_not_hidden():
+    """A minority contradiction is *visible* on the flag (fits < support) instead of
+    being silently dropped from the denominator, and it suppresses the template: a
+    slot that sometimes carries a value no earlier list can explain is not reliably
+    a selection of that list."""
+    eps = [_fitting(f"e{i}", i % 3) for i in range(5)] + [_contradicting("e5", "manual-hold")]
+    flags = detect_residual_candidates(eps)
+    assert len(flags) == 1
+    flag = flags[0]
+    assert flag.support == 6          # every applicable group is counted
+    assert flag.fits == 5             # ... and the fitting subset is explicit
+    assert flag.path_template == ""
+    assert flag.to_dict()["fits"] == 5
+
