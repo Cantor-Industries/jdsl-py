@@ -19,6 +19,15 @@ class World(Protocol):
     `generate_episodes` emits labelled-success canonical traces through the
     world's own scripted teacher; `ground_truth` describes the planted refs,
     inputs and capabilities the scorer compares a compiled IR against.
+
+    **Execution contract (B05).** A world is also a *simulated environment*: its
+    tool methods are callable against an instance's mutable data, so a frozen
+    package can be bound to fresh tools and run on a case it never saw
+    (``jdsl_harness.eval.execution``). The world supplies initial data
+    deterministically from `seed`, and each execution builds a new instance so
+    paired arms share an initial snapshot but never share mutable state. Effectful
+    tools report success/refusal in their return value; policy is enforced by the
+    host wrapper, not by the compiled artifact (see D2).
     """
 
     key: str

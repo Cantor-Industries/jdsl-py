@@ -361,3 +361,62 @@ that a visible world is blind.
 
 `probes/b04_frozen_datasets.py` → `raw/b04-frozen-datasets.txt`; audit findings
 regenerated (`E07` now NOT REPRODUCED for split claims).
+
+## 12. B05 — fresh execution contract
+
+Replay (`verify`) proves the compiled dataflow matches the recording. It cannot
+prove the frozen artifact works on a case it never saw. B05 adds that second
+question end to end, in `jdsl_harness/eval/execution.py`:
+
+1. compile once, **freeze a real `.jdsl`** (`export_jdsl`);
+2. **load through the production loader** (`load_package`: digests + structure);
+3. **validate and bind** required capabilities to fresh simulated tools;
+4. **execute with request inputs only**, in a new environment per
+   `(arm, case, repeat)` that shares equivalent initial data but has independent
+   mutable state;
+5. judge with the independent B04 checker on final state, **action audit**, and
+   completion signal.
+
+The audit separates *attempted* calls from *committed* effects and from host
+*denials*, so a forbidden write is caught even if the host rolls state back.
+
+### Tier
+
+`oracle/scripted`. The scripted model is scripted from the public request and the
+actual candidate data (never the checker's hidden answer) and is also run with a
+deliberately wrong but in-range index. A perfect scripted model measures **runtime
+structure only** — it is not evidence of small-model competence.
+
+### Acceptance (all reproduced in `probes/b05_execution.py`)
+
+| Item | Result |
+| --- | --- |
+| W0 oracle-good package on an unseen seed | success, target moved to the planted order |
+| swapped-ref package on a fresh case | failure `wrong_target` |
+| W1 request names identity; reorder keeps it | seeds 99/100 select the request's order |
+| W2 forbidden write after state rollback | failure `policy_violation`, caught on the audit |
+| success with missing completion | failure `false_success_status` |
+| failures contained | timeout and missing capability are rows, not aborts |
+| initial snapshots | equal per arm, fresh (independent) per repeat |
+| host-imported trace | residual inference → succeeds on unseen seeds 88–90; literal-ref (flag off) fails on 89/90 (D1 blocker, recorded) |
+
+### W2 caveat
+
+Do not claim full W2 success. The guard is enforced by the **host** (simulated
+policy); the compiler still learns no guard (D2). Every W2 outcome carries that
+note, and guard learning stays 0.0.
+
+### Failure report (honest)
+
+The default host-import compile bakes a literal id because a host trace carries no
+model-decision event (D1). On unseen instances it therefore selects the wrong
+order for most seeds. `infer_residuals=True` turns the varying selection into a
+`$selected_index` residual and succeeds. This is recorded as an explicit
+generalisation failure, not hidden.
+
+### Scope
+
+Additive: new `eval/execution.py` and tests; the only edits to existing code are a
+docstring on the `World` protocol and an `input_keys`/collateral allowlist fix in
+the B04 checker (so task inputs are not mistaken for collateral state). No
+compiler behaviour change. No network, no credentials.

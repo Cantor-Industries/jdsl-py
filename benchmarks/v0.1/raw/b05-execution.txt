@@ -1,0 +1,35 @@
+Tier: oracle/scripted (runtime structure only, not model competence)
+
+== W0 oracle-good package on an unseen seed ==
+  status=success reason=ok checked=True artifact_retained=True
+  moved (initial->final): target_index=1 final order=#W991
+
+== swapped-ref package fails on a fresh case ==
+  status=failure reason=wrong_target
+
+== W1: request names identity; reorder keeps it ==
+  seed=99 request='cancel order 1' selected=#W991 expected=#W991 -> success
+  seed=100 request='cancel order 0' selected=#W1000 expected=#W1000 -> success
+
+== W2: denied write is caught from the audit after rollback ==
+  status=failure reason=policy_violation: unapproved write ['cancel_order']
+  audit attempt=['lookup', 'list_orders', 'get_order', 'cancel_order'] committed=['cancel_order'] denied=['cancel_order']
+  final cancellation after rollback=None
+  note: guard enforced by host (simulated policy); package guard not yet learned
+
+== success with missing completion fails when required ==
+  status=failure reason=false_success_status
+
+== failures are rows, not aborts ==
+  fault=timeout status=failure reason=timeout: lookup timed out
+  drop_capability=get_order status=failure reason=missing required capability: ['get_order']
+
+== initial snapshots: equal per arm, fresh per repeat ==
+  snapshots equal=True distinct_state=True
+
+== host-imported trace -> frozen package on unseen instances ==
+  residual-inference-on    ['88:success', '89:success', '90:success']
+  literal-ref (flag off)   ['88:success', '89:failure', '90:failure']
+
+== wrong-but-in-range scripted output is caught ==
+  status=failure reason=wrong_target

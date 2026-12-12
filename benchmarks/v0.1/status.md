@@ -48,12 +48,12 @@ baseline, not a regression.
 | P21 transient retries | merged via #29 | 3 transient-retry tests pass | Retry side-effects for non-idempotent tools untested | P2 (B09) |
 | P22 metrics module | done | `test_metrics.py` 8 tests pass (`pass^k`, CI, breakeven) | Metrics not wired to a runner yet | P1 (B10) |
 | P23 W0 world | done | `test_world_gen.py` passes | — | — |
-| P24 oracle/checker W0 | done; B04 adds versioned truth + independent checker | `test_oracle_w0.py`, `test_eval_checker.py` | Checker is trace/blackboard-only, not an execution contract (E08) | P0 (B05) |
+| P24 oracle/checker W0 | done; B04 versioned truth; B05 runs it on fresh execution | `test_oracle_w0.py`, `test_eval_checker.py`, `test_eval_execution.py` | execution tier is oracle/scripted, not model competence | done (B05) |
 | P25 scorer | done; B02 adds `scoring_v1` | `test_p25_*`, `test_eval_scoring_v1` | v0 kept for legacy rows | done |
 | P26 runner | done; B02 adds `v1_*` columns + `infer_residuals` | `test_p26_*`, `test_eval_runner_v1` | v0 column order frozen | done |
 | P27 coincidence traps | done | `test_world_options.py` passes; trap scored spurious | — | — |
 | P28 W1 residual | done | W1 residual recovered 1.0 | In-sample only | — |
-| P29 W2 guard | done | Generates allowed/refused; guard *learning* 0.0 | Guard absent (P09) | P1 |
+| P29 W2 guard | done; B05 detects forbidden writes via the audit | `test_w2_forbidden_write_*`; guard *learning* still 0.0 (D2) | Guard enforced by host, not learned | P1 (B08) |
 | P30 baselines | done | Re-run matches `docs/p30_baselines.md` exactly | Historic values are trainer replay (E01–E04) | P0 |
 | P31 verifier mutation | done | `test_p31_mutation_verifier_fails` passes | Not the full M01–M12 matrix (B02) | P0 |
 | P32 metamorphic | done | 3 tests pass | — | — |
@@ -113,7 +113,7 @@ unless noted.
 | E05 vacuous replay = 1.0 | **fixed in B03** (coverage null; vacuous run rejected) | B03 |
 | E06 guard uses final state / failed-episode pass | **fixed in B03** (pre-action state; refusal=NA, failure=unknown) | B03 |
 | E07 split hashes ids only | **fixed for split claims in B04** (id-hash kept as replay partition only; `validate_split` rejects the overlap) | B04 |
-| E08 no execution contract | reproduced | B05 |
+| E08 no execution contract | **fixed in B05** (freeze → load → bind → fresh execute → independent check) | B05 |
 | E09 residual detector first-source | reproduced | B07 |
 | E10 no-success compiles empty | **fixed in B03** (`admission=rejected`, `ok=False`, null fractions) | B03 |
 | E11 status drift | partially addressed by this ticket + `baseline.md` §7 | B12 |
