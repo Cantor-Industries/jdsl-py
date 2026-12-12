@@ -62,7 +62,7 @@ Work is one ticket per branch, stacked on the pinned baseline (`9f19841`):
 | `b03-verification-ledger` | `0bc332a` | B03 obligation ledger: counts, fractions, admission, pre-action guards |
 | `b04-freeze-datasets` | `1d46bb1` | B04 split validation, versioned truth, checker mutants, baselines, frozen manifests |
 | `b05-execution-contract` | `985f133` | B05 freeze→load→bind→fresh execute→independent check; oracle/scripted tier |
-| `b06-world-coverage` | (this branch) | B06 W3 ambiguity/noise, WN negative control, deterministic noise generator, per-world/per-tier/flag reporting |
+| `b06-world-coverage` | `debc161` + `00aea37` | B06 W3 ambiguity/noise, WN negative control, deterministic noise generator, per-world/per-tier/flag reporting; residual acceptance cases (two-source ambiguity, contradicting support, positional slots, per-selection output variables) |
 
 Each branch builds on the previous one and is green on its own. Merge order is
 bottom-up (B01 → lint → B02 → … → B06).
