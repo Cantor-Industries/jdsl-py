@@ -1,0 +1,24 @@
+Tier: live model (owner-approved). Not offline, not deterministic, not CI.
+model=deepseek-ai/DeepSeek-V4.1-Flash-1017:peft:262144
+
+== compiled residual leaf ==
+  infer_get_order_2_order_id: inputs=['email', 'orders', 'request'] output=selected_index
+  truth deciding_feature='request' (present in the leaf's inputs)
+
+== same frozen package, unseen seeds, reversed candidate order ==
+  seed=88 requested_index=1 got=#W880 expected=#W880 status=Status.SUCCESS ok=True
+  seed=89 requested_index=0 got=#W891 expected=#W891 status=Status.SUCCESS ok=True
+  seed=90 requested_index=0 got=#W901 expected=#W901 status=Status.SUCCESS ok=True
+  seed=91 requested_index=0 got=#W911 expected=#W911 status=Status.SUCCESS ok=True
+  seed=92 requested_index=1 got=#W920 expected=#W920 status=Status.SUCCESS ok=True
+  seed=93 requested_index=1 got=#W930 expected=#W930 status=Status.SUCCESS ok=True
+
+correct 6/6
+
+== the leaf prompt a real model actually received (seed 88) ==
+Choose the selected index from email, orders, request. Respond with only the selected_index.
+Given these inputs:
+- email: 'case88@x.com'
+- orders: [{'id': '#W881', 'status': 'shipped'}, {'id': '#W880', 'status': 'pending'}]
+- request: 'cancel order 1'
+Provide selected_index as your entire response — no preamble, no labels, no JSON.

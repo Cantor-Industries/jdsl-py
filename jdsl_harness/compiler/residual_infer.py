@@ -31,6 +31,12 @@ _MIN_SUPPORT = 2
 # weak evidence and can be coincidence.
 INFER_MIN_SUPPORT = 3
 
+# The blackboard name given to the user's ask when an inferred leaf needs it. It
+# is an interface convention, not a domain word: the compiler never looks for an
+# `orders`/`tickets`-style name, and a caller-supplied argument already carrying
+# this name wins over the captured text.
+REQUEST_INPUT = "request"
+
 
 @dataclass
 class ResidualFlag:
@@ -198,4 +204,5 @@ def _list_root_and_ref(path: str) -> tuple[str, str | None]:
     return root, inner if inner.startswith("$") else None
 
 
-__all__ = ["ResidualFlag", "detect_residual_candidates", "SYNTH_INDEX_VAR", "INFER_MIN_SUPPORT"]
+__all__ = ["ResidualFlag", "detect_residual_candidates", "SYNTH_INDEX_VAR",
+           "INFER_MIN_SUPPORT", "REQUEST_INPUT"]

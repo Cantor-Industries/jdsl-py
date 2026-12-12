@@ -75,6 +75,7 @@ class NormEpisode:
     success: bool | None = None
     outcome: dict[str, Any] | None = None
     source_digest: str | None = None    # last event hash: a stable episode fingerprint
+    user_request: str | None = None     # the user's ask, when the capture recorded one
 
     def tool_sequence(self) -> list[str]:
         return [s.logical_tool for s in self.steps]
@@ -92,6 +93,14 @@ def normalize_episode(episode: Episode, *, canonical: dict[str, str] | None = No
     for e in episode.ordered():
         if e.kind == EventKind.BLACKBOARD_WRITE:
             env[e.payload["key"]] = e.payload.get("value")
+        elif e.kind == EventKind.USER_MESSAGE:
+            # Host adapters and the JSONL importer record the user's ask as
+            # `user.message`. Keeping it matters for residual inference: in a host
+            # capture the chosen argument is a literal, and the only evidence of
+            # *why* it was chosen is usually this text.
+            text = (e.payload.get("text") or "").strip()
+            if text:
+                norm.user_request = text
         elif e.kind == EventKind.TOOL_CALL_STARTED:
             tool = e.payload.get("tool", {})
             host = tool.get("host_name")
