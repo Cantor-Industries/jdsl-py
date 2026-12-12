@@ -212,3 +212,25 @@ def test_truth_labels_carry_a_version_and_are_compiler_free():
     src = inspect.getsource(C)
     for forbidden in ("compile_behavior", "staticize", "consolidate"):
         assert forbidden not in src
+
+
+# -- B07: a valid but wrong selection is caught independently --------------
+
+def test_in_range_wrong_selection_is_caught():
+    """P36/B07: type and range checks prove an index is *usable*, never that it is
+    *correct*. A model that picks a different valid row produces a well-formed run
+    that reports success, so only the independent checker can reject it."""
+    world = WorldW0(seed=5, residual_decision=True)
+    label = C.truth_for(world)
+    target = world.orders[world.target_index]["id"]
+    # a different, real row: in range, correct shape, wrong row
+    wrong = next(o["id"] for o in world.orders if o["id"] != target)
+    out = C.OutcomeChecker(label).check(
+        {"order": {"id": wrong}}, ["lookup", "list_orders", "get_order"],
+        completed=True, reported_success=True)
+    assert not out.success and out.cause == "wrong_target"
+
+    ok = C.OutcomeChecker(label).check(
+        {"order": {"id": target}}, ["lookup", "list_orders", "get_order"],
+        completed=True, reported_success=True)
+    assert ok.success, ok
