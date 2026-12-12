@@ -519,7 +519,7 @@ seed.
 | noise changes trajectories, preserves truth | 148 → 176 events; truth equal; both compile to the same dynamic ref |
 | mislabelled success is separate | one label flips to `False`; inputs untouched |
 | per-world / per-tier report | native tier for all six worlds; tier labelled from the capture |
-| flag off/on kept apart | W3 `ref_recall=1.0` both arms, `spurious=0.2` (native flag is a no-op here) |
+| flag off/on kept apart | W3 `ref_recall=1.0` both arms, `spurious=0.100` (native flag is a no-op here) |
 
 ### Scope and invariants
 
