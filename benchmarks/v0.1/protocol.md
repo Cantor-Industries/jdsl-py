@@ -11,7 +11,7 @@ There are two, and they must not share data.
 
 | Pipeline | Data | Who runs it | What it can claim |
 | --- | --- | --- | --- |
-| **public dev** | `w0` / `w1` / `w2` / `wb`, seeds in `recovery.json` | anyone, including coding agents | development evidence only |
+| **public dev** | `w0` / `w1` / `w2` / `wb` / `w3` / `wn`, seeds in `recovery.json` | anyone, including coding agents | development evidence only |
 | **owner final** | a private world registered outside this repo | owner-controlled runner | a blind result |
 
 `wb` was public and read by coding agents; it is **development** evidence, not
@@ -66,3 +66,9 @@ package may win a denied (refusal) case but may never win an allowed case.
 Report all rows, including `failed_compile` and `error`, with a cause. Do not
 report a subset. Do not substitute a green test badge for raw results. A result is
 not a release gate merely because the suite is green.
+
+Every row is reported **per world and per capture tier** (`native` vs
+`host_import`, derived from the capture's event source — not the world name), and
+the experimental `infer_residuals` flag is reported **off and on** in separate
+arms. `benchmark.summarise_by_tier` and `benchmark.summarise_by_flag` keep these
+dimensions apart so a native-tier win cannot hide a host-tier loss (§B06).

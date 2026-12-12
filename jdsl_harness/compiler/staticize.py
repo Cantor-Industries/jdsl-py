@@ -102,15 +102,15 @@ def staticize(episodes: list[NormEpisode], candidates: list[Candidate], *,
         # slot is not *already* a dynamic ref — native predict traces are untouched.
         inferred = _inferred_for_step(i, step, action, inferable)
         if inferred:
-            for node, sig in _infer_predict_leaves(inferred, inputs, model):
+            for (node, sig, ref), flag in zip(_infer_predict_leaves(inferred, inputs, model),
+                                              inferred, strict=True):
                 signatures[sig.id] = sig
                 children.append(node)
                 provenance.append(NodeProvenance(node_id=node.id or sig.id, evidence_grade="E0",
                                                  behavior_candidate=None, compiler_model=compiler_model_id,
                                                  rationale_summary="inferred residual selection (P35)"))
                 n_model += 1
-            for flag in inferred:
-                action.arguments[flag.argument] = {"ref": flag.path_template}
+                action.arguments[flag.argument] = {"ref": ref}
 
         acand = _action_candidate(candidates, step)
         prov = _prov(action.id, acand, compiler_model_id) if acand else NodeProvenance(
@@ -236,10 +236,16 @@ def _action_candidate(candidates: list[Candidate], step: NormStep) -> Candidate 
 # -- P35: inferred residual selection (predict + dynamic ref) ------------------
 
 def _inferable_flags(flags: list[ResidualFlag] | None) -> dict[tuple[int, str, str], ResidualFlag]:
-    """Flags strong enough to *emit* (support floor), keyed by (index, tool, arg)."""
+    """Flags strong enough to *emit*: at the support floor and unambiguous.
+
+    B06: an ambiguous flag (more than one plausible source) carries no path
+    template and must never be emitted as a guess. Emitting it would fabricate a
+    `$`-ref into an arbitrary list, which is exactly the first-source defect the
+    ticket removes.
+    """
     out: dict[tuple[int, str, str], ResidualFlag] = {}
     for f in flags or []:
-        if f.support >= INFER_MIN_SUPPORT:
+        if f.support >= INFER_MIN_SUPPORT and not f.ambiguous and f.path_template:
             out[(f.index, f.tool, f.argument)] = f
     return out
 
@@ -261,27 +267,55 @@ def _inferred_for_step(index: int, step: NormStep, action: IRAction,
 
 
 def _infer_predict_leaves(flags: list[ResidualFlag], inputs: dict[tuple[int, str, str], str],
-                          model: CompilerModel) -> list[tuple[IRPredict, Signature]]:
-    """Build one `predict(<free inputs>, <list> -> selected_index)` leaf per flagged
-    slot. Inputs are the run's free inputs (usually the request) plus the list the
-    value is chosen from, so the resident small model sees exactly what decides it."""
+                          model: CompilerModel) -> list[tuple[IRPredict, Signature, str]]:
+    """Build one `predict(<free inputs>, <list> -> index)` leaf per flagged slot.
+
+    Inputs are the run's free inputs (usually the request) plus the list the value
+    is chosen from, so the resident small model sees exactly what decides it.
+
+    Each leaf carries its **own** output variable so two selections in one run do
+    not share a blackboard key (B06/B07: "two simultaneous selections do not share
+    an accidental synthesized variable"). A lone selection keeps the canonical
+    `selected_index` (so single-selection IR is unchanged); with more than one, the
+    name is made unique per (tool, index, argument). The third element is the
+    dynamic ref that binds this leaf's index into the slot's path.
+    """
     free_inputs = sorted(set(inputs.values()))
-    leaves: list[tuple[IRPredict, Signature]] = []
+    leaves: list[tuple[IRPredict, Signature, str]] = []
+    used: set[str] = set()
     for flag in flags:
         source = f"{flag.list_root}"
         in_names = [*free_inputs, source]
+        if len(flags) == 1:
+            index_var = SYNTH_INDEX_VAR
+        else:
+            index_var = (f"{SYNTH_INDEX_VAR}_{slug(flag.tool)}_{flag.index}_"
+                         f"{slug(flag.argument)}")
+            # a recorded name is not guaranteed unique across slots, so the
+            # per-slot name above wins; disambiguate any residual collision.
+            while index_var in used:
+                index_var += "_"
+        used.add(index_var)
         decision = {
             "node_id": f"infer_{slug(flag.tool)}_{flag.index}_{flag.argument}",
             "inputs": in_names,
-            "outputs": [SYNTH_INDEX_VAR],
+            "outputs": [index_var],
             "kind": "predict",
         }
         sig = model.name_signature(decision)
         # the list input resolves from the blackboard root (e.g. `orders`)
         sig.inputs = {name: SignatureInput(source=name) for name in in_names}
         node = IRPredict(type="predict", id=sig.id, signature=sig.id)
-        leaves.append((node, sig))
+        leaves.append((node, sig, _with_index_var(flag.path_template, index_var)))
     return leaves
+
+
+def _with_index_var(path: str, var: str) -> str:
+    """Rewrite the bracketed index in an element path to `[$var]`:
+    `orders[$selected_index].id` -> `orders[$orders_2_x].id`."""
+    start = path.index("[")
+    end = path.index("]", start)
+    return f"{path[:start]}[${var}]{path[end + 1:]}"
 
 
 def _build_action(step: NormStep, i: int, dataflow: dict[tuple[int, str, str], str],

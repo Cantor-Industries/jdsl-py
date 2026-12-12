@@ -66,7 +66,7 @@ than solving arbitrary workflows.
 | Package validation and binding | Implemented | Digests, format, IR structure, signatures, capabilities, and safe guard expressions are checked before binding. |
 | Package hardening and signing | Planned | Archive resource limits, signatures, trusted keys, and policy enforcement are not yet shipped. |
 | Runtime budgets and dry run | Planned | Tool/model/effect budgets and non-executing policy inspection are not yet enforced. |
-| Evaluation runner | Partial | Offline, deterministic benchmark over pluggable ground-truth worlds (registry: W0/W1/W2 plus an independent "world B"); replay evidence and held-out replay report exist. Paired evaluation against real baselines is not yet a supported workflow. |
+| Evaluation runner | Partial | Offline, deterministic benchmark over pluggable ground-truth worlds (registry: W0/W1/W2, an independent "world B", plus B06's W3 ambiguity/noise and WN negative control); replay evidence, held-out replay and per-world/per-capture-tier reporting exist. Paired evaluation against real baselines is not yet a supported workflow. |
 | TUI | Implemented, scoped | `jdsl tui` is currently the skill-authoring workbench; harness capture remains in the CLI/API. |
 
 Security details and explicit non-goals are tracked in

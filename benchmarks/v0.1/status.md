@@ -58,7 +58,7 @@ baseline, not a regression.
 | P31 verifier mutation | done | `test_p31_mutation_verifier_fails` passes | Not the full M01–M12 matrix (B02) | P0 |
 | P32 metamorphic | done | 3 tests pass | — | — |
 | P33 held-out replay | merged `46ff946`; B04 relabels it a replay partition | `test_holdout.py` passes; `validate_split` guards blind splits | replay partition ≠ blind split ≠ execution | done (B04) |
-| P34 residual detect | merged | `test_residual_infer.py` passes | First-source, skips positional (E09) | P1 |
+| P34 residual detect | merged; B06 hardens the decision | `test_residual_infer.py`, `test_residual_infer_ambiguity.py` pass | Ambiguity kept (no first source); duplicate traces add no support; support counts contradicting groups (`fits < support` suppresses the template); positional `_arg` slots are now flagged and rewritten | done (B06) |
 | P35 residual emit | merged at `7bc5997`, PR #34 | `test_residual_emit.py` passes; at `7bc5997` suite = **296 passed, 2 xfailed** (verified in a worktree) | Flag default off; needs B07 hardening | P1 |
 | P36 dynamic-ref validity | **not done** | No `exists(...)` guard emitted for `$`-refs; W1 IR has 0 guards | Invalid index escapes to the action today (see E10/D6) | P1 (B07) |
 | P37 guard contrast report | **not done** | `GUARD` constant exists but `extract_facts` never produces one; report has no guard candidates | — | P1 (B08) |
@@ -75,6 +75,27 @@ baseline, not a regression.
 | P48 per-run call budget | **not done** | `Root.run`/`RunContext` have no budget params | — | P1 (B09) |
 | P49 predict output validation | partly | `_coerce` enforces type/enum/minimum; probe: **accepts `True` as int, ignores `maximum`**, extra prose → FAILURE | Not hardened to B09 spec | P1 (B07) |
 | P50 fault matrix | **not done** | No fault-matrix test | — | P1 (B09) |
+
+## World coverage (B06)
+
+The v0.1 must-run suite is W0/W1/W2/WB plus W3 (ambiguity) and WN (negative
+control). W4/W5/W6/W7 are explicitly deferred. Every world plants its own truth;
+no request is answered by a name check.
+
+| World | Purpose | Independent truth | Negative control | Evidence |
+| --- | --- | --- | --- | --- |
+| W0 | structural chain | `ground_truth` refs/caps | coincidence trap (P27) | `test_world_gen.py`, `test_world_options.py` |
+| W1 | residual selection | refs + `residual` | native vs host-import capture | `test_residual_infer*.py`, `probe p30_w1_host_import` |
+| W2 | policy guard | refs + `guard` | forbidden write on non-pending state | `test_w2_*`, `probe b05_execution` |
+| WB | public transfer | refs + two-slot `$ticket_index` | no-op cannot win | `test_world_b.py` |
+| W3 | ambiguity + noise | refs + `traps` (decoy) + `extra_edges` | decoy ref scored spurious (the only FP); negative IR mutation loses recall | `test_eval_worlds_w3_wn.py`, `probe b06_world_coverage` |
+| WN | negative control | **empty** refs/order, `negative_control=True` | abstention judged by `zero_invented` | `test_eval_worlds_w3_wn.py`, `probe b06_world_coverage` |
+
+Reporting is per world **and** per capture tier (`native` vs `host_import`,
+derived from the capture's event source), with `infer_residuals` off and on kept
+apart (`summarise_by_flag`). Noise injection (`eval/noise.py`, deterministic,
+operates on real traces) changes trajectories but never the planted truth, and
+the compiler still reconstructs the real chain from the noisy capture.
 
 ## Evaluation-plan defects D1–D16
 
@@ -113,8 +134,8 @@ unless noted.
 | E05 vacuous replay = 1.0 | **fixed in B03** (coverage null; vacuous run rejected) | B03 |
 | E06 guard uses final state / failed-episode pass | **fixed in B03** (pre-action state; refusal=NA, failure=unknown) | B03 |
 | E07 split hashes ids only | **fixed for split claims in B04** (id-hash kept as replay partition only; `validate_split` rejects the overlap) | B04 |
-| E08 no execution contract | **fixed in B05** (freeze → load → bind → fresh execute → independent check) | B05 |
-| E09 residual detector first-source | reproduced | B07 |
+| E08 no execution contract | **partly addressed in B05**: a fresh-execution contract exists in `eval/execution.py` (freeze → load → bind → execute → independent check), but the `World` protocol itself is unchanged, so the narrow protocol-surface probe still reports REPRODUCED (see `raw/audit-findings.txt`) | B05/B12 |
+| E09 residual detector first-source | **fixed in B06** (all plausible sources kept; ambiguous flags emit no template; support counts contradicting groups; positional `_arg` slots flagged and rewritten; probe NOT REPRODUCED for first-source) | B06 |
 | E10 no-success compiles empty | **fixed in B03** (`admission=rejected`, `ok=False`, null fractions) | B03 |
 | E11 status drift | partially addressed by this ticket + `baseline.md` §7 | B12 |
 | E12 licensing | **owner decision** | — |
