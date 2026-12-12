@@ -1,4 +1,4 @@
-"""Evaluation metrics for compiled behavior (§3.1, P22).
+"""Evaluation metrics for compiled behavior (P22).
 
 Pure functions, deterministic, no external state. Edge cases (zero denominators)
 hard-coded rather than floating-point exception.

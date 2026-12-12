@@ -17,7 +17,7 @@ def render(node: Node) -> str:
 
 
 def _label(node: Node) -> str:
-    """A node's label, suffixed with its stable author id (§20) when it has one,
+    """A node's label, suffixed with its stable author id when it has one,
     so `jdsl show` reveals the ids a compiled package refers to."""
     return node.label() + (f"  #{node.node_id}" if node.node_id else "")
 

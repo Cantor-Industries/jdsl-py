@@ -31,9 +31,9 @@ class Status(enum.Enum):
 
 class Node:
     """Base node. Subclasses implement `_tick`; `tick` wraps it with trace
-    emission (node.enter/node.exit, §35 PR1). Context is scoped to the subtree.
+    emission. Context is scoped to the subtree.
 
-    `node_id` is the optional stable identity used by compiled artifacts (§20):
+    `node_id` is the optional stable identity used by compiled artifacts:
     author-supplied via the DSL `id=` argument, otherwise a path-derived runtime
     id is assigned by `assign_runtime_ids` when a run is being traced. Tree path
     is deliberately not the *persistent* identity — a compiler may insert nodes."""
@@ -99,7 +99,7 @@ class Action(Node):
                     self._emit_result(ctx, error=err)
                     return Status.FAILURE
                 raise
-            # Tier-A gateway capture (§8.1): record the *resolved* tool arguments so
+            # Tier-A gateway capture: record the *resolved* tool arguments so
             # the compiler can mine exact dataflow. Without this an Action calls fn
             # directly and its arguments never appear in the trace.
             self._emit_call(ctx, args, kwargs)
@@ -150,7 +150,7 @@ class Action(Node):
         if not isinstance(value, Ref): return value
         if value.name in ctx.blackboard:
             return ctx.blackboard[value.name]
-        # Compiled refs may be JSON paths (e.g. "orders[$selected_index].id", §21.1)
+        # Compiled refs may be JSON paths (e.g. "orders[$selected_index].id")
         # rather than a bare key. Fall back to the restricted path resolver.
         from jdsl.ir.expr import _MISSING, resolve_path
         resolved = resolve_path(value.name, ctx.blackboard)
@@ -244,9 +244,9 @@ class Check(Node):
 
 @dataclass
 class Guard(Node):
-    """Compiled state predicate (§21.2): SUCCESS iff the restricted expression is
-    true over the blackboard. This is the general guard `check` is too narrow for
-    (§5.4) — it reads refs/paths and combines them with eq/in/and/or/… . The
+    """Compiled state predicate: SUCCESS iff the restricted expression is
+    true over the blackboard. This is the general guard `check` is too narrow
+    for — it reads refs/paths and combines them with eq/in/and/or/…. The
     expression is a safe JSON tree, never arbitrary code."""
     expression: dict[str, Any]
     context_system: str | None = None
@@ -262,7 +262,7 @@ class Guard(Node):
 
 @dataclass
 class GuardCall(Node):
-    """Guard backed by a trusted runtime predicate (§21.2 `guard_call`). Domain
+    """Guard backed by a trusted runtime predicate (`guard_call`). Domain
     logic that exceeds the expression system references a named capability the
     runtime supplies; the package only names it, it never ships its code."""
     predicate: Callable[..., Any]
@@ -282,7 +282,7 @@ class Predict(Node):
     """DSPy-style LLM leaf: read input fields, ask for output fields as JSON,
     write them back. FAILURE if nothing parseable comes back.
 
-    `output_schemas` (compiled signatures, §18) attaches a JSON-schema fragment
+    `output_schemas` (from compiled signatures) attaches a JSON-schema fragment
     per output; when present the parsed value is coerced to the declared type and
     validated (integer index, enum, …) before it is written. Absent (the authoring
     default) leaves behavior unchanged — a single free-text output stored verbatim."""
@@ -578,7 +578,7 @@ def _truncate_mapping(value: dict[Any, Any], limit: int) -> str:
 
 
 def assign_runtime_ids(root: Node) -> None:
-    """Assign path-derived `_runtime_id`s to every node lacking an author id (§20).
+    """Assign path-derived `_runtime_id`s to every node lacking an author id.
 
     The id is the structural path from the root (e.g. `root/seq.0/act.1`). It is a
     *runtime* identity only — stable across a single tree's formatting, but the
@@ -611,7 +611,7 @@ class React(Node):
         # PR2: react is the largest trace gap in the runtime — its internal tool
         # trajectory used to stay local and only the final answer hit the
         # blackboard. We emit the whole loop (model turns + every tool call) so
-        # the compiler can mine dataflow, recovery, and tool visibility (§5.4).
+        # the compiler can mine dataflow, recovery, and tool visibility.
         from jdsl.trace.events import EventKind
 
         def body() -> Status:

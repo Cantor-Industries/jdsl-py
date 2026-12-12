@@ -1,5 +1,5 @@
 """Behavior packages: the portable `.jdsl` artifact — manifest, IR, tool
-contracts, signatures, tests, and provenance (design §22, §35 PR13)."""
+contracts, signatures, tests, and provenance."""
 
 from jdsl.package.authoring import package_from_root
 from jdsl.package.export import (

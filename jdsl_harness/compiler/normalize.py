@@ -1,9 +1,9 @@
-"""Deterministic trajectory normalization (design §13, §35 PR8).
+"""Deterministic trajectory normalization.
 
 Raw traces carry surface variation; the compiler needs symbolic structure. This
 stage turns a canonical `Episode` into a `NormEpisode`: an ordered list of action
-steps whose arguments are annotated with exact dataflow lineage (§16.1) and whose
-instance-specific values are replaced with symbolic references (§13.2). No model
+steps whose arguments are annotated with exact dataflow lineage and whose
+instance-specific values are replaced with symbolic references. No model
 is used — every decision here is structural and reproducible.
 """
 
@@ -25,7 +25,7 @@ def slug(tool: str) -> str:
 
 def synth_store(tool: str, index: int) -> str:
     """The store name assigned to a tool result that had no explicit store. Shared
-    by the normalizer, staticizer, and verifier so refs stay consistent (§13.2)."""
+    by the normalizer, staticizer, and verifier so refs stay consistent."""
     return f"{slug(tool)}_out_{index}"
 
 
@@ -49,7 +49,7 @@ class NormStep:
     state_before: dict[str, Any] = field(default_factory=dict)  # trusted state at call time
 
     def symbolic_args(self) -> dict[str, Any]:
-        """Arguments with lineaged values replaced by `$ref(path)` markers (§13.2)."""
+        """Arguments with lineaged values replaced by `$ref(path)` markers."""
         out: dict[str, Any] = {}
         for k, v in self.arguments.items():
             path = self.arg_lineage.get(k)
@@ -82,7 +82,7 @@ class NormEpisode:
 
 def normalize_episode(episode: Episode, *, canonical: dict[str, str] | None = None) -> NormEpisode:
     """Normalize one episode. `canonical` maps host tool names to logical ids
-    (§13.1 tool canonicalization); unmapped tools keep their host name."""
+    (tool canonicalization); unmapped tools keep their host name."""
     canonical = canonical or {}
     norm = NormEpisode(episode_id=episode.episode_id)
     env: dict[str, Any] = {}          # cumulative trusted state before the current step
@@ -111,7 +111,7 @@ def normalize_episode(episode: Episode, *, canonical: dict[str, str] | None = No
             if step is not None:
                 step.result = e.payload.get("result")
                 # register the result under its store name so later steps can
-                # reference it (the symbolic $var of §13.2); also feed env. When the
+                # reference it (the symbolic $var of the ref form); also feed env. When the
                 # trace carried no store name (gateway/imported calls), synthesize a
                 # stable one the staticizer/verifier reuse.
                 name = e.payload.get("store") or step.store or synth_store(step.logical_tool, step.index)

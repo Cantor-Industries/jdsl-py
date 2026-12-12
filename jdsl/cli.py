@@ -1,5 +1,5 @@
 """The jdsl CLI: runtime (`config`, `run`, `show`) plus the harness/compiler
-control surface (`capture`, `compile`, `package`, `harness`) from design §37.
+control surface (`capture`, `compile`, `package`, `harness`).
 
 Harness commands import `jdsl_harness` lazily, so the dependency-light runtime core
 keeps working when the harness extra is not installed."""
@@ -125,7 +125,7 @@ def _mask(key: str) -> str:
     return "*" * len(key) if len(key) <= 8 else f"{key[:4]}…{key[-4:]}"
 
 
-# -- package commands (§37) ---------------------------------------------------
+# -- package commands ---------------------------------------------------
 
 @package_app.command("inspect")
 def package_inspect(path: Path = typer.Argument(..., exists=True, help="A .jdsl or package dir.")) -> None:
@@ -180,7 +180,7 @@ def package_run(
     typer.echo(f"  blackboard: {dict(ctx.blackboard)}")
 
 
-# -- capture commands (§37) ---------------------------------------------------
+# -- capture commands ---------------------------------------------------
 
 @capture_app.command("start")
 def capture_start(
@@ -211,7 +211,7 @@ def capture_import(
                                 help="JSONL file: one episode per line {episode_id, steps:[...], outcome}."),
     capture_id: str = typer.Option(..., "-c", "--capture", help="Capture id to import into."),
 ) -> None:
-    """Import foreign agent logs into a capture (Tier C, §8.3)."""
+    """Import foreign agent logs into a capture (Tier C)."""
     from jdsl_harness.adapters.import_jsonl import import_records_file
     from jdsl_harness.store import HarnessStore
     store = HarnessStore(_store_root())
@@ -223,7 +223,7 @@ def capture_import(
 
 @capture_app.command("inspect")
 def capture_inspect(capture_id: str = typer.Argument(..., help="Capture id.")) -> None:
-    """Print the exact-lineage report for a capture (§51)."""
+    """Print the exact-lineage report for a capture."""
     from jdsl_harness.capture import CaptureCoordinator
     from jdsl_harness.store import HarnessStore
     coord = CaptureCoordinator(HarnessStore(_store_root()))
@@ -239,7 +239,7 @@ def compile_cmd(
                                          help="Emit residual predict + dynamic ref for "
                                               "varying list selections (P35; experimental)."),
 ) -> None:
-    """Compile a capture into a verified behavior package (§24)."""
+    """Compile a capture into a verified behavior package."""
     from jdsl.package import export_jdsl, package_digest
     from jdsl_harness.compiler import compile_behavior
     from jdsl_harness.store import HarnessStore
@@ -254,7 +254,7 @@ def compile_cmd(
         typer.secho(f"→ wrote {path}", fg=typer.colors.GREEN)
 
 
-# -- harness daemon (§37) -----------------------------------------------------
+# -- harness daemon -----------------------------------------------------
 
 @harness_app.command("serve")
 def harness_serve(

@@ -1,14 +1,14 @@
-"""Trace import adapters (design §8.3).
+"""Trace import adapters.
 
 Benchmarks and existing agent frameworks already emit logs. Every importer maps
-into the same canonical jdsl event schema (§8.3). Two importers are provided:
+into the same canonical jdsl event schema. Two importers are provided:
 
 - `import_canonical`: read a jdsl `.jsonl` trace back (round-trip).
 - `import_records`: map a generic list of `{tool, arguments, result, ...}` step
   records (τ-style / custom JSONL) into canonical events.
 
 Both record capture fidelity implicitly via the event kinds they emit — an
-importer never claims more than its source provides (§8.2).
+importer never claims more than its source provides.
 """
 
 from __future__ import annotations

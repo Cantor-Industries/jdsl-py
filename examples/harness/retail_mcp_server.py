@@ -3,7 +3,7 @@ host (Claude Code / Gemini CLI).
 
 Why this exists: host hooks (Tier B) can only mine exact dataflow when a tool
 returns *structured* JSON — a discrete id in one tool's result reappearing in a
-later tool's argument (design §16.1). A host's native filesystem/shell tools
+later tool's argument. A host's native filesystem/shell tools
 return text blobs, so the id-copy is buried in a string and nothing compiles.
 These MCP tools return dicts/lists, so `lookup -> list_orders -> get_order ->
 cancel` produces the same clean lineage as the built-in retail fixture — captured

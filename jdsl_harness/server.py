@@ -1,9 +1,8 @@
-"""Harness daemon: local ingest data plane + MCP control plane (design §7, §28,
-§35 PR6).
+"""Harness daemon: local ingest data plane + MCP control plane.
 
-The architectural split of §7 lives here. The *data plane* is a fast local HTTP
-loopback endpoint that host hooks POST events to and returns immediately (§7.2) —
-never a slow remote request on every tool event. The *control plane* (§7.1, §28)
+The architectural split lives here. The *data plane* is a fast local HTTP
+loopback endpoint that host hooks POST events to and returns immediately —
+never a slow remote request on every tool event. The *control plane*
 is a small, stable set of operations (`jdsl.capture.*`, `jdsl.compile`, …) exposed
 as an MCP server when the MCP SDK is available, and always available in-process via
 `CaptureCoordinator`.
@@ -37,16 +36,16 @@ class _HTTPError(Exception):
 
 
 class IngestServer:
-    """Loopback HTTP ingest for host hooks and adapters (§7.2 telemetry plane).
+    """Loopback HTTP ingest for host hooks and adapters (telemetry plane).
 
     Endpoints:
-        POST /ingest             body: a canonical TraceEvent dict
-        POST /hook/claude?cap=…  body: a Claude Code hook payload
-        POST /hook/gemini?cap=…  body: a Gemini CLI hook payload
+        POST /ingest body: a canonical TraceEvent dict
+        POST /hook/claude?cap=… body: a Claude Code hook payload
+        POST /hook/gemini?cap=… body: a Gemini CLI hook payload
         POST /hook/opencode?cap=… body: a jdsl OpenCode hook envelope
-        GET  /captures           list captures
-        GET  /capture/<id>/summary
-    The hook itself fails open for observation (§7.2): a bad request never 500s the
+        GET /captures list captures
+        GET /capture/<id>/summary
+    The hook itself fails open for observation: a bad request never 500s the
     agent — it returns a 200 with an error note so the host loop keeps moving."""
 
     def __init__(self, store: HarnessStore, *, host: str = "127.0.0.1", port: int = 8848,
@@ -160,7 +159,7 @@ class IngestServer:
                     self._reply(200, {"ok": True})
                 except _HTTPError as error:
                     self._reply(error.status, {"ok": False, "error": error.message})
-                except Exception as err:  # noqa: BLE001 — fail open (§7.2)
+                except Exception as err:  # noqa: BLE001 — fail open
                     self._reply(200, {"ok": False, "error": str(err)})
 
             def do_GET(self) -> None:  # noqa: N802
@@ -202,8 +201,8 @@ class IngestServer:
 def _mcp_server(name: str) -> Any:
     """Instantiate a decorator-style MCP server across SDK versions: `MCPServer`
     on mcp >= 2.0 (which renamed it from `FastMCP`), `FastMCP` on mcp 1.x. Both
-    expose the same `.tool()` decorator and `.run()`. Raises a clear error when the
-    MCP SDK is absent, keeping the core harness free of a hard MCP dependency (§36)."""
+    expose the same `.tool` decorator and `.run`. Raises a clear error when the
+    MCP SDK is absent, keeping the core harness free of a hard MCP dependency."""
     try:
         from mcp.server import MCPServer  # type: ignore  # mcp >= 2.0
         return MCPServer(name)
@@ -218,9 +217,9 @@ def _mcp_server(name: str) -> Any:
 
 
 def build_mcp_server(store: HarnessStore, name: str = "jdsl-harness") -> Any:
-    """Build an MCP server exposing the control tools (§28.1). Requires the `mcp`
+    """Build an MCP server exposing the control tools. Requires the `mcp`
     package; raises a clear error if it is not installed. Kept import-optional so
-    the core harness never depends on the MCP SDK (§36)."""
+    the core harness never depends on the MCP SDK."""
     coord = CaptureCoordinator(store)
     mcp = _mcp_server(name)
 

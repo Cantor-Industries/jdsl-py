@@ -1,23 +1,21 @@
 # JDSL-Bench v0.1
 
-Evaluation artifacts for the v0.1 milestone defined in
-`docs/draft/JDSL-Bench-v0.1-Coding-Agent-Directive.md` (that draft is
-git-ignored and local-only; it is the contract this directory implements).
+Evaluation artifacts for the v0.1 milestone.
 
-Status: **B06 complete** (B01 pinned baseline + audit; B02 v1 edge/slot scorer;
-B03 verification obligation ledger; B04 frozen splits + independent checker;
-B05 fresh execution; B06 W3 ambiguity/noise, WN negative control, deterministic
-noise generator, per-world/per-tier/flag reporting). Every result is
-oracle/scripted or development evidence — nothing here is blind or a
-model-competence claim.
+Milestone status: the baseline pin and audit, the v1 edge/slot scorer, the
+verification obligation ledger, frozen splits with an independent checker, the
+fresh-execution contract, and world coverage (ambiguity/noise and negative
+control worlds, a deterministic noise generator, per-world/per-tier/flag
+reporting) are all landed. Every result here is oracle/scripted or development
+evidence — nothing is blind, and nothing is a model-competence claim.
 
 | File | What it is |
 | --- | --- |
-| [`baseline.md`](baseline.md) | B01: commit identity, environment, exact test/lint/wheel commands and results, P30 re-run, E01–E10 reproduction. §9 is B02 (v1 scorer); §10 is B03 (verification ledger); §11 is B04 (frozen splits + checker); §12 is B05 (fresh execution); §13 is B06 (world coverage, ambiguity, negative control, noise) |
-| [`status.md`](status.md) | P01–P50, D1–D18 and E01–E12 inventory on `9f19841`, with observed evidence per row and the B02–B06 verdicts |
-| [`protocol.md`](protocol.md) | B04: the two pipelines (public dev / owner final), split rules, freezing and reporting contract |
-| [`private_world_template.md`](private_world_template.md) | B04: what the owner must supply for a blind final set; a template, not a working world |
-| `smoke.json` / `recovery.json` / `exploratory.json` | B04: frozen benchmark configs (all `split: dev`) |
+| [`baseline.md`](baseline.md) | Baseline identity, environment, exact test/lint/wheel commands and results, the legacy baseline re-run, and audit reproduction. Later sections add the v1 scorer, verification ledger, frozen splits + checker, fresh execution, and world coverage |
+| [`status.md`](status.md) | The work-item inventory with observed evidence per row, including the identifier legend |
+| [`protocol.md`](protocol.md) | The two pipelines (public dev / owner final), split rules, freezing and reporting contract |
+| [`private_world_template.md`](private_world_template.md) | What the owner must supply for a blind final set; a template, not a working world |
+| `smoke.json` / `recovery.json` / `exploratory.json` | Frozen benchmark configs (all `split: dev`) |
 | `raw/` | Immutable, machine-readable baseline output (`legacy-v0` rows, capture-tier comparison, audit probes) |
 | `probes/` | The offline scripts that produced `raw/`; re-run them to reproduce |
 
@@ -47,22 +45,14 @@ All probes are network-free and deterministic, and write only to temp dirs.
   held-out execution. A failed gate is a valid finding.
 - `raw/` is evidence: do not hand-edit it. Regenerate with the matching probe.
 
-`protocol.md` and the frozen configs landed in B04. The comparison runner is B12
-work and does not exist yet.
+The frozen configs and the split/reporting contract are in place. A paired
+comparison runner against external baselines does not exist yet.
 
-## Branch layout
+## Provenance of the checks
 
-Work is one ticket per branch, stacked on the pinned baseline (`9f19841`):
-
-| Branch | Tip | Contents |
-| --- | --- | --- |
-| `b01-pin-baseline` | `5dbda9e` | B01 baseline pin + audit reproduction, then B01.5 doc-accuracy fixes |
-| `chore-lint-cleanup` | `e5d5186` | clears the 56 pre-existing ruff errors (behaviour-neutral) |
-| `b02-scoring-v1` | `72d3633` | B02 edge/slot scorer v1, tests and the findings it raised |
-| `b03-verification-ledger` | `0bc332a` | B03 obligation ledger: counts, fractions, admission, pre-action guards |
-| `b04-freeze-datasets` | `1d46bb1` | B04 split validation, versioned truth, checker mutants, baselines, frozen manifests |
-| `b05-execution-contract` | `985f133` | B05 freeze→load→bind→fresh execute→independent check; oracle/scripted tier |
-| `b06-world-coverage` | `debc161` + `00aea37` | B06 W3 ambiguity/noise, WN negative control, deterministic noise generator, per-world/per-tier/flag reporting; residual acceptance cases (two-source ambiguity, contradicting support, positional slots, per-selection output variables) |
-
-Each branch builds on the previous one and is green on its own. Merge order is
-bottom-up (B01 → lint → B02 → … → B06).
+Each check above corresponds to one build step, and the steps were developed in
+order on short-lived branches rather than in one drop. The short ids used
+throughout this directory (`B01`…`B06`, `P…`, `D…`, `E…`) are defined in the
+legend at the top of [`status.md`](status.md); they name the work item, not a
+public API version. The catalogue is not a scheme you need to learn to read the
+results — each row states what it measured and what the number means.

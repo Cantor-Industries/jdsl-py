@@ -45,7 +45,7 @@ class WorldW0:
         # from the lookup result. A compiler that emits a ref for it is wrong.
         self.trap_value = self.customer_id
 
-    # -- World protocol (design §3.3): worlds are self-describing ------------
+    # -- World protocol: worlds are self-describing ------------
     def generate_episodes(self, n: int = 3, capture_id: str | None = None) -> list:
         return generate_episodes(self, n=n, capture_id=capture_id or self.key)
 

@@ -1,10 +1,10 @@
-"""Cross-trace consolidation and evidence grading (design §14.2, §15, §35 PR9).
+"""Cross-trace consolidation and evidence grading.
 
 Stage B of the compiler: group equivalent local facts, measure support and
 counterexamples against the episodes where each claim was *applicable*, and assign
-a conservative evidence grade (§15). Frequency alone is never enough — a claim
+a conservative evidence grade. Frequency alone is never enough — a claim
 contradicted in an applicable episode is contested and cannot become a hard rule
-(§15, §44.2). Grades E4/E5 are reserved for the verifier and held-out evaluation.
+. Grades E4/E5 are reserved for the verifier and held-out evaluation.
 """
 
 from __future__ import annotations
@@ -23,7 +23,7 @@ from jdsl_harness.compiler.candidates import (
 )
 from jdsl_harness.compiler.normalize import NormEpisode
 
-# evidence grades (§15)
+# evidence grades
 E0, E1, E2, E3, E4, E5 = "E0", "E1", "E2", "E3", "E4", "E5"
 
 
@@ -61,7 +61,7 @@ class Candidate:
 def consolidate(episodes: list[NormEpisode], *,
                 contracts: dict[tuple, list[str]] | None = None) -> list[Candidate]:
     """Consolidate local facts from all episodes into graded candidates. `contracts`
-    optionally maps a fact key to contract source ids, lifting it to E3 (§15 E3)."""
+    optionally maps a fact key to contract source ids, lifting it to E3 (E3)."""
     contracts = contracts or {}
     grouped: dict[tuple, list[Fact]] = {}
     for ep in episodes:
@@ -89,7 +89,7 @@ def consolidate(episodes: list[NormEpisode], *,
 def _evidence(rep: Fact, facts: list[Fact], episodes: list[NormEpisode]) -> Evidence:
     support_eps = {f.episode_id for f in facts}
     applicable_eps = {ep.episode_id for ep in episodes if _applicable(rep, ep)}
-    # an applicable episode that does NOT support the claim is a counterexample (§14.2)
+    # an applicable episode that does NOT support the claim is a counterexample
     counter = applicable_eps - support_eps
     by_id = {ep.episode_id: ep for ep in episodes}
     succ = sum(1 for e in support_eps if by_id[e].success)
@@ -102,7 +102,7 @@ def _evidence(rep: Fact, facts: list[Fact], episodes: list[NormEpisode]) -> Evid
 
 
 def _applicable(rep: Fact, ep: NormEpisode) -> bool:
-    """Whether `rep`'s claim *could* have held in this episode (§14.2 applicability)."""
+    """Whether `rep`'s claim *could* have held in this episode (applicability)."""
     claim = rep.claim
     tools = [s.logical_tool for s in ep.steps]
     if rep.type == DATAFLOW:

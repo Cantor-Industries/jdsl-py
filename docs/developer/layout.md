@@ -82,6 +82,6 @@ Read these in order when learning how traces become packages:
 
 ## What to Keep Private
 
-Long design notes, roadmap material, and notebooks belong in `docs/drafts/`.
+Long design notes, roadmap material, and notebooks belong in `docs/draft/`.
 That directory is ignored by Git and excluded from MkDocs. Public docs should
 describe implemented behavior and link to tracked source-facing pages.

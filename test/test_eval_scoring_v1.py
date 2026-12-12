@@ -14,11 +14,11 @@ to a different consumer slot is a different edge. Two uses of the same producer
 field in two slots are two edges.
 
 Nulls are meaningful and never silently 1.0:
-  * no truth obligations and no predictions      -> precision/recall None
-  * no predictions but positive truth            -> recall 0.0, precision None
-  * negative control (no truth, no predictions)  -> `zero_invented` True
+  * no truth obligations and no predictions -> precision/recall None
+  * no predictions but positive truth -> recall 0.0, precision None
+  * negative control (no truth, no predictions) -> `zero_invented` True
 
-Every metric the shell shows has a `*_denominator` sibling, per §3.3.
+Every metric the shell shows has a `*_denominator` sibling.
 """
 from __future__ import annotations
 

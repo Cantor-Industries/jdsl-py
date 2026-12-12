@@ -1,9 +1,9 @@
-"""Load and bind a behavior package (design §40 runtime, §45 security model).
+"""Load and bind a behavior package (runtime, security model).
 
 Loading treats a `.jdsl` package like software: verify the manifest format, verify file
-digests, structurally validate the IR (§32.1), and reject anything malformed
-*before* execution. Binding then attaches host-supplied tools and predicates
-(§12.1); a missing required capability fails the bind, never a run.
+digests, structurally validate the IR, and reject anything malformed
+*before* execution. Binding then attaches host-supplied tools and predicates;
+a missing required capability fails the bind, never a run.
 """
 
 from __future__ import annotations
@@ -49,13 +49,13 @@ class LoadedPackage:
         return next((t for t in self.tools if t.logical_id == logical_id), None)
 
     def permissions(self) -> dict[str, list[str]]:
-        """The reads/writes a host should display before binding (§45)."""
+        """The reads/writes a host should display before binding."""
         reads = [t.logical_id for t in self.tools if t.effects.read_only]
         writes = [t.logical_id for t in self.tools if not t.effects.read_only]
         return {"reads": sorted(reads), "writes": sorted(writes)}
 
     def bind(self, tools: dict[str, Any], predicates: dict[str, Any] | None = None) -> Node:
-        """Bind capabilities/predicates and lower to a runnable tree (§12.1)."""
+        """Bind capabilities/predicates and lower to a runnable tree."""
         missing = [c for c in self.manifest.required_capabilities if c not in tools]
         if missing:
             raise PackageError(f"required capabilities not bound: {missing}")
@@ -64,7 +64,7 @@ class LoadedPackage:
 
     def as_root(self, tools: dict[str, Any], predicates: dict[str, Any] | None = None,
                 *, model_id: str | None = None) -> Root:
-        """Wrap the bound tree in a Root so it runs like any authored skill (§40)."""
+        """Wrap the bound tree in a Root so it runs like any authored skill."""
         root = Root(name=self.manifest.name, child=self.bind(tools, predicates),
                 model_id=model_id or self.manifest.model_id)
         return root

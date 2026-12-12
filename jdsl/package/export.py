@@ -1,9 +1,9 @@
-"""The in-memory behavior package and its export to disk (design §22, §35 PR13).
+"""The in-memory behavior package and its export to disk.
 
-The canonical development representation is an unpacked directory (§22.1); the
-transport form is a deterministic `.jdsl` ZIP (§22) whose bytes are a pure
+The canonical development representation is an unpacked directory; the
+transport form is a deterministic `.jdsl` ZIP whose bytes are a pure
 function of its contents (fixed timestamps, sorted entries) so the same package
-always hashes the same. No arbitrary code ships (§22.3): only restricted IR,
+always hashes the same. No arbitrary code ships: only restricted IR,
 signatures, expressions, contracts, tests, and provenance.
 """
 
@@ -25,7 +25,7 @@ _ZIP_EPOCH = (1980, 1, 1, 0, 0, 0)  # ZIP's minimum timestamp -> deterministic b
 
 @dataclass
 class BehaviorPackage:
-    """A whole compiled behavior package held in memory (§22.1)."""
+    """A whole compiled behavior package held in memory."""
     manifest: Manifest
     ir: BehaviorIR
     tools: list[ToolContract] = field(default_factory=list)
@@ -52,14 +52,14 @@ class BehaviorPackage:
             out[f"tests/{name}.jsonl"] = "".join(_dump(r, indent=None) + "\n" for r in rows)
         out["evidence/summary.json"] = _dump(self.evidence_summary)
         out["README.md"] = self.readme or _default_readme(self)
-        # manifest last: it carries the digests of the other files (§22.2)
+        # manifest last: it carries the digests of the other files
         self.manifest.files = {name: _sha256(text) for name, text in sorted(out.items())}
         out["manifest.json"] = _dump(self.manifest.to_dict())
         return out
 
 
 def export_dir(pkg: BehaviorPackage, path: str | Path) -> Path:
-    """Write the package as an unpacked directory (§22.1)."""
+    """Write the package as an unpacked directory."""
     root = Path(path)
     root.mkdir(parents=True, exist_ok=True)
     for rel, text in pkg.files().items():
@@ -70,7 +70,7 @@ def export_dir(pkg: BehaviorPackage, path: str | Path) -> Path:
 
 
 def export_jdsl(pkg: BehaviorPackage, path: str | Path) -> Path:
-    """Write the package as a deterministic `.jdsl` ZIP (§22)."""
+    """Write the package as a deterministic `.jdsl` ZIP."""
     out = Path(path)
     if out.suffix != ".jdsl":
         out = out.with_suffix(".jdsl")
@@ -80,7 +80,7 @@ def export_jdsl(pkg: BehaviorPackage, path: str | Path) -> Path:
 
 
 def package_digest(pkg: BehaviorPackage) -> str:
-    """A stable digest over the deterministic ZIP bytes (for signing later, §22.4)."""
+    """A stable digest over the deterministic ZIP bytes (for signing later)."""
     return "sha256:" + hashlib.sha256(_zip_bytes(pkg.files())).hexdigest()
 
 

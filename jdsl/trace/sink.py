@@ -1,11 +1,11 @@
-"""Trace sinks (design §35 PR1, §53 principle 2).
+"""Trace sinks.
 
 A `TraceSink` is where the runtime and adapters send `TraceEvent`s. The default
 is `NullTraceSink` — the interpreter behaves exactly as before when nobody is
 capturing. Real sinks assign the per-episode `sequence`, seal the hash chain, and
 persist or buffer.
 
-The telemetry-plane rule from §7.2 lives here: `emit` must be cheap and must
+The telemetry-plane rule lives here: `emit` must be cheap and must
 *fail open* for pure observation. A sink that raises will never abort a run;
 `SafeSink` wraps any sink to guarantee that.
 """
@@ -73,7 +73,7 @@ class ListTraceSink:
 
 
 class SafeSink:
-    """Wrap any sink so `emit` never raises (fail-open observation, §7.2). A
+    """Wrap any sink so `emit` never raises (fail-open observation). A
     broken telemetry path must not take the agent down with it."""
 
     def __init__(self, inner: TraceSink, *, warn: bool = True) -> None:

@@ -1,9 +1,8 @@
-"""The serializable Behavior IR (design §21) and first-class residual Signature
-(§18/§19).
+"""The serializable Behavior IR and first-class residual Signature.
 
 Humans keep authoring jdsl with the Python combinators; the compiler emits and a
 package ships this JSON IR. It is a distribution/implementation format, not the
-primary human DSL (§21). The IR is a restricted node vocabulary over the runtime's
+primary human DSL. The IR is a restricted node vocabulary over the runtime's
 primitives — no embedded code, guards are the safe expression language (`expr.py`),
 and model leaves reference typed Signatures by id.
 """
@@ -17,7 +16,7 @@ BEHAVIOR_FORMAT = "jdsl.behavior.v1"
 SIGNATURE_FORMAT = "jdsl.signature.v1"
 
 
-# -- residual signature (§18) -------------------------------------------------
+# -- residual signature -------------------------------------------------
 
 @dataclass
 class SignatureInput:
@@ -37,8 +36,8 @@ class SignatureOutput:
 
 @dataclass
 class Signature:
-    """A typed interface between one tree leaf and the small model (§18.1). The
-    string form `predict("a -> b")` remains the authoring shorthand (§19); this is
+    """A typed interface between one tree leaf and the small model. The
+    string form `predict("a -> b")` remains the authoring shorthand; this is
     the structured form packages carry."""
     id: str
     kind: str = "predict"             # predict | react
@@ -78,7 +77,7 @@ class Signature:
         )
 
 
-# -- IR nodes (§21.1) ---------------------------------------------------------
+# -- IR nodes ---------------------------------------------------------
 
 @dataclass
 class IRNode:

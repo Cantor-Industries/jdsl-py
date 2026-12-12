@@ -103,7 +103,7 @@ class _Retail:
 
 
 def _capture(ids_refs: list[tuple[str, str]]) -> list:
-    """Chain traces (§46 style). `notify.reference` is caller-chosen per episode:
+    """Chain traces. `notify.reference` is caller-chosen per episode:
     when it coincidentally equals the customer id, lineage reads customer.id."""
     sink = ListTraceSink()
     for i, (eid, reference) in enumerate(ids_refs):

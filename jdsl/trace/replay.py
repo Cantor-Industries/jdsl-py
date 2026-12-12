@@ -1,9 +1,9 @@
-"""Timeline reconstruction from a canonical event stream (design §11.3, §32.2).
+"""Timeline reconstruction from a canonical event stream.
 
 The trace layer stores *what happened*. This module rebuilds usable views over an
 episode without interpreting it: the ordered timeline, the reconstructed
 blackboard state after each write, and the tool-call sequence. The compiler's
-verifier (§32.2) replays deterministic behavior against these views; here we only
+verifier replays deterministic behavior against these views; here we only
 reconstruct, we never judge.
 """
 
@@ -101,7 +101,7 @@ class Episode:
 
 
 def segment_episodes(events: Iterable[TraceEvent]) -> list[Episode]:
-    """Group a flat event stream into episodes (§24 "segment episodes")."""
+    """Group a flat event stream into episodes ("segment episodes")."""
     order: list[str] = []
     by_id: dict[str, Episode] = {}
     for e in events:

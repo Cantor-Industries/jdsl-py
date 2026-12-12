@@ -11,8 +11,8 @@ Two consequences:
   does contain a model leaf.
 * v1 correctly reports a spurious model leaf (`residual_fp = 1`) against the
   declared truth. That makes W0 a bad *negative control* for "no unnecessary
-  model work", which the B10 MWF metric needs (§B10: "Count unnecessary model
-  leaves in deterministic/no-residual worlds").
+  model work", which the model-work metric needs: count unnecessary model
+  leaves in deterministic/no-residual worlds.
 
 The fix is a fixture decision, not a compiler change: either W0 declares the
 residual it actually emits, or the W0 teacher stops emitting a model leaf (it

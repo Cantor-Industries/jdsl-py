@@ -1,8 +1,8 @@
 """The jdsl behavior compiler: normalize → mine → consolidate → staticize →
-residualize → verify → package (design §14, §17, §24, §35 PR8-PR13).
+residualize → verify → package.
 
 Deterministic by construction; the compiler model only proposes hypotheses that
-recorded evidence and replay must confirm (§24.1, §53 principle 3).
+recorded evidence and replay must confirm.
 """
 
 from jdsl_harness.compiler.candidates import Fact, extract_facts

@@ -1,8 +1,8 @@
-"""The jdsl tool gateway — Tier A capture (design §8.1, §35 PR5).
+"""The jdsl tool gateway — Tier A capture.
 
 The preferred capture mode: the model sees task tools *through* jdsl, so the
 gateway records tool identity, schema, arguments, result, error, timing, and state
-around mutations (§8.1). Wrapping a tool with the gateway records a canonical
+around mutations. Wrapping a tool with the gateway records a canonical
 tool.call.started/completed/failed triple on the sink, with the environment's
 state snapshot attached around state-changing calls when an adapter is present.
 """
@@ -20,7 +20,7 @@ from jdsl_harness.state import EnvironmentAdapter
 class ToolGateway:
     """Wraps callables/Tools so their calls are recorded to a trace sink. Preserves
     the original tool's schema and return value; capture is transparent to the
-    caller (fail-open, §7.2 — a broken sink never breaks the tool call)."""
+    caller (— a broken sink never breaks the tool call)."""
 
     def __init__(self, sink: TraceSink, *, capture_id: str, episode_id: str,
                  env: EnvironmentAdapter | None = None,
@@ -35,7 +35,7 @@ class ToolGateway:
     def wrap(self, fn: Any, *, logical_id: str | None = None, host_name: str | None = None,
              destructive: bool = False) -> Any:
         """Return a callable that records each invocation. `logical_id` is the
-        portable capability id; `destructive` triggers state snapshots (§8.1)."""
+        portable capability id; `destructive` triggers state snapshots."""
         name = host_name or getattr(fn, "name", None) or getattr(fn, "__name__", "tool")
         logical = logical_id or (self.env.canonical_tool(name) if self.env else name)
 
@@ -69,7 +69,7 @@ class ToolGateway:
         return recorded
 
     def record_outcome(self) -> TraceEvent | None:
-        """Emit the environment's task outcome, if the adapter reports one (§8.1)."""
+        """Emit the environment's task outcome, if the adapter reports one."""
         if self.env is None:
             return None
         outcome = self.env.outcome()

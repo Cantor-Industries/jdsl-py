@@ -1,7 +1,7 @@
-"""Reproduction tests for suspected defects (evaluation plan §2).
+"""Reproduction tests for suspected defects (evaluation).
 
 Each test targets one suspicion. Expected today: most fail for the stated
-reason and are marked xfail(strict=True).  If a test passes, the suspicion
+reason and are marked xfail(strict=True). If a test passes, the suspicion
 was wrong — delete the xfail and record it as "not reproduced."
 
 No behavior changes here: tests and fixtures only.
@@ -129,7 +129,7 @@ def test_d6_authored_ref_missing_still_raises():
 
 def test_d9_unlisted_signature_file_rejected(tmp_path):
     """A .jdsl with signatures/evil.json not listed in manifest.files must
-    raise PackageError on load (§22.2, D9)."""
+    raise PackageError on load (D9)."""
     from test.test_package import _pkg
 
     pkg = _pkg()

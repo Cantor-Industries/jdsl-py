@@ -1,11 +1,10 @@
-"""Residualize the semantic decisions the compiler could not remove (design §18,
-§26, §35 PR10).
+"""Residualize the semantic decisions the compiler could not remove.
 
 Everything the staticizer can prove deterministic has been lowered to control,
 dataflow, guards, and fixed actions. What remains — genuine language judgment — is
-turned into typed residual signatures (§18): the small interface between one tree
+turned into typed residual signatures: the small interface between one tree
 leaf and the frozen model. A residual leaf prefers `predict` + deterministic `act`
-over a wide-open `react` (§18.3).
+over a wide-open `react`.
 """
 
 from __future__ import annotations

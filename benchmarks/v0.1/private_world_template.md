@@ -7,7 +7,7 @@ it has been read by coding agents and is not blind.
 
 ## Why this exists
 
-The directive (§3.3) requires a final test set that:
+A final test set must:
 
 - is split by scenario family/group, not by random row id;
 - is not in any agent-visible repo context while tuning happens;
@@ -35,7 +35,7 @@ Point both at the private data below.
    cases, or its oracle while tuning. Audit imports and process boundaries, not
    file names.
 2. Do not reuse a public fixture and rename it "final"; that is a development
-   suite (§3.3).
+   suite, not held-out evidence.
 3. The checker must pass the oracle's own run and reject wrong id, unapproved
    write, incorrect amount, missing completion, collateral mutation and a false
    success status (see `test/test_eval_checker.py` for the mutant set).

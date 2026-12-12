@@ -1,8 +1,8 @@
-"""Capture coordination and the lineage report (design §28.1 control ops, §51).
+"""Capture coordination and the lineage report.
 
 This is the control-plane logic behind both the CLI and the MCP server: start /
 finish a capture, mark an episode outcome, summarize, and produce the deterministic
-exact-lineage report that §51 names as the first concrete milestone::
+exact-lineage report that names as the first concrete milestone::
 
     frontier host -> jdsl capture -> canonical trace -> exact lineage report
 
@@ -27,7 +27,7 @@ class CaptureCoordinator:
     """Owns capture lifecycle and analysis over a `HarnessStore`."""
     store: HarnessStore
 
-    # -- lifecycle (§28.1) ----------------------------------------------------
+    # -- lifecycle ----------------------------------------------------
 
     def start_session(self, *, host: str = "jdsl", adapter: str = "runtime", note: str = "") -> CaptureSession:
         capture_id = "cap_" + uuid.uuid4().hex[:12]
@@ -70,7 +70,7 @@ class CaptureCoordinator:
         }
 
     def lineage_report(self, capture_id: str) -> dict[str, Any]:
-        """The §51 exact-lineage report over a capture's episodes."""
+        """The exact-lineage report over a capture's episodes."""
         episodes = [e for e in self.store.capture_episodes(capture_id)
                     if not e.episode_id.startswith("_")]
         norm = normalize_all(episodes)
@@ -103,7 +103,7 @@ def _episode_lineage(n: NormEpisode) -> dict[str, Any]:
 
 
 def _fidelity(events: list[TraceEvent]) -> str:
-    """Best fidelity level the evidence supports (§9)."""
+    """Best fidelity level the evidence supports."""
     kinds = {e.kind for e in events}
     has_tools = bool(kinds & {EventKind.TOOL_CALL_STARTED})
     has_state = bool(kinds & {EventKind.STATE_SNAPSHOT, EventKind.STATE_DELTA}) or \

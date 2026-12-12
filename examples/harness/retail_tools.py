@@ -1,5 +1,4 @@
-"""Host-tool bindings for running the compiled ``retail.jdsl`` behavior
-(design §12.1 binding, §40 runtime).
+"""Host-tool bindings for running the compiled ``retail.jdsl`` behavior.
 
 A compiled package is portable IR: it names *logical* capabilities and the exact
 dataflow between them, but carries no implementations. To run it you bind each

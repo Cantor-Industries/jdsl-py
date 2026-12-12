@@ -1,5 +1,5 @@
 """Behavior package: export to dir/.jdsl, deterministic bytes, digest
-verification, structural loader rules, bind + run (design §22, §40, §45)."""
+verification, structural loader rules, bind + run."""
 
 from __future__ import annotations
 

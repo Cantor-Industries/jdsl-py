@@ -1,7 +1,7 @@
-"""Verification: a deterministic obligation ledger (design §32, §35 PR12, B03).
+"""Verification: a deterministic obligation ledger (B03).
 
-Compilation without verification produces fragile policies (§32). None of this
-trusts the compiler model: every check is deterministic (§24.1) and records *what
+Compilation without verification produces fragile policies. None of this
+trusts the compiler model: every check is deterministic and records *what
 was expected, where, and what happened* rather than a single pass/fail integer.
 
 The old report kept two counters (`replay_checks`, `replay_passed`); that made a
@@ -19,7 +19,7 @@ show this" and "this is wrong". B03 replaces it with an explicit ledger:
 * NA    - the evidence establishes that the obligation did not apply (the guarded
   action never ran because the policy correctly refused).
 
-Fractions follow §B03: for N applicable obligations (P+F+U), checked = (P+F)/N,
+Fractions follow the ledger: for N applicable obligations (P+F+U), checked = (P+F)/N,
 pass-among-checked = P/(P+F), confirmed = P/N. Each is `None` when its
 denominator is zero; a run with no checks has no measured replay fraction.
 
@@ -114,7 +114,7 @@ class VerificationReport:
                 out["unknown"] += 1
         return out
 
-    # -- fractions (§B03) ---------------------------------------------------
+    # -- fractions ----------------------------------------------------------
     @property
     def checked_fraction(self) -> float | None:
         """(P+F)/N: how much of the applicable ledger was actually evaluated."""
@@ -164,7 +164,7 @@ class VerificationReport:
 
     @property
     def admission(self) -> str:
-        """Classify the artifact. Never a deployment authorization (§B03)."""
+        """Classify the artifact. Never a deployment authorization."""
         if not self.structural_ok:
             return ADMITTED_REJECTED
         c = self.counts()
@@ -185,7 +185,7 @@ class VerificationReport:
 
         This deliberately still holds when replay was only partially observable
         (unknown caller inputs are normal). It never means "executable" or
-        "deployable" (§B03); read `admission` for that distinction, and note that
+        "deployable"; read `admission` for that distinction, and note that
         a vacuous run or an empty policy is rejected here too (E05, E10).
         """
         return self.admission != ADMITTED_REJECTED
@@ -253,14 +253,14 @@ def _replay_refs(ep: NormEpisode, actions: dict[str, IRAction],
                  produced: set[str], inputs: set[str], model_indices: set[str],
                  report: VerificationReport, phase: str) -> None:
     """Each compiled ref must resolve, in the step's recorded state, to the value
-    the episode actually used (§32.2)."""
+    the episode actually used."""
     for step in ep.steps:
         node = actions.get(step.node_id) or actions.get(_synth_id(step))
         if node is None:
             continue
         recorded = step.arguments or {}
         # A compiled ref argument the step has no recorded value for cannot be
-        # judged; absence of evidence is unknown, never a silent skip (§B03).
+        # judged; absence of evidence is unknown, never a silent skip.
         for arg, spec in node.arguments.items():
             if arg in recorded:
                 continue
@@ -274,7 +274,7 @@ def _replay_refs(ep: NormEpisode, actions: dict[str, IRAction],
                 continue
             resolved = resolve_path(spec["ref"], step.state_before)
             # A declared caller input is supplied at run time; if the capture did
-            # not record it, that is absence of evidence, not a mismatch (§17).
+            # not record it, that is absence of evidence, not a mismatch.
             if resolved is EXPR_MISSING and _ref_root(spec["ref"]) in inputs:
                 report.obligations.append(_ref_obligation(
                     ep, node, arg, spec["ref"], value, UNKNOWN,
@@ -329,7 +329,7 @@ def _record_absent_actions(ep: NormEpisode, actions: dict[str, IRAction],
                            phase: str) -> None:
     """A compiled action with no matching step is a coverage gap, not a silent
     skip. An action excused by a correct guard refusal is already accounted for
-    as not-applicable, so it is not repeated here (§B03)."""
+    as not-applicable, so it is not repeated here."""
     seen = {step.node_id for step in ep.steps} | {_synth_id(step) for step in ep.steps}
     for node_id, node in actions.items():
         if node_id in seen or node_id in excused:
@@ -343,7 +343,7 @@ def _record_absent_actions(ep: NormEpisode, actions: dict[str, IRAction],
 
 def _replay_guards(ep: NormEpisode, guards: list[tuple[IRGuard, str | None]],
                    report: VerificationReport, phase: str) -> set[str | None]:
-    """A guard is judged where its protected action runs (§B03, E06).
+    """A guard is judged where its protected action runs (E06).
 
     * the guarded action ran in this episode -> evaluate on the state *before* it;
     * the episode ended without the action and the guard is false at the end ->
@@ -432,7 +432,7 @@ def _find_step(ep: NormEpisode, action_id: str | None):
 
 def promote_replay_verified(compiled: CompiledBehavior, report: VerificationReport) -> None:
     """When replay is fully clean, lift each compiled node's provenance to E4
-    (replay-verified, §15). Disabled by P16 — replay must not upgrade grades."""
+    (replay-verified). Disabled by P16 — replay must not upgrade grades."""
     return
 
 

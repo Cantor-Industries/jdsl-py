@@ -1,15 +1,15 @@
-"""Harness storage (design §30, §35 PR6).
+"""Harness storage.
 
 Boring storage first: SQLite for metadata, JSONL for the append-only event stream,
 a content-addressed blob store on the filesystem. The source of truth for raw
 execution is the append-only events + blobs; the SQLite tables are a rebuildable
-index over them (§30). No vector DB, no server dependency.
+index over them. No vector DB, no server dependency.
 
 Layout under `root/`::
 
-    harness.db                 SQLite metadata (captures, episodes, event_index, packages)
+    harness.db SQLite metadata (captures, episodes, event_index, packages)
     captures/<capture_id>.jsonl append-only canonical event spool
-    blobs/sha256/<digest>      content-addressed blobs
+    blobs/sha256/<digest> content-addressed blobs
 """
 
 from __future__ import annotations
@@ -146,7 +146,7 @@ class HarnessStore:
         from jdsl.trace.events import _now_iso
         conn = self._conn()
         # ensure a capture row exists even for events that arrived via ingest
-        # (adapters/hooks) rather than an explicit start_capture (§7.2).
+        # (adapters/hooks) rather than an explicit start_capture.
         conn.execute(
             "INSERT OR IGNORE INTO captures(capture_id, host, adapter, status, created_at) "
             "VALUES(?,?,?,?,?)",

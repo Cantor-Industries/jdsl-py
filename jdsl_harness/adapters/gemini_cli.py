@@ -1,9 +1,9 @@
-"""Gemini CLI host adapter (design §8.2, §29.2).
+"""Gemini CLI host adapter.
 
 Maps Gemini CLI's hook payloads to canonical jdsl events. Gemini exposes a broader
-surface than Claude Code, including model and tool-selection events (§29.2); for
+surface than Claude Code, including model and tool-selection events; for
 the first release these are used for capture only (not enforcement). Full model
-requests are not stored by default (§29.2).
+requests are not stored by default.
 
 Hooks used: SessionStart, BeforeAgent, BeforeToolSelection, BeforeTool, AfterTool,
 AfterAgent, SessionEnd.

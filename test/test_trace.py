@@ -1,5 +1,5 @@
 """Trace layer: canonical events, sinks, JSONL, blobs, redaction, replay, and the
-runtime wiring (design §10, §11, §35 PR1/PR2/PR3/PR4)."""
+runtime wiring."""
 
 from __future__ import annotations
 
@@ -152,7 +152,7 @@ def test_fanout_and_safe_sink(tmp_path):
     assert len(mem.events) > 0  # run completed despite the broken secondary sink
 
 
-# -- redaction (§31.2) --------------------------------------------------------
+# -- redaction --------------------------------------------------------
 
 def test_redactor_strips_secrets_and_paths():
     r = Redactor(json_paths=("customer.email",))

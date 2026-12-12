@@ -1,5 +1,6 @@
-"""Append-only JSONL event storage (design §30 "JSONL for append-only event
-streams", §11.3 append-only Timeline).
+"""Append-only JSONL event storage.
+
+The Timeline is append-only: it is never rewritten.
 
 One event per line, deterministic serialization (sorted keys). The Timeline is
 immutable: the compiler may reinterpret it but never rewrites it. `JsonlTraceSink`
@@ -19,7 +20,7 @@ from jdsl.trace.sink import _Chainer
 
 class JsonlTraceSink:
     """Append events to a `.jsonl` file, one per line. Opens in append mode so an
-    interrupted run keeps whatever it already wrote (append-only, §11.3)."""
+    interrupted run keeps whatever it already wrote (append-only)."""
 
     def __init__(self, path: str | Path, *, chain: _Chainer | None = None) -> None:
         self.path = Path(path)
@@ -52,7 +53,7 @@ def iter_events(path: str | Path) -> Iterator[TraceEvent]:
 
 
 def verify_chain(events: list[TraceEvent]) -> list[str]:
-    """Verify per-episode hash chains (§10.2). Returns a list of human-readable
+    """Verify per-episode hash chains. Returns a list of human-readable
     problems; an empty list means every chain is intact."""
     problems: list[str] = []
     tails: dict[str, str | None] = {}

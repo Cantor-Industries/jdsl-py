@@ -1,6 +1,6 @@
 """B01 - inspect the D16 xfail to see whether it reproduces D16.
 
-D16's stated suspicion (docs/draft/jdsl_evaluation.md) is that the e2e compiler
+D16's stated suspicion is that the e2e compiler
 fixture relies on a *constant* chosen index. On HEAD the test
 `test_d16_constant_chosen_index_repro` does not reach the compiler:
 

@@ -1,4 +1,4 @@
-"""World protocol and registry for the evaluation harness (design §3.3, §11).
+"""World protocol and registry for the evaluation harness.
 
 The benchmark must not be hardcoded to one domain: a second, independently
 written world ("world B") with different naming and structure is how we tell a

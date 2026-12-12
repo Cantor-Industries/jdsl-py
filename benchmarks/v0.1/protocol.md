@@ -18,7 +18,7 @@ There are two, and they must not share data.
 blind. No public world may be declared `split="final"` — `resolve_config` raises
 if you try.
 
-## Split rules (§3.3)
+## Split rules
 
 A split is valid only if, *before* any compile:
 
@@ -71,4 +71,4 @@ Every row is reported **per world and per capture tier** (`native` vs
 `host_import`, derived from the capture's event source — not the world name), and
 the experimental `infer_residuals` flag is reported **off and on** in separate
 arms. `benchmark.summarise_by_tier` and `benchmark.summarise_by_flag` keep these
-dimensions apart so a native-tier win cannot hide a host-tier loss (§B06).
+dimensions apart so a native-tier win cannot hide a host-tier loss.

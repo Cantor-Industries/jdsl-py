@@ -51,6 +51,6 @@ https://cantor-industries.github.io/jdsl-py/
 
 ## Private Drafts
 
-Design notes, roadmap docs, and experiment notebooks live under `docs/drafts/`.
+Design notes, roadmap docs, and experiment notebooks live under `docs/draft/`.
 That directory is ignored and excluded from MkDocs. Public pages should summarize
 implemented behavior and link only to tracked documentation.
