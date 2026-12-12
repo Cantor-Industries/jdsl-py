@@ -1,0 +1,30 @@
+Tier: offline. Deterministic. No model is called.
+
+== W1 host fixture as recorded (this is where the leaf is used) ==
+  equality_lookup    abstained          train 0/0  dev 0/0
+  field_extraction   abstained          train 0/0  dev 0/0
+  max_field          abstained          train 0/0  dev 0/0
+  min_field          abstained          train 0/0  dev 0/0
+  -> deterministic verdict: None
+  -> prompt names the answer: 6/6 observations (position 6, field 0)
+     the prompt states the chosen row, so a correct answer measures copying,
+     not decision-making
+
+== what the package actually carries ==
+  model-dependent decisions: 1
+  residual decision burden:  0.25
+  deterministic coverage:    0.75
+  leaf infer_get_order_2_order_id: inputs=['email', 'orders', 'request']
+
+== same choices, prompt names no row ==
+  equality_lookup    abstained          train 0/0  dev 0/0
+  field_extraction   abstained          train 0/0  dev 0/0
+  max_field          abstained          train 0/0  dev 0/0
+  min_field          abstained          train 0/0  dev 0/0
+  -> deterministic verdict: None
+  -> prompt names the answer: 0/6 observations (position 0, field 0)
+
+Reading: on the recorded fixture the prompt states the chosen row, so the 6/6 live
+result shows the leaf now sees the feature, not that a model is required. With the
+answer removed from the prose no approved transform fits, which is where a model
+leaf (or a declared typed input) is actually justified.
