@@ -65,7 +65,11 @@ This page renders the tracing, IR, and package source APIs directly from code.
     options:
       members:
         - ExprError
+        - RefError
+        - RefUnresolved
+        - RefInvalid
         - resolve_path
+        - resolve_or_raise
         - evaluate
         - validate_expr
 

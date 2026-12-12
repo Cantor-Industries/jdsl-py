@@ -1,0 +1,20 @@
+Tier: offline. Deterministic. Compiler + scorer only, no model.
+
+== the same package, with and without an exists() guard ==
+  guard_tp                 no_guard=0          with_guard=0
+  guard_fp                 no_guard=0          with_guard=1
+  guard_fn                 no_guard=0          with_guard=0
+  structural_spurious_rate no_guard=0.0        with_guard=0.16666666666666666
+  residual_tp              no_guard=1          with_guard=1
+  residual_fn              no_guard=0          with_guard=0
+
+== runtime refusal of the unguarded package (no tool invoked) ==
+  good index           status=SUCCESS  calls=['#B']   reason=None
+  missing index input  status=FAILURE  calls=[]       reason='unresolved'
+  out-of-range index   status=FAILURE  calls=[]       reason='invalid_selection'
+  negative index       status=FAILURE  calls=[]       reason='invalid_selection'
+  absent collection    status=FAILURE  calls=[]       reason='unresolved'
+  absent field         status=FAILURE  calls=[]       reason='unresolved'
+
+The guard is not a free safety win: it is scored as structure the world did not ask for.
+The runtime already refuses every invalid case without calling the tool, and now says why.

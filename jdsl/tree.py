@@ -96,7 +96,11 @@ class Action(Node):
                 kwargs = {k: self._resolve(v, ctx) for k, v in self.kwargs.items()}
             except KeyError as err:
                 if not self.raise_ref_error:
-                    self._emit_result(ctx, error=err)
+                    # `reason` separates "the caller never supplied this input"
+                    # from "the selection it supplied is not a valid element", so
+                    # a reader of the trace knows which side to fix.
+                    reason = getattr(err, "reason", "unresolved")
+                    self._emit_result(ctx, error=err, error_reason=reason)
                     return Status.FAILURE
                 raise
             # Tier-A gateway capture: record the *resolved* tool arguments so
@@ -127,14 +131,19 @@ class Action(Node):
             "tool": {"host_name": self._tool_name(), "logical_id": None}, "arguments": arguments})
         self._call_event_id = started.event_id if started is not None else None
 
-    def _emit_result(self, ctx: RunContext, *, result: Any = None, error: Any = None) -> None:
+    def _emit_result(self, ctx: RunContext, *, result: Any = None, error: Any = None,
+                     error_reason: str | None = None) -> None:
         if ctx.trace_sink is None: return
         from jdsl.trace.events import EventKind
         parent = getattr(self, "_call_event_id", None)
         if error is not None or _looks_like_error(result):
-            ctx.emit(EventKind.TOOL_CALL_FAILED, actor="tool", parent_event_id=parent, payload={
+            payload = {
                 "node_id": self.effective_id(), "tool": {"host_name": self._tool_name()},
-                "error": str(error if error is not None else result)})
+                "error": str(error if error is not None else result)}
+            if error_reason is not None:
+                payload["error_reason"] = error_reason
+            ctx.emit(EventKind.TOOL_CALL_FAILED, actor="tool", parent_event_id=parent,
+                     payload=payload)
         else:
             ctx.emit(EventKind.TOOL_CALL_COMPLETED, actor="tool", parent_event_id=parent, payload={
                 "node_id": self.effective_id(), "store": self.store_as,
@@ -151,13 +160,11 @@ class Action(Node):
         if value.name in ctx.blackboard:
             return ctx.blackboard[value.name]
         # Compiled refs may be JSON paths (e.g. "orders[$selected_index].id")
-        # rather than a bare key. Fall back to the restricted path resolver.
-        from jdsl.ir.expr import _MISSING, resolve_path
-        resolved = resolve_path(value.name, ctx.blackboard)
-        if resolved is _MISSING:
-            raise KeyError(f"ref({value.name!r}) is not on the blackboard yet. Seed it as a run() "
-                           "input or produce it in an earlier node (e.g. store(...)).")
-        return resolved
+        # rather than a bare key. Fall back to the restricted path resolver, which
+        # raises a classified error so a bad selection is distinguishable from an
+        # input the caller never supplied.
+        from jdsl.ir.expr import resolve_or_raise
+        return resolve_or_raise(value.name, ctx.blackboard)
 
 
 @dataclass
