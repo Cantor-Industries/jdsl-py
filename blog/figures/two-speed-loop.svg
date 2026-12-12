@@ -1,0 +1,95 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 500" role="img" aria-label="Two-speed agent loop on one clock">
+  <defs>
+    <style>
+      .bg{fill:#0e1116}
+      .panel{fill:#161b22;stroke:#2b333d;stroke-width:1.5}
+      .accent{fill:none;stroke:#b6e64a;stroke-width:2}
+      .flow{fill:none;stroke:#58c6d8;stroke-width:2}
+      .mutedarrow{fill:none;stroke:#6e7681;stroke-width:1.6;stroke-dasharray:5 4}
+      .t{font-family:'Segoe UI',system-ui,sans-serif;fill:#e6edf3}
+      .h{font-size:19px;font-weight:700}
+      .lab{font-size:13px;font-weight:700;letter-spacing:.08em}
+      .sub{font-size:11px;fill:#8b949e}
+      .box{font-size:13.5px}
+      .mono{font-family:'JetBrains Mono',ui-monospace,monospace}
+      .lime{fill:#b6e64a}
+      .cyan{fill:#58c6d8}
+      .muted{fill:#8b949e}
+      .amber{fill:#e3b341}
+    </style>
+    <marker id="a-cyan" markerWidth="9" markerHeight="9" refX="7" refY="4.5" orient="auto">
+      <path d="M0,0 L9,4.5 L0,9 z" fill="#58c6d8"/>
+    </marker>
+    <marker id="a-lime" markerWidth="9" markerHeight="9" refX="7" refY="4.5" orient="auto">
+      <path d="M0,0 L9,4.5 L0,9 z" fill="#b6e64a"/>
+    </marker>
+    <marker id="a-muted" markerWidth="9" markerHeight="9" refX="7" refY="4.5" orient="auto">
+      <path d="M0,0 L9,4.5 L0,9 z" fill="#6e7681"/>
+    </marker>
+  </defs>
+
+  <rect class="bg" x="0" y="0" width="960" height="500" rx="14"/>
+  <text class="t h" x="32" y="42">The game never pauses: two loops on one clock</text>
+  <text class="t sub" x="32" y="64">20 FPS · a decision point every 4 frames (200 ms) · a reply lands at the first decision point after it arrives</text>
+
+  <!-- FAST LANE -->
+  <text class="t lab lime" x="32" y="112">FAST LANE</text>
+  <text class="t sub" x="32" y="130">every frame · no model</text>
+
+  <rect class="panel" x="196" y="92" width="216" height="72" rx="10"/>
+  <text class="t box" x="212" y="122">Sense</text>
+  <text class="t sub mono" x="212" y="144">image → features</text>
+
+  <rect class="panel" x="438" y="92" width="216" height="72" rx="10"/>
+  <text class="t box" x="454" y="122">Reactive policy</text>
+  <text class="t sub mono" x="454" y="144">if/else · table · net</text>
+
+  <rect class="panel" x="680" y="92" width="216" height="72" rx="10"/>
+  <text class="t box" x="696" y="122">Emit input</text>
+  <text class="t sub mono" x="696" y="144">click(x,y) · keys</text>
+
+  <line class="flow" x1="412" y1="128" x2="434" y2="128" marker-end="url(#a-cyan)"/>
+  <line class="flow" x1="654" y1="128" x2="676" y2="128" marker-end="url(#a-cyan)"/>
+
+  <!-- BLACKBOARD BUS -->
+  <rect class="panel" x="196" y="202" width="700" height="58" rx="10" stroke="#b6e64a"/>
+  <text class="t box" x="214" y="228">Blackboard — shared working memory</text>
+  <text class="t sub mono" x="214" y="248">observation · status · plan · tick</text>
+
+  <line class="accent" x1="304" y1="164" x2="304" y2="198" marker-end="url(#a-lime)"/>
+  <line class="accent" x1="790" y1="164" x2="790" y2="198" marker-end="url(#a-lime)"/>
+
+  <!-- SLOW LANE -->
+  <text class="t lab cyan" x="32" y="304">SLOW LANE</text>
+  <text class="t sub" x="32" y="322">per decision · bounded</text>
+
+  <line class="accent" x1="304" y1="260" x2="304" y2="292" marker-end="url(#a-lime)"/>
+  <line class="accent" x1="790" y1="260" x2="790" y2="292" marker-end="url(#a-lime)"/>
+
+  <rect class="panel" x="196" y="296" width="216" height="72" rx="10"/>
+  <text class="t box" x="212" y="326">Bounded plan</text>
+  <text class="t sub mono" x="212" y="348">timeout(predict, 0.5s)</text>
+
+  <rect class="panel" x="438" y="296" width="216" height="72" rx="10"/>
+  <text class="t box" x="454" y="326">Guard: stuck?</text>
+  <text class="t sub mono" x="454" y="348">model-free recovery</text>
+
+  <rect class="panel" x="680" y="296" width="216" height="72" rx="10"/>
+  <text class="t box" x="696" y="326">Terminal check</text>
+  <text class="t sub mono" x="696" y="348">tick.episode_over</text>
+
+  <line class="flow" x1="412" y1="332" x2="434" y2="332" marker-end="url(#a-cyan)"/>
+  <line class="flow" x1="654" y1="332" x2="676" y2="332" marker-end="url(#a-cyan)"/>
+
+  <!-- clock strip -->
+  <line class="mutedarrow" x1="196" y1="408" x2="896" y2="408"/>
+  <g class="mono">
+    <text class="t sub" x="196" y="428">t=0</text>
+    <text class="t sub" x="546" y="428">t=200ms</text>
+    <text class="t sub" x="846" y="428">t=400ms</text>
+  </g>
+  <line class="mutedarrow" x1="546" y1="398" x2="546" y2="412"/>
+  <text class="t sub" x="32" y="428">decision points</text>
+
+  <text class="t sub" x="32" y="470">A slow reply is never dropped — it just lands later, and the fast lane kept playing. timeout(...) guarantees the slow lane can never stall the fast one.</text>
+</svg>
