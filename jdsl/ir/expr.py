@@ -19,7 +19,8 @@ An <operand> is either:
     <bare json literal>                 # shorthand for {"const": ...}
 
 Paths support dotted keys and bracket indexing, and a `$name` index is itself a
-blackboard lookup (so `orders[$selected_index].id` works)::
+blackboard lookup (so `orders[$selected_index].id` works). A list index must be
+non-negative: it is a row number, not a from-the-end offset::
 
     order.status
     orders[0].id
@@ -95,8 +96,12 @@ def _index_into(cur: Any, key: Any) -> Any:
             # hold text ("1") when it came from an untyped model output.
             if isinstance(key, str) and (key.isdigit() or (key[:1] == "-" and key[1:].isdigit())):
                 key = int(key)
+            # A selection index is a row number, never a from-the-end offset.
+            # Python's negative indexing would silently resolve -1 to the last
+            # element and hand a protected action the wrong row, so it is
+            # rejected here rather than trusted to the model.
             if isinstance(key, int) and not isinstance(key, bool):
-                return cur[key] if -len(cur) <= key < len(cur) else _MISSING
+                return cur[key] if 0 <= key < len(cur) else _MISSING
     except (TypeError, KeyError, IndexError):
         return _MISSING
     return _MISSING

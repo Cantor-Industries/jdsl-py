@@ -32,7 +32,12 @@ from jdsl_harness.compiler.candidates import ACTION, DATAFLOW, GUARD, RECOVERY
 from jdsl_harness.compiler.consolidate import E1, E2, E3, E4, Candidate
 from jdsl_harness.compiler.model import CompilerModel, HeuristicCompilerModel
 from jdsl_harness.compiler.normalize import NormEpisode, NormStep, slug, synth_node_id, synth_store
-from jdsl_harness.compiler.residual_infer import INFER_MIN_SUPPORT, SYNTH_INDEX_VAR, ResidualFlag
+from jdsl_harness.compiler.residual_infer import (
+    INFER_MIN_SUPPORT,
+    REQUEST_INPUT,
+    SYNTH_INDEX_VAR,
+    ResidualFlag,
+)
 from jdsl_harness.compiler.residualize import residualize_decision
 
 _ACCEPTED_DATAFLOW = {E2, E3, E4}  # P17: require support >= 3, zero counterexamples
@@ -65,6 +70,9 @@ def staticize(episodes: list[NormEpisode], candidates: list[Candidate], *,
     # P35: inferred residual selections to emit as a predict + dynamic ref. Default
     # off — kept behind a flag until the benchmark numbers hold (spec risk note).
     inferable = _inferable_flags(residual_flags) if infer_residuals else {}
+    # The deciding feature for a host-captured selection is the user's ask. Only
+    # consulted when a leaf is actually inferred, and only if the trace recorded it.
+    request = _recorded_request(episodes) if inferable else None
 
     children: list[IRNode] = []
     signatures: dict[str, Signature] = {}
@@ -102,8 +110,8 @@ def staticize(episodes: list[NormEpisode], candidates: list[Candidate], *,
         # slot is not *already* a dynamic ref — native predict traces are untouched.
         inferred = _inferred_for_step(i, step, action, inferable)
         if inferred:
-            for (node, sig, ref), flag in zip(_infer_predict_leaves(inferred, inputs, model),
-                                              inferred, strict=True):
+            for (node, sig, ref), flag in zip(
+                    _infer_predict_leaves(inferred, inputs, model, request), inferred, strict=True):
                 signatures[sig.id] = sig
                 children.append(node)
                 provenance.append(NodeProvenance(node_id=node.id or sig.id, evidence_grade="E0",
@@ -267,18 +275,22 @@ def _inferred_for_step(index: int, step: NormStep, action: IRAction,
 
 
 def _infer_predict_leaves(flags: list[ResidualFlag], inputs: dict[tuple[int, str, str], str],
-                          model: CompilerModel) -> list[tuple[IRPredict, Signature, str]]:
+                          model: CompilerModel,
+                          request: str | None = None) -> list[tuple[IRPredict, Signature, str]]:
     """Build one `predict(<free inputs>, <list> -> index)` leaf per flagged slot.
 
-    Inputs are the run's free inputs (usually the request) plus the list the value
-    is chosen from, so the resident small model sees exactly what decides it.
+    Inputs are the run's free inputs plus the list the value is chosen from, so the
+    resident small model sees exactly what decides it. When the capture recorded the
+    user's ask, that ask is the deciding feature in practice — a host capture keeps
+    the chosen literal but no decision event — so it is supplied under the
+    `REQUEST_INPUT` name unless the trace already exposes an input by that name.
 
     Each leaf carries its **own** output variable so two selections in one run do
-    not share a blackboard key (B06/B07: "two simultaneous selections do not share
-    an accidental synthesized variable"). A lone selection keeps the canonical
-    `selected_index` (so single-selection IR is unchanged); with more than one, the
-    name is made unique per (tool, index, argument). The third element is the
-    dynamic ref that binds this leaf's index into the slot's path.
+    not share a blackboard key: otherwise the second predict overwrites the first
+    and one argument silently gets the wrong value. A lone selection keeps the
+    canonical `selected_index` (so single-selection IR is unchanged); with more
+    than one, the name is made unique per (tool, index, argument). The third
+    element is the dynamic ref that binds this leaf's index into the slot's path.
     """
     free_inputs = sorted(set(inputs.values()))
     leaves: list[tuple[IRPredict, Signature, str]] = []
@@ -286,6 +298,13 @@ def _infer_predict_leaves(flags: list[ResidualFlag], inputs: dict[tuple[int, str
     for flag in flags:
         source = f"{flag.list_root}"
         in_names = [*free_inputs, source]
+        # The user's ask is the feature that usually decides the choice. Add it
+        # last so the candidate list stays adjacent to the output it indexes, and
+        # only when the trace does not already expose an input with that name (a
+        # free argument called `request` is already there, and duplicating it
+        # would make the prompt show the same value twice).
+        if request is not None and REQUEST_INPUT not in in_names:
+            in_names.append(REQUEST_INPUT)
         if len(flags) == 1:
             index_var = SYNTH_INDEX_VAR
         else:
@@ -342,6 +361,22 @@ def _build_action(step: NormStep, i: int, dataflow: dict[tuple[int, str, str], s
     node_id = step.node_id or synth_node_id(step.logical_tool, i)
     return IRAction(type="action", id=node_id, tool=step.logical_tool,
                     arguments=arguments, store=store)
+
+
+def _recorded_request(episodes: list[NormEpisode]) -> str | None:
+    """A representative user request, when any episode recorded one.
+
+    The request is a **run-time input**, not a constant: the caller supplies it
+    when the package runs, exactly like a caller-chosen `email`. It varies per
+    episode in the traces that motivated this (the ask names the target row), and
+    that variation is the deciding feature rather than a reason to discard it, so
+    no single value is baked into the package. The returned text is only used to
+    declare the input; the caller supplies the real value at run time.
+    """
+    for ep in episodes:
+        if ep.user_request:
+            return ep.user_request
+    return None
 
 
 def _input_args(episodes: list[NormEpisode],

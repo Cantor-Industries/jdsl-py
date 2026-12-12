@@ -24,10 +24,10 @@
           }
         },
         "verification_ok": false,
-        "replay_checks": 6,
+        "replay_checks": 9,
         "replay_passed": 5,
         "problems": [
-          "replay ep_1: ref 'orders[1].id' for get_order.order_id resolved to '#W11' != recorded '#W10'"
+          "replay ep_1: ref get_order.order_id [orders[1].id] resolved '#W11' != recorded '#W10'"
         ]
       },
       "flag_on": {
@@ -40,7 +40,7 @@
           }
         },
         "verification_ok": true,
-        "replay_checks": 3,
+        "replay_checks": 9,
         "replay_passed": 3,
         "problems": []
       }
@@ -60,10 +60,10 @@
           }
         },
         "verification_ok": false,
-        "replay_checks": 6,
+        "replay_checks": 9,
         "replay_passed": 5,
         "problems": [
-          "replay ep_1: ref 'orders[0].id' for get_order.order_id resolved to '#W20' != recorded '#W21'"
+          "replay ep_1: ref get_order.order_id [orders[0].id] resolved '#W20' != recorded '#W21'"
         ]
       },
       "flag_on": {
@@ -76,7 +76,7 @@
           }
         },
         "verification_ok": true,
-        "replay_checks": 3,
+        "replay_checks": 9,
         "replay_passed": 3,
         "problems": []
       }
@@ -96,10 +96,10 @@
           }
         },
         "verification_ok": false,
-        "replay_checks": 6,
+        "replay_checks": 9,
         "replay_passed": 5,
         "problems": [
-          "replay ep_1: ref 'orders[1].id' for get_order.order_id resolved to '#W31' != recorded '#W30'"
+          "replay ep_1: ref get_order.order_id [orders[1].id] resolved '#W31' != recorded '#W30'"
         ]
       },
       "flag_on": {
@@ -112,7 +112,7 @@
           }
         },
         "verification_ok": true,
-        "replay_checks": 3,
+        "replay_checks": 9,
         "replay_passed": 3,
         "problems": []
       }

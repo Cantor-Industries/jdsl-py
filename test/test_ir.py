@@ -163,3 +163,58 @@ def test_missing_capability_fails_before_run():
     from jdsl.ir import BindingError
     with pytest.raises(BindingError):
         lower(_cancel_ir(), RuntimeBindings(tools={}))  # no tools bound
+
+
+# -- P36: dynamic-reference validity ----------------------------------
+
+def test_resolve_path_rejects_negative_index():
+    """A model can emit `-1`, which Python would silently resolve to the *last*
+    element. A selection index is a row number, never a from-the-end offset, so a
+    negative index must not resolve."""
+    bb = {"orders": [{"id": "#W0"}, {"id": "#W1"}], "selected_index": -1}
+    from jdsl.ir.expr import _MISSING
+    assert resolve_path("orders[$selected_index].id", bb) is _MISSING
+    assert resolve_path("orders[-1].id", bb) is _MISSING
+
+
+def test_resolve_path_rejects_negative_literal_and_variable():
+    """Both the literal and the `$var` form are selection indexes."""
+    from jdsl.ir.expr import _MISSING
+    bb = {"orders": [{"id": "#W0"}, {"id": "#W1"}, {"id": "#W2"}]}
+    for path in ("orders[-2].id", "orders[-3].id"):
+        assert resolve_path(path, bb) is _MISSING
+
+
+def test_resolve_path_still_accepts_zero_and_positive():
+    bb = {"orders": [{"id": "#W0"}, {"id": "#W1", "inner": [{"v": "x"}]}]}
+    assert resolve_path("orders[0].id", bb) == "#W0"
+    assert resolve_path("orders[1].inner[0].v", bb) == "x"
+
+
+def test_negative_index_never_reaches_a_tool(tmp_path):
+    """P36: an invalid selection must not invoke the protected action."""
+    from jdsl.ir.schema import BehaviorIR, IRAction
+    from jdsl.package.export import BehaviorPackage, export_jdsl
+    from jdsl.package.load import load_package
+    from jdsl.package.manifest import Manifest, ToolContract
+
+    calls: list[str] = []
+
+    def get_order(order_id):
+        calls.append(order_id)
+        return {"id": order_id}
+
+    ir = BehaviorIR(root=IRAction(type="action", id="get", tool="retail.order.get",
+                                  arguments={"order_id": {"ref": "orders[$selected_index].id"}},
+                                  store="order"))
+    manifest = Manifest(name="neg-index", required_capabilities=["retail.order.get"])
+    pkg = BehaviorPackage(manifest=manifest, ir=ir, tools=[ToolContract("retail.order.get")])
+    loaded = load_package(export_jdsl(pkg, tmp_path / "neg"))
+    bound = loaded.as_root({"retail.order.get": get_order})
+
+    ctx = RunContext(blackboard={
+        "orders": [{"id": "#W0"}, {"id": "#W1"}, {"id": "#W2"}],
+        "selected_index": -1,
+    })
+    assert bound.tick(ctx) is Status.FAILURE
+    assert calls == []          # the protected action was never invoked

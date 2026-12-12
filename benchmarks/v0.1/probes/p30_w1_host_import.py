@@ -26,11 +26,21 @@ SEEDS = [1, 2, 3]
 
 def host_episodes(world: WorldW1, n: int = 3, capture_id: str = "w1_host") -> list:
     """Same tools and data as W1, but each episode passes the chosen id as a
-    literal - exactly what a host adapter records. No predict node, no model."""
+    literal - exactly what a host adapter records. No predict node, no model.
+
+    A real host capture also records the user's ask (`user.message`); the Claude
+    adapter emits one for every prompt. It is included here because a fixture that
+    omits it is not a faithful host capture, and residual inference has no other
+    way to see the feature the choice depends on.
+    """
     sink = ListTraceSink()
     for i in range(n):
         chosen = residual_choice(world, i)
         order_id = world.orders[chosen]["id"]
+        sink.events.append(TraceEvent.new(
+            kind=EventKind.USER_MESSAGE, actor="user", capture_id=capture_id,
+            episode_id=f"ep_{i}",
+            payload={"text": f"please cancel order {chosen}"}))
         root("w1").do(seq(
             store(act(world.lookup, email=ref("email")), "customer"),
             store(act(world.list_orders, customer_id=ref("customer.id")), "orders"),
