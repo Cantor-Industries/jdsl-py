@@ -1,7 +1,16 @@
 """Behavior IR: the serializable, restricted representation a compiled package
 ships and the runtime lowers into `Node`s."""
 
-from jdsl.ir.expr import ExprError, evaluate, resolve_path, validate_expr
+from jdsl.ir.expr import (
+    ExprError,
+    RefError,
+    RefInvalid,
+    RefUnresolved,
+    evaluate,
+    resolve_or_raise,
+    resolve_path,
+    validate_expr,
+)
 from jdsl.ir.lower import BindingError, RuntimeBindings, lower, lower_node
 from jdsl.ir.schema import (
     BEHAVIOR_FORMAT,
@@ -56,6 +65,10 @@ __all__ = [
     "lower_node",
     "evaluate",
     "resolve_path",
+    "resolve_or_raise",
+    "RefError",
+    "RefUnresolved",
+    "RefInvalid",
     "validate_expr",
     "ExprError",
     "validate_ir",

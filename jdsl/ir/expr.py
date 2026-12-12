@@ -54,6 +54,89 @@ _BINARY = {
 VALID_OPERATORS = frozenset({"exists", "in", "and", "or", "not", *_BINARY})
 
 
+class RefError(KeyError):
+    """A ref that could not be resolved, classified by cause.
+
+    Subclasses `KeyError` so existing callers that catch the runtime's historical
+    error keep working (authored `ref(...)` raises, and tests assert on `KeyError`).
+    """
+
+    reason = "unresolved"
+
+    def __init__(self, path: str, detail: str = "") -> None:
+        super().__init__(detail or f"ref({path!r}) could not be resolved")
+        self.path = path
+        self.detail = detail
+
+    def __str__(self) -> str:
+        return self.args[0] if self.args else self.reason
+
+    @staticmethod
+    def classify(path: str, blackboard: dict[str, Any]) -> RefError | None:
+        """Explain why `path` does not resolve, or return None when it does.
+
+        The path is walked step by step, so the failure is attributed to the step
+        that actually broke rather than guessed from the path's shape (which cannot
+        tell `rows[9]` on a present list from `rows[0]` on an absent one). The
+        distinction matters to whoever reads the trace: a caller-supplied index
+        that was never seeded, an out-of-range or negative index, and a missing
+        field on a correctly selected row are fixed in different places.
+        """
+        if resolve_path(path, blackboard) is not _MISSING:
+            return None
+        cur: Any = _MISSING
+        first = True
+        for tok in _PATH_TOKEN.findall(path):
+            if tok.startswith("["):
+                index_expr = tok[1:-1].strip()
+                index = _resolve_index(index_expr, blackboard)
+                if index is _MISSING:
+                    return RefUnresolved(
+                        path,
+                        f"index {index_expr.lstrip('$')!r} is not on the blackboard yet. Seed "
+                        "it as a run() input or produce it in an earlier node (e.g. store(...)).")
+                cur = _index_into(cur, index)
+                if cur is _MISSING:
+                    return RefInvalid(
+                        path, "the selection index does not identify an element")
+            elif first:
+                cur = blackboard.get(tok, _MISSING)
+                if cur is _MISSING:
+                    return RefUnresolved(
+                        path,
+                        f"{tok!r} is not on the blackboard yet. Seed it as a run() input or "
+                        "produce it in an earlier node (e.g. store(...)).")
+            else:
+                cur = _index_into(cur, tok)
+                if cur is _MISSING:
+                    return RefUnresolved(
+                        path, f"field {tok!r} is absent on the selected element")
+            first = False
+        return RefUnresolved(
+            path,
+            f"ref({path!r}) is not on the blackboard yet. Seed it as a run() input or "
+            "produce it in an earlier node (e.g. store(...)).")
+
+
+class RefUnresolved(RefError):
+    """The path (or its index variable) is simply not present yet."""
+    reason = "unresolved"
+
+
+class RefInvalid(RefError):
+    """The path is present but the selection it names is not a valid element."""
+    reason = "invalid_selection"
+
+
+def resolve_or_raise(path: str, blackboard: dict[str, Any]) -> Any:
+    """`resolve_path`, but raise a classified `RefError` instead of returning the
+    sentinel. Used by compiled actions so a bad ref becomes a named failure."""
+    value = resolve_path(path, blackboard)
+    if value is _MISSING:
+        raise RefError.classify(path, blackboard) or RefUnresolved(path, "unresolved ref")
+    return value
+
+
 def resolve_path(path: str, blackboard: dict[str, Any]) -> Any:
     """Resolve a dotted/bracketed path against the blackboard. Returns `_MISSING`
     (a sentinel) if any step is absent, so `exists` can distinguish absent from a
@@ -195,4 +278,5 @@ def _validate(expr: Any, problems: list[str]) -> None:
             problems.append(f"{op!r} needs two operands")
 
 
-__all__ = ["evaluate", "resolve_path", "validate_expr", "ExprError", "VALID_OPERATORS"]
+__all__ = ["evaluate", "resolve_path", "resolve_or_raise", "RefError", "RefUnresolved",
+           "RefInvalid", "validate_expr", "ExprError", "VALID_OPERATORS"]
