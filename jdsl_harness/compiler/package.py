@@ -17,8 +17,18 @@ from jdsl.trace.replay import Episode
 from jdsl_harness.compiler.consolidate import Candidate, consolidate
 from jdsl_harness.compiler.model import CompilerModel
 from jdsl_harness.compiler.normalize import NormEpisode, normalize_all
-from jdsl_harness.compiler.residual_infer import ResidualFlag, detect_residual_candidates
+from jdsl_harness.compiler.residual_infer import (
+    REQUEST_INPUT,
+    ResidualFlag,
+    detect_residual_candidates,
+)
 from jdsl_harness.compiler.staticize import CompiledBehavior, staticize
+from jdsl_harness.compiler.transform_hypotheses import (
+    evaluate_hypotheses,
+    fixture_leaks_answer,
+    observations_from_residuals,
+    summarise,
+)
 from jdsl_harness.compiler.verify import (
     VerificationReport,
     promote_replay_verified,
@@ -53,6 +63,14 @@ def compile_behavior(episodes: list[Episode], *, name: str = "behavior",
     candidates = consolidate(train, contracts=contracts)
     # P34: analysis-only residual detection — reported, never emitted into the IR.
     residual_flags = detect_residual_candidates(train)
+    # B07: before a semantic leaf is trusted, check whether a deterministic
+    # transform explains the same choices, and whether the fixture already gives
+    # the answer away. Report-only; neither edits the IR.
+    observations = observations_from_residuals(train, residual_flags, REQUEST_INPUT)
+    hypotheses = None
+    if observations:
+        hypotheses = summarise(evaluate_hypotheses(observations))
+        hypotheses["evidence_quality"] = fixture_leaks_answer(observations)
     compiled = staticize(train, candidates, name=name, model=model, compiler_model_id=compiler_model_id,
                          infer_residuals=infer_residuals, residual_flags=residual_flags)
     report = verify(compiled, train, required_capabilities=set(compiled.required_capabilities))
@@ -65,7 +83,7 @@ def compile_behavior(episodes: list[Episode], *, name: str = "behavior",
     return CompileResult(package=pkg, compiled=compiled, candidates=candidates,
                          verification=report, normalized=train,
                          held_out=held_out, held_out_verification=held_report,
-                         residual_flags=residual_flags)
+                         residual_flags=residual_flags, hypotheses=hypotheses)
 
 
 class CompileResult:
@@ -76,7 +94,8 @@ class CompileResult:
                  normalized: list[NormEpisode],
                  held_out: list[NormEpisode] | None = None,
                  held_out_verification: VerificationReport | None = None,
-                 residual_flags: list[ResidualFlag] | None = None) -> None:
+                 residual_flags: list[ResidualFlag] | None = None,
+                 hypotheses: dict[str, Any] | None = None) -> None:
         self.package = package
         self.compiled = compiled
         self.candidates = candidates
@@ -87,6 +106,9 @@ class CompileResult:
         self.held_out_verification = held_out_verification
         # P34: analysis-only residual flags (report output; never in the IR).
         self.residual_flags = residual_flags if residual_flags is not None else []
+        # B07: deterministic-transform comparison for those residuals, or None
+        # when the compile had no residual decisions to compare.
+        self.hypotheses = hypotheses
 
     def report(self) -> dict[str, Any]:
         out = {
@@ -98,6 +120,10 @@ class CompileResult:
             # P34: candidate residual selections found by analysis (not yet emitted).
             "residual_candidates": [f.to_dict() for f in self.residual_flags],
         }
+        if self.hypotheses is not None:
+            # B07: whether a deterministic transform could replace the model leaf,
+            # reported next to the residual it would replace.
+            out["residual_hypotheses"] = self.hypotheses
         if self.held_out_verification is not None:
             out["held_out"] = {
                 "episodes": len(self.held_out),
