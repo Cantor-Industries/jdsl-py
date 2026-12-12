@@ -1,11 +1,11 @@
-"""Staticization: build the Behavior IR from evidence (design §17, §25, §35 PR11).
+"""Staticization: build the Behavior IR from evidence.
 
-The compiler objective is lowest model burden while preserving verified behavior
-(§17, §2.3). We follow the staticization ordering (§17): constant? exact dataflow?
+The compiler objective is lowest model burden while preserving verified behavior.
+We follow the staticization ordering: constant? exact dataflow?
 deterministic predicate? fixed action? bounded recovery? classification? — and only
 what survives as genuine judgment stays a residual model leaf.
 
-The structural method is §25: build a control skeleton from the modal successful
+The structural method is: build a control skeleton from the modal successful
 trajectory, replace instance values with refs, insert verified guards, wrap known
 recovery, and residualize the rest.
 """
@@ -40,7 +40,7 @@ _ACCEPTED_DATAFLOW = {E2, E3, E4}  # P17: require support >= 3, zero counterexam
 
 @dataclass
 class CompiledBehavior:
-    """The staticizer's output: an IR, its provenance, and burden metrics (§33)."""
+    """The staticizer's output: an IR, its provenance, and burden metrics."""
     ir: BehaviorIR
     provenance: list[NodeProvenance] = field(default_factory=list)
     stats: dict[str, Any] = field(default_factory=dict)
@@ -87,7 +87,7 @@ def staticize(episodes: list[NormEpisode], candidates: list[Candidate], *,
             n_model += 1
             caps.update(sig.tools)
 
-        # a verified guard scoped before this tool (§16.3)
+        # a verified guard scoped before this tool
         for gcand in guards.get(step.logical_tool, []):
             gnode = IRGuard(type="guard", id=f"guard_{step.logical_tool}_{i}".replace(".", "_"),
                             expression=gcand.claim["expression"])
@@ -116,7 +116,7 @@ def staticize(episodes: list[NormEpisode], candidates: list[Candidate], *,
         prov = _prov(action.id, acand, compiler_model_id) if acand else NodeProvenance(
             node_id=action.id or "", evidence_grade="E0", compiler_model=compiler_model_id)
 
-        # known bounded recovery -> sel(action, recovery) (§16.5)
+        # known bounded recovery -> sel(action, recovery)
         rcand = recovery.get(step.logical_tool)
         if rcand is not None:
             rec_tool = rcand.claim["recover_with"]
@@ -162,7 +162,7 @@ def staticize(episodes: list[NormEpisode], candidates: list[Candidate], *,
 # -- skeleton + indexing ------------------------------------------------------
 
 def _pick_skeleton(episodes: list[NormEpisode]) -> NormEpisode | None:
-    """The representative trajectory: the modal successful tool sequence (§25.1).
+    """The representative trajectory: the modal successful tool sequence.
     Only considers explicitly successful episodes; unlabeled or failed episodes
     are not used as skeleton (P15 / D4)."""
     successful = [e for e in episodes if e.success is True]
@@ -220,7 +220,7 @@ def _build_recovery_action(skeleton: NormEpisode, index: int, rec_tool: str,
 def _index_guards(candidates: list[Candidate]) -> dict[str, list[Candidate]]:
     out: dict[str, list[Candidate]] = {}
     for c in candidates:
-        # hard guards require contract-backed / verified evidence (§15, §32.3)
+        # hard guards require contract-backed / verified evidence
         if c.type == GUARD and c.grade in {E3, E4} and "before_tool" in c.claim:
             out.setdefault(c.claim["before_tool"], []).append(c)
     return out
@@ -323,7 +323,7 @@ def _build_action(step: NormStep, i: int, dataflow: dict[tuple[int, str, str], s
     caps.add(step.logical_tool)
     arguments: dict[str, Any] = {}
     for arg, value in step.arguments.items():
-        # Positional placeholders preserved for lowering (§25.3 P12)
+        # Positional placeholders preserved for lowering (P12)
         key = (i, step.logical_tool, arg)
         legacy_key = (-1, step.logical_tool, arg)
         if arg.startswith("_arg"):
@@ -333,9 +333,9 @@ def _build_action(step: NormStep, i: int, dataflow: dict[tuple[int, str, str], s
         legacy_key = (-1, step.logical_tool, arg)
         path = dataflow.get(key) or dataflow.get(legacy_key) or step.arg_lineage.get(arg)
         if path:
-            arguments[arg] = {"ref": path}          # verified exact dataflow (§16.1)
+            arguments[arg] = {"ref": path}          # verified exact dataflow
         elif key in inputs:
-            arguments[arg] = {"ref": inputs[key]}    # free input: bound from run seed (§17)
+            arguments[arg] = {"ref": inputs[key]}    # free input: bound from run seed
         else:
             arguments[arg] = {"const": value}        # constant across all episodes
     store = step.store or synth_store(step.logical_tool, i)
@@ -348,7 +348,7 @@ def _input_args(episodes: list[NormEpisode],
                 dataflow: dict[tuple[int, str, str], str]) -> dict[tuple[int, str, str], str]:
     """A call-slot argument is a free *input*, not a constant, when it has no
     verified dataflow source yet its value is not identical across every episode
-    that supplies it (§17). Repeated calls to the same tool are intentionally
+    that supplies it. Repeated calls to the same tool are intentionally
     distinguished by step index, so `bash.command` at step 0 and step 1 are not
     collapsed into one runtime input."""
     seen: dict[tuple[int, str, str], set[str]] = {}

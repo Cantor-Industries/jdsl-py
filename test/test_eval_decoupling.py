@@ -1,5 +1,5 @@
 """Regression: ``jdsl_harness.eval`` is product code and must import without the
-test tree (design §0.3). It previously did ``from test.conftest import FakeModel``,
+test tree. It previously did ``from test.conftest import FakeModel``,
 which only worked because the editable install puts the repo root on ``sys.path``;
 in an installed wheel the import fails with ``No module named 'test'``.
 """

@@ -1,6 +1,6 @@
 """Behavior IR: expression language, schema roundtrip, validation, and lowering
-into a runnable tree (design §21, §32.1, §35 PR11). The end-to-end shape follows
-the retail-cancellation example (§49)."""
+into a runnable tree. The end-to-end shape follows the retail-cancellation
+example."""
 
 from __future__ import annotations
 
@@ -29,7 +29,7 @@ from jdsl.ir.schema import (
 )
 from jdsl.tree import Status
 
-# -- expression language (§21.2) ----------------------------------------------
+# -- expression language ----------------------------------------------
 
 def test_resolve_path_dotted_and_indexed():
     bb = {"customer": {"id": "U17"}, "orders": [{"id": "#W1"}, {"id": "#W2"}], "selected_index": 1}
@@ -66,7 +66,7 @@ def test_node_roundtrip():
     assert node_to_dict(back) == d
 
 
-# -- validation (§32.1) -------------------------------------------------------
+# -- validation -------------------------------------------------------
 
 def _cancel_ir() -> BehaviorIR:
     sig = Signature(
@@ -111,7 +111,7 @@ def test_validate_required_capabilities():
     assert any("retail.order.get" in p for p in report.problems)
 
 
-# -- lowering + execution (§35 PR11) ------------------------------------------
+# -- lowering + execution ------------------------------------------
 
 def test_lower_and_run(fake_model):
     ir = _cancel_ir()

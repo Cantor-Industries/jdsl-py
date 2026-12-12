@@ -26,8 +26,7 @@ DeepSeek has two homes: the `deepseek-ai/<org-id>` form with `:peft:` is
 Tinker's copy, while bare `deepseek-chat`-style ids go to DeepSeek's own API.
 Tinker models use the OpenAI SDK's `chat.completions` endpoint (tool calling,
 streaming, and `reasoning_content` all work); Base models such as
-`Qwen/Qwen3.5-9B-Base` transparently fall back to `completions`. See
-`docs/draft/tinker_usage.md` for the full, verified Tinker guide. OpenAI-compatible
+`Qwen/Qwen3.5-9B-Base` transparently fall back to `completions`. OpenAI-compatible
 chat calls use `temperature=0` for stable structured output.
 
 ## Keys
@@ -66,7 +65,7 @@ fall back to text completion. Because reasoning tokens are billed from the same
 rather than recording an empty prediction if a model exhausts it while still
 thinking. Instruct the model in the `predict` signature as usual; if your id
 lacks the `:peft:` suffix it will be rejected with `400 Sampling is not
-supported`, so copy ids verbatim from `docs/draft/tinker_usage.md`.
+supported`, so copy ids verbatim from the provider capability endpoint.
 
 ## Routing and Rotation
 

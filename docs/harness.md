@@ -61,12 +61,12 @@ than solving arbitrary workflows.
 | Redaction | Experimental | `Redactor` supports patterns, secret-like key names, and configured paths, but is not automatically applied to every durable write. |
 | Lineage and candidate extraction | Implemented | Exact flows, controls, semantic decisions, retries, and support/counterexample evidence are reported. |
 | Heuristic compilation | Implemented | The modal successful trajectory becomes restricted Behavior IR; unexplained choices remain residual signatures. |
-| Residual inference (P35) | Experimental | With `--infer-residuals` (default off), a host-captured argument that varies and equals an earlier list element compiles to a residual `predict` + dynamic `$`-index ref (fixes D1). |
+| Residual inference | Experimental | With `--infer-residuals` (default off), a host-captured argument that varies and equals an earlier list element compiles to a residual `predict` + dynamic `$`-index ref. Without it, such a choice is frozen as a literal. |
 | Multi-trajectory branching | Planned | The current staticizer does not merge arbitrary divergent trajectories into a learned branch tree. |
 | Package validation and binding | Implemented | Digests, format, IR structure, signatures, capabilities, and safe guard expressions are checked before binding. |
 | Package hardening and signing | Planned | Archive resource limits, signatures, trusted keys, and policy enforcement are not yet shipped. |
 | Runtime budgets and dry run | Planned | Tool/model/effect budgets and non-executing policy inspection are not yet enforced. |
-| Evaluation runner | Partial | Offline, deterministic benchmark over pluggable ground-truth worlds (registry: W0/W1/W2, an independent "world B", plus B06's W3 ambiguity/noise and WN negative control); replay evidence, held-out replay and per-world/per-capture-tier reporting exist. Paired evaluation against real baselines is not yet a supported workflow. |
+| Evaluation runner | Partial | Offline, deterministic benchmark over pluggable ground-truth worlds (a retail world family, an independent "world B" with different naming and result envelopes, an ambiguity/noise world, and a negative control); replay evidence, held-out replay and per-world/per-capture-tier reporting exist. Paired evaluation against real baselines is not yet a supported workflow. |
 | TUI | Implemented, scoped | `jdsl tui` is currently the skill-authoring workbench; harness capture remains in the CLI/API. |
 
 Security details and explicit non-goals are tracked in
@@ -155,21 +155,22 @@ See [Using the Harness and Compiler](harness_usage.md) for commands and
 
 ---
 
-## Known Limitations (verified on `9f19841`, 2026-12-09)
+## Known Limitations
 
-Statuses below were checked by running each test on HEAD. P02–P05 were listed as
-`xfail` here long after their fixes landed; they pass. P07's xfail is a defect in
-the test fixture, not a compiler repro (it fails on a wrong keyword argument and
-a missing success verdict before reaching the compiler). See
-`benchmarks/v0.1/status.md` for the full ticket inventory.
+These are limits of the current compiler, stated as behaviour rather than as a
+defect register. Each is exercised by a test in `test/`; two remain expected
+failures that document gaps rather than regressions.
 
-| PR | Defect | Test | Status |
-|---|---|---|---|
-| P02 | D8 positional args dropped | `test_d8_positional_args_survive_compilation` | passes (fixed by P12) |
-| P03 | D6 bad residual index | `test_d6_bad_residual_index_falls_back` | passes (fixed by P13) |
-| P04 | D9 unlisted signature file | `test_d9_unlisted_signature_file_rejected` | passes (fixed by P14); non-signature files still load |
-| P05 | D4 unlabeled failure skeleton | `test_d4_unlabeled_failure_not_silent_skeleton` | passes (fixed by P15) |
-| P06 | D3/D5 coincidence → verified ref | `test_d3_coincidence_not_verified_ref` | D3 promotion disabled (P16); D5 still reproduces at 2-episode support |
-| P07 | D16 constant chosen index | `test_d16_constant_chosen_index_repro` | xfail — fixture bug, D16 not reproduced |
-| P08 | D1 varying choice literal index | `test_d1_varying_choice_has_dynamic_ref` | fixed by P35 (flag `--infer-residuals`, default off) |
-| P09 | D2 no learned guards | `test_d2_no_learned_guards` | xfail — genuine repro (`guard_recovered = 0.0`) |
+| Area | Current behaviour |
+|---|---|
+| Positional arguments | A tool called positionally keeps its ordered arguments through compilation and runs correctly, including when rebuilt from a saved package. |
+| Residual indexes out of range | A model-produced index that is out of range falls back rather than reaching the protected call. An authored ref that is genuinely missing in state still raises, so a bad package fails loudly instead of silently. |
+| Unlisted package files | A file under `signatures/` that is not in the manifest is rejected at load. Other unexpected files are not yet rejected — treat a package directory as untrusted input. |
+| Unlabeled or failed episodes | An episode with no explicit success verdict does not become the compiled skeleton; with no successful episode at all, compilation yields an empty package. |
+| Coincidental equal values | A value that happens to equal an earlier list element is not treated as a dataflow ref at normal support. At very low support (two episodes) such a coincidence can still compile to a ref, so compile from more episodes. |
+| Varying choice in a host capture | A host capture records the chosen literal but no decision event. By default that choice is frozen as a literal; `--infer-residuals` turns it into a residual `predict` (default off, experimental). |
+| Guard learning | The compiler does not yet learn a conditional guard: a conditionally-taken action compiles to the action alone. Guards are enforced where the host enforces them, not by learned IR. |
+| Multi-trajectory branching | Divergent successful trajectories are not merged into a learned branch tree; one modal trajectory becomes the skeleton. |
+
+The evaluation harness keeps a longer, ticket-keyed inventory of these and other
+findings under [`benchmarks/v0.1/`](https://github.com/Cantor-Industries/jdsl-py/tree/master/benchmarks/v0.1).

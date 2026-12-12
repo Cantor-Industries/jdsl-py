@@ -1,5 +1,4 @@
-"""Behavior-package metadata: manifest, tool contracts, and provenance
-(design §12, §22.2, §23).
+"""Behavior-package metadata: manifest, tool contracts, and provenance.
 
 A `.jdsl` is executable policy, so its metadata is first-class: the manifest
 declares required capabilities and verification status, tool contracts give each
@@ -17,8 +16,8 @@ PACKAGE_FORMAT = "jdsl.package.v1"
 
 @dataclass
 class ToolEffects:
-    """Effect flags for a capability (§12). Third-party MCP annotations are hints;
-    critical properties should be contract-backed (§12, §15 E3)."""
+    """Effect flags for a capability. Third-party MCP annotations are hints;
+    critical properties should be contract-backed (E3)."""
     read_only: bool = True
     destructive: bool = False
     idempotent: bool = True
@@ -26,7 +25,7 @@ class ToolEffects:
 
 @dataclass
 class ToolContract:
-    """A portable capability contract (§12): logical id + schemas + effects. Host
+    """A portable capability contract: logical id + schemas + effects. Host
     tool names (`mcp__retail__get_order`) bind to this logical id at runtime."""
     logical_id: str
     input_schema: dict[str, Any] = field(default_factory=lambda: {"type": "object"})
@@ -59,7 +58,7 @@ class ToolContract:
 
 @dataclass
 class NodeProvenance:
-    """Why a compiled node exists (§23) — traceable back to source evidence."""
+    """Why a compiled node exists — traceable back to source evidence."""
     node_id: str
     behavior_candidate: str | None = None
     evidence_grade: str = "E0"
@@ -78,7 +77,7 @@ class NodeProvenance:
 
 @dataclass
 class Manifest:
-    """Package manifest (§22.2)."""
+    """Package manifest."""
     name: str
     version: str = "0.1.0"
     task_family: str = ""

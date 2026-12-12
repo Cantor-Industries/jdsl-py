@@ -1,4 +1,4 @@
-"""jdsl canonical trace layer (design §10, §11, §35 PR1/PR4).
+"""jdsl canonical trace layer.
 
 A host-neutral, append-only, hash-chained event model plus the sinks, storage,
 redaction, and replay helpers built on it. The runtime (`RunContext.trace_sink`)

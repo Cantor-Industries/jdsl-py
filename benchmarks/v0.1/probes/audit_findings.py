@@ -1,9 +1,9 @@
 """B01 - reproduce (or fail to reproduce) the audit findings E01-E10 on this HEAD.
 
 Each function is one finding from the audit table in
-`docs/draft/JDSL-Bench-v0.1-Coding-Agent-Directive.md` §1.3. The script prints a
-PASS/REPRODUCED line per finding plus the concrete numbers, so
-`benchmarks/v0.1/status.md` can cite something that runs.
+`benchmarks/v0.1/status.md`. The script prints a PASS/REPRODUCED line per finding
+plus the concrete numbers, so `benchmarks/v0.1/status.md` can cite something that
+runs.
 
     .venv/bin/python benchmarks/v0.1/probes/audit_findings.py
 

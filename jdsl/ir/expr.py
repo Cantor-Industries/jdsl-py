@@ -1,6 +1,6 @@
-"""The restricted guard-expression language (design §21.2).
+"""The restricted guard-expression language.
 
-Compiled packages must not ship arbitrary Python (§22.3). Guards are instead a
+Compiled packages must not ship arbitrary Python. Guards are instead a
 small, safe, JSON expression tree evaluated against the blackboard. Operators are
 a fixed set; operands are literals, refs, or simple JSON paths. Anything a package
 can express here is reviewable and sandbox-safe by construction.
@@ -19,7 +19,7 @@ An <operand> is either:
     <bare json literal>                 # shorthand for {"const": ...}
 
 Paths support dotted keys and bracket indexing, and a `$name` index is itself a
-blackboard lookup (so `orders[$selected_index].id` works, §21.1)::
+blackboard lookup (so `orders[$selected_index].id` works)::
 
     order.status
     orders[0].id
@@ -157,7 +157,7 @@ def _ref_of(arg: Any) -> str:
 
 
 def validate_expr(expr: Any) -> list[str]:
-    """Static-check an expression tree without a blackboard (§32.1). Returns a list
+    """Static-check an expression tree without a blackboard. Returns a list
     of problems; empty means well-formed."""
     problems: list[str] = []
     _validate(expr, problems)

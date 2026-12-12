@@ -1,5 +1,5 @@
-"""Local ingest server (§7.2 data plane), MCP proxy recording (§8.1.1), and the
-CLI package/compile commands (§37)."""
+"""Local ingest server (data plane), MCP proxy recording, and the
+CLI package/compile commands."""
 
 from __future__ import annotations
 
@@ -91,7 +91,7 @@ def test_ingest_server_records_opencode_hook_with_correlation(tmp_path):
 
 
 def test_build_mcp_control_plane_across_sdk_versions(tmp_path):
-    """The §28 control plane must build against whatever MCP SDK is installed —
+    """The control plane must build against whatever MCP SDK is installed —
     mcp 2.x (`MCPServer`) or 1.x (`FastMCP`). Skips when the SDK is absent."""
     import asyncio
 
@@ -109,7 +109,7 @@ def test_ingest_fails_open_on_bad_payload(tmp_path):
     store = HarnessStore(tmp_path / "h")
     session = CaptureCoordinator(store).start_session()
     with IngestServer(store, port=0) as server:
-        # malformed event: server returns 200 with ok=False (never 500), §7.2
+        # malformed event: server returns 200 with ok=False, never 500
         resp = _post(server.url + "/ingest", {"kind": None},
                      headers={"X-JDSL-Capture-Token": session.token})
     assert resp["ok"] is False
@@ -245,7 +245,7 @@ def test_cli_package_inspect_and_verify(tmp_path):
 
 def test_cli_capture_import_and_compile(tmp_path, monkeypatch):
     """Tier-C import from the CLI: a foreign JSONL log becomes a compilable
-    capture (§8.3)."""
+    capture."""
     monkeypatch.setenv("JDSL_HARNESS_HOME", str(tmp_path / "store"))
     log = tmp_path / "foreign.jsonl"
     log.write_text(

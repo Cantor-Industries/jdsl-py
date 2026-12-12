@@ -1,9 +1,9 @@
-"""Environment adapters and state observation (design §11).
+"""Environment adapters and state observation.
 
 Tool traces alone are not enough for good policy induction — the compiler needs
-state (§11). An `EnvironmentAdapter` lets the gateway snapshot raw environment
+state. An `EnvironmentAdapter` lets the gateway snapshot raw environment
 state around mutations and read the task outcome, and canonicalizes host tool
-names to logical capability ids (§11.2, §13.1).
+names to logical capability ids.
 """
 
 from __future__ import annotations
@@ -16,7 +16,7 @@ JSONValue = Any
 
 @dataclass
 class Outcome:
-    """A task outcome (§11.2)."""
+    """A task outcome."""
     reward: float | None = None
     verdict: str | None = None
     detail: dict[str, Any] | None = None
@@ -31,7 +31,7 @@ class Outcome:
 
 @runtime_checkable
 class EnvironmentAdapter(Protocol):
-    """Optional environment observer (§11.2). All methods are best-effort; the
+    """Optional environment observer. All methods are best-effort; the
     gateway calls them only when present."""
 
     def snapshot(self) -> JSONValue | None: ...

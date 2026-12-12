@@ -131,6 +131,6 @@ See [Harness Usage](harness_usage.md) for the hands-on flow and
 ## Current Boundary
 
 The runtime, tracing, offline compiler, package export/load, and host capture
-adapters are implemented. Some design notes are intentionally kept in
-`docs/drafts/` and are ignored by Git because they describe roadmap work or
-experiments, not the public shipped surface.
+adapters are implemented. Design notes and roadmap material live in `docs/draft/`,
+which is ignored by Git because it describes work in progress or experiments, not
+the public shipped surface.

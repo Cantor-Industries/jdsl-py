@@ -1,4 +1,4 @@
-"""B02: structural recovery scoring, v1 (§B02 of the JDSL-Bench directive).
+"""Structural recovery scoring, v1.
 
 Why v1 exists
 -------------
@@ -36,7 +36,7 @@ Semantics that matter:
   invented (that is the negative-control test).
 * Positive truth with no predictions -> recall `0.0`, precision `None`. An empty
   graph cannot win by abstaining.
-* Every rate has a `*_denominator` sibling (§3.3).
+* Every rate has a `*_denominator` sibling.
 * An unexpected guard/residual in a world with no such truth is a false positive
   (`guard_fp` / `residual_fp`), so `structural_spurious_rate` can see it.
 * Truth for matching is authored, not read back from the compiler (`ground_truth_v1`
@@ -60,7 +60,7 @@ from jdsl.ir.schema import BehaviorIR, IRAction, IRGuard, IRNode, IRPredict
 def ground_truth_v1(world: Any) -> dict[str, Any]:
     """Build v1 obligations for a world from its planted structure.
 
-    Worlds declare their structure through the v0 `ground_truth()` dict plus a few
+    Worlds declare their structure through the v0 `ground_truth` dict plus a few
     well-known attributes. This adapts them rather than duplicating each world's
     knowledge, so a world has one source of truth.
     """
@@ -451,7 +451,7 @@ def score_ir_v1(ir: BehaviorIR, truth: dict[str, Any]) -> dict[str, Any]:
     position = {tool: i for i, tool in enumerate(pred_caps)}
     order_violations = 0
     # compare only constraints that are actually present, so a legal alternative
-    # order used by a different teacher is not penalised (directive §B02)
+    # order used by a different teacher is not penalised
     for before, after in zip(order, order[1:], strict=False):
         if before in position and after in position and position[before] > position[after]:
             order_violations += 1
@@ -524,7 +524,7 @@ def score_ir_v1(ir: BehaviorIR, truth: dict[str, Any]) -> dict[str, Any]:
     emitted_structure = len(pred_edges_all) + len(pred_consts) + len(pred_caps)
     structural_spurious = _rate(invented, emitted_structure) if emitted_structure else 0.0
     # ref-only spuriousness, kept distinct from the all-kind structural rate so a
-    # guard/residual defect cannot be masked by a low ref rate (directive §B02)
+    # guard/residual defect cannot be masked by a low ref rate
     ref_spurious = _rate(edge_fp, len(pred_edges_all)) if pred_edges_all else 0.0
 
     # A declared negative control is *judged*, not skipped: abstention is correct
@@ -573,13 +573,13 @@ def score_ir_v1(ir: BehaviorIR, truth: dict[str, Any]) -> dict[str, Any]:
         "guard_semantic_errors": guard_semantic_errors,
         # residual / model leaves
         "residual_tp": residual_tp, "residual_fp": residual_fp, "residual_fn": residual_fn,
-        # presence is reported separately from role/binding correctness (§B02)
+        # presence is reported separately from role/binding correctness
         "residual_present": residual_present,
         "residual_binding_errors": residual_binding,
         "residual_precision": _rate(residual_tp, residual_tp + residual_fp),
         "residual_recall": _rate(residual_tp, residual_tp + residual_fn),
         "residual_denominator": 1 if residual_truth else 0,
-        # structural spuriousness: ref-only first, then every kind (§B02)
+        # structural spuriousness: ref-only first, then every kind
         "ref_spurious_rate": ref_spurious,
         "structural_spurious_rate": structural_spurious,
         "structural_emitted": emitted_structure,

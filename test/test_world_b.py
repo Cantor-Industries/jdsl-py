@@ -1,4 +1,4 @@
-"""World protocol + registry, and the independent "world B" (design §3.3, §11).
+"""World protocol + registry, and the independent "world B".
 
 The benchmark must not be tied to one domain. These tests prove (a) worlds are
 discovered through the registry, not named in the runner, and (b) a second,

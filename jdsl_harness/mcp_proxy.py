@@ -1,12 +1,11 @@
-"""Transparent MCP proxy — Tier-A capture for MCP-native tools (design §8.1.1,
-§35 PR5).
+"""Transparent MCP proxy — Tier-A capture for MCP-native tools.
 
 Many modern tools already arrive through MCP. Rather than writing a wrapper per
 tool, jdsl proxies an upstream MCP server: it discovers the upstream tools,
 preserves their input/output schemas, exposes them namespaced to the host,
-forwards calls, and records the full call + result to the trace store (§8.1.1).
+forwards calls, and records the full call + result to the trace store.
 
-The MCP SDK is an optional dependency (§36): this module defines the recording
+The MCP SDK is an optional dependency: this module defines the recording
 logic in a transport-neutral way (`ProxiedTool`, `record_proxied_call`) that works
 without `mcp`, and a `serve_proxy` entry point that lazily imports the SDK.
 """
@@ -25,7 +24,7 @@ from jdsl.trace.sink import TraceSink
 
 @dataclass
 class ProxiedTool:
-    """An upstream MCP tool the proxy exposes, with its preserved schema (§8.1.1)."""
+    """An upstream MCP tool the proxy exposes, with its preserved schema."""
     server: str
     name: str
     input_schema: dict[str, Any] = field(default_factory=dict)
@@ -45,7 +44,7 @@ class ProxiedTool:
 def record_proxied_call(sink: TraceSink, tool: ProxiedTool, arguments: dict[str, Any],
                         *, capture_id: str, episode_id: str, result: Any = None,
                         error: Any = None, host_call_id: str | None = None) -> list[TraceEvent]:
-    """Record one forwarded MCP call as canonical events (§8.1.1 items 4-6)."""
+    """Record one forwarded MCP call as canonical events (items 4-6)."""
     src = EventSource(host="mcp-proxy", adapter="mcp-proxy")
     start_payload = {
         "tool": {"host_name": tool.namespaced, "logical_id": tool.logical_id, "server": tool.server},
@@ -88,7 +87,7 @@ class MCPProxy:
         self.tools[tool.namespaced] = tool
 
     def toolset_event(self) -> TraceEvent:
-        """Emit the exposed toolset for the compiler's tool-visibility mining (§42)."""
+        """Emit the exposed toolset for the compiler's tool-visibility mining."""
         event = TraceEvent.new(EventKind.TOOLSET_EXPOSED, self.capture_id, self.episode_id,
                                source=EventSource(host="mcp-proxy", adapter="mcp-proxy"),
                                payload={"tools": [{"host_name": t.namespaced, "logical_id": t.logical_id,

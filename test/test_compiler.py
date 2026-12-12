@@ -1,4 +1,4 @@
-"""End-to-end compiler pipeline (design §46 end-to-end fixture, §48 MVP).
+"""End-to-end compiler pipeline (the retail end-to-end fixture).
 
 A tiny fake retail environment produces frontier-style traces; the compiler mines
 exact dataflow, fixed sequence, and the residual semantic decision, verifies by
@@ -20,7 +20,7 @@ from jdsl_harness.compiler import (
 )
 from jdsl_harness.compiler.lineage import is_meaningful
 
-# -- fake retail environment (§46) --------------------------------------------
+# -- fake retail environment --------------------------------------------
 
 class Retail:
     """Deterministic fake environment. Different customers/orders per episode so
@@ -101,11 +101,11 @@ def test_is_meaningful_filters_trivia():
     assert find_source("x", {"a": "x"}) is None  # single char, too trivial
 
 
-# -- inputs vs constants (§17) ------------------------------------------------
+# -- inputs vs constants ------------------------------------------------
 
 def test_varying_unlinked_arg_is_input_not_constant():
     """An arg with no dataflow source that varies across episodes is a free input,
-    not a baked-in constant of the first episode (§17)."""
+    not a baked-in constant of the first episode."""
     from jdsl.ir.schema import IRAction
     from jdsl_harness.compiler.staticize import staticize
     norm = normalize_all(_capture(3))
@@ -302,7 +302,7 @@ def test_compile_verify_export_run(tmp_path):
     assert actions["list_orders"].arguments["customer_id"]["ref"] == "customer.id"
 
     # email varies per episode with no dataflow source: it is a free *input*
-    # (a run seed), never a baked-in constant of the first episode (§17).
+    # (a run seed), never a baked-in constant of the first episode.
     assert actions["lookup"].arguments["email"] == {"ref": "email"}
     assert "email" in result.compiled.stats["inputs"]
 
@@ -324,7 +324,7 @@ def test_compile_verify_export_run(tmp_path):
 
 
 def test_second_small_model_runs_same_package(tmp_path):
-    """Portability (§34.3): the same package runs with a different small model."""
+    """Portability: the same package runs with a different small model."""
     result = compile_behavior(_capture(4), name="retail-cancellation")
     loaded = load_package(export_jdsl(result.package, tmp_path / "r"))
     env = Retail("U7", [{"id": "#W70", "status": "pending"}, {"id": "#W71", "status": "shipped"}])
@@ -336,7 +336,7 @@ def test_second_small_model_runs_same_package(tmp_path):
     assert ctx.blackboard["order"]["id"] == "#W70"
 
 
-# -- metrics (§33) ------------------------------------------------------------
+# -- metrics ------------------------------------------------------------
 
 def test_package_metrics_report_low_burden():
     from jdsl_harness.metrics import package_metrics
@@ -346,7 +346,7 @@ def test_package_metrics_report_low_burden():
     assert m.residual_decision_burden < 0.5
     assert m.deterministic_coverage > 0.5
     assert m.exact_dataflow_rate > 0.5
-    # §18.3: the residual leaf is a predict, so it exposes zero tools
+    # the residual leaf is a predict, so it exposes zero tools
     assert m.visible_tool_branching_factor == 0.0
 
 

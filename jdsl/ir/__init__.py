@@ -1,5 +1,5 @@
 """Behavior IR: the serializable, restricted representation a compiled package
-ships and the runtime lowers into `Node`s (design §21, §35 PR11)."""
+ships and the runtime lowers into `Node`s."""
 
 from jdsl.ir.expr import ExprError, evaluate, resolve_path, validate_expr
 from jdsl.ir.lower import BindingError, RuntimeBindings, lower, lower_node

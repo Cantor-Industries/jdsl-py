@@ -1,9 +1,9 @@
-"""Behavior candidate mining — the six atom types (design §4.2, §14.1, §16, §35 PR9).
+"""Behavior candidate mining — the six atom types.
 
-Stage A of the compiler (§14.1): analyze each normalized episode independently and
+Stage A of the compiler: analyze each normalized episode independently and
 extract *local* behavior facts — no generalization yet. Facts carry a grouping key
 so `consolidate.py` (Stage B) can measure support and counterexamples across many
-episodes and assign an evidence grade (§15).
+episodes and assign an evidence grade.
 """
 
 from __future__ import annotations
@@ -13,7 +13,7 @@ from typing import Any
 
 from jdsl_harness.compiler.normalize import NormEpisode
 
-# the six behavior atom types (§4.2)
+# the six behavior atom types
 CONTROL = "CONTROL"
 DATAFLOW = "DATAFLOW"
 GUARD = "GUARD"
@@ -37,7 +37,7 @@ class Fact:
 
 
 def extract_facts(ep: NormEpisode) -> list[Fact]:
-    """All local facts from one normalized episode (§14.1)."""
+    """All local facts from one normalized episode."""
     facts: list[Fact] = []
     facts += _dataflow_facts(ep)
     facts += _control_facts(ep)
@@ -48,7 +48,7 @@ def extract_facts(ep: NormEpisode) -> list[Fact]:
 
 
 def _dataflow_facts(ep: NormEpisode) -> list[Fact]:
-    """Exact value movement (§16.1): each argument sourced from a prior state path."""
+    """Exact value movement: each argument sourced from a prior state path."""
     out: list[Fact] = []
     for step in ep.steps:
         for arg, path in step.arg_lineage.items():
@@ -61,7 +61,7 @@ def _dataflow_facts(ep: NormEpisode) -> list[Fact]:
 
 
 def _control_facts(ep: NormEpisode) -> list[Fact]:
-    """Ordering: each adjacent successful (A precedes B) pair (§16.2)."""
+    """Ordering: each adjacent successful (A precedes B) pair."""
     out: list[Fact] = []
     ok_steps = [s for s in ep.steps if s.ok]
     for a, b in zip(ok_steps, ok_steps[1:], strict=False):
@@ -71,7 +71,7 @@ def _control_facts(ep: NormEpisode) -> list[Fact]:
 
 
 def _action_facts(ep: NormEpisode) -> list[Fact]:
-    """A tool operation performed (§16.4). The claim keeps the argument *lineage*
+    """A tool operation performed. The claim keeps the argument *lineage*
     shape (which args are refs) so staticization can build a fixed act."""
     out: list[Fact] = []
     for step in ep.steps:
@@ -86,7 +86,7 @@ def _action_facts(ep: NormEpisode) -> list[Fact]:
 
 
 def _recovery_facts(ep: NormEpisode) -> list[Fact]:
-    """A failure-to-recovery relation (§16.5): a failed step followed by a
+    """A failure-to-recovery relation: a failed step followed by a
     different successful step."""
     out: list[Fact] = []
     for a, b in zip(ep.steps, ep.steps[1:], strict=False):
@@ -100,7 +100,7 @@ def _recovery_facts(ep: NormEpisode) -> list[Fact]:
 
 
 def _semantic_facts(ep: NormEpisode) -> list[Fact]:
-    """Residual semantic decisions observed (§16.6)."""
+    """Residual semantic decisions observed."""
     out: list[Fact] = []
     for d in ep.decisions:
         out.append(Fact(SEMANTIC, {

@@ -1,9 +1,8 @@
-"""Lower the Behavior IR into the existing runtime `Node` classes (design §35 PR11
-"Lower IR into existing Node classes").
+"""Lower the Behavior IR into the existing runtime `Node` classes.
 
 The IR is model-neutral and refers to *logical* capabilities, predicate ids, and
 signature ids. Lowering binds those to concrete runtime objects supplied by the
-host (§12.1 runtime binding): a missing capability makes lowering fail before any
+host (runtime binding): a missing capability makes lowering fail before any
 execution, never silently at run time.
 """
 
@@ -52,7 +51,7 @@ class BindingError(ValueError):
 
 @dataclass
 class RuntimeBindings:
-    """What the host provides to run a package (§12.1, §40). Tools are keyed by
+    """What the host provides to run a package. Tools are keyed by
     logical capability id; predicates by guard-call id; signatures by id."""
     tools: dict[str, Any] = field(default_factory=dict)
     predicates: dict[str, Any] = field(default_factory=dict)
@@ -103,7 +102,7 @@ def _lower_dispatch(node: IRNode, b: RuntimeBindings) -> Node:
                       until=lower_node(node.until, b) if node.until else None, max=node.max)
     if isinstance(node, IRAction):
         args_dict = _lower_args(node.arguments)
-        # Positional placeholders (§25.3 P12): extract ordered _argN as args tuple
+        # Positional placeholders (P12): extract ordered _argN as args tuple
         positional = {}
         keyword = {}
         for k, v in args_dict.items():

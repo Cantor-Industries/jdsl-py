@@ -1,9 +1,9 @@
-"""Structural verification of the Behavior IR (design §32.1, §45 loader rules).
+"""Structural verification of the Behavior IR (loader rules).
 
 These are the checks that must pass before a package is trusted, independent of
 any trace evidence: every node type known, every ref/signature resolvable, guards
 well-formed, loops bounded, ids unique, no forbidden construct. A downloaded
-package is executable policy (§22.3) — the loader rejects a malformed one rather
+package is executable policy — the loader rejects a malformed one rather
 than running it.
 """
 
@@ -49,8 +49,7 @@ class ValidationReport:
 
 def validate_ir(ir: BehaviorIR, *, required_capabilities: set[str] | None = None) -> ValidationReport:
     """Validate an IR tree plus its signature table. When `required_capabilities`
-    is given, every action tool / react tool must be in it (the manifest contract,
-    §22.2)."""
+    is given, every action tool / react tool must be in it (the manifest contract)."""
     report = ValidationReport()
     seen_ids: set[str] = set()
     caps: set[str] = set()
@@ -123,11 +122,11 @@ def _validate_signature(sig: Signature, report: ValidationReport) -> None:
     if sig.kind not in ("predict", "react"):
         report.error(f"signature {sig.id!r} has unknown kind {sig.kind!r}")
     if sig.output is None:
-        report.error(f"signature {sig.id!r} has no output (§18.2: typed output required)")
+        report.error(f"signature {sig.id!r} has no output (typed output is required)")
     elif "type" not in sig.output.schema:
         report.error(f"signature {sig.id!r} output has no type in its schema")
     if sig.kind == "react" and not sig.tools:
-        # a react leaf with zero tools should have been a predict (§18.3)
+        # a react leaf with zero tools should have been a predict
         report.error(f"react signature {sig.id!r} exposes no tools")
 
 

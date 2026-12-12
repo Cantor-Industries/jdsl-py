@@ -1,15 +1,14 @@
-"""The compiler model — a hypothesis generator, not the final authority
-(design §24.1, §38, §53 principle 3).
+"""The compiler model — a hypothesis generator, not the final authority.
 
 The frontier model proposes abstractions (semantic groupings, candidate guards,
-residual wording); recorded evidence, schemas, and replay decide what survives
-(§24.1). This module defines the role interface and a fully offline
+residual wording); recorded evidence, schemas, and replay decide what survives.
+This module defines the role interface and a fully offline
 `HeuristicCompilerModel` so the whole pipeline runs deterministically in tests and
-CI (§46). `LLMCompilerModel` plugs a real `jdsl.LanguageModel` into the same
+CI. `LLMCompilerModel` plugs a real `jdsl.LanguageModel` into the same
 interface with structured (JSON) output.
 
 Nothing here is ever trusted for exact dataflow, guard truth, support counts, or
-package integrity (§24.1) — those stay deterministic in the other modules.
+package integrity — those stay deterministic in the other modules.
 """
 
 from __future__ import annotations
@@ -21,7 +20,7 @@ from jdsl.ir.schema import Signature, SignatureInput, SignatureOutput
 
 
 class CompilerModel(Protocol):
-    """The roles the compiler model plays (§38). Each returns structured data the
+    """The roles the compiler model plays. Each returns structured data the
     deterministic pipeline then verifies."""
 
     def name_signature(self, decision: dict[str, Any]) -> Signature: ...
@@ -32,7 +31,7 @@ class CompilerModel(Protocol):
 
 
 class HeuristicCompilerModel:
-    """Deterministic, offline stand-in (§46 CI). Produces reasonable signatures and
+    """Deterministic, offline stand-in (CI). Produces reasonable signatures and
     wording from the structure alone — no network, stable output."""
 
     def name_signature(self, decision: dict[str, Any]) -> Signature:
@@ -52,7 +51,7 @@ class HeuristicCompilerModel:
         return sig
 
     def propose_guard(self, context: dict[str, Any]) -> dict[str, Any] | None:
-        """A contrastive guard proposal from positive/negative state sets (§16.3).
+        """A contrastive guard proposal from positive/negative state sets.
         The heuristic finds a single field that is constant across positives and
         never takes that value in negatives, and proposes an equality guard. The
         deterministic verifier decides whether the evidence actually supports it."""

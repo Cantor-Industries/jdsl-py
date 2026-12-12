@@ -1,13 +1,13 @@
-"""The canonical, host-neutral trace event model (design §10).
+"""The canonical, host-neutral trace event model.
 
 Every observation the harness records — whether it came from the in-process jdsl
 runtime, a Claude Code hook, a Gemini CLI hook, an MCP proxy, or an imported log
 — is normalized into one `TraceEvent` envelope. Events are append-only and form
-a per-episode hash chain (§10.2) so a compiler can trust the provenance of the
+a per-episode hash chain so a compiler can trust the provenance of the
 evidence it mines.
 
 The design keeps the model deliberately small: a fixed set of `kind` strings
-(§10.1) over a free-form `payload`. Adapters emit the subset they can observe;
+ over a free-form `payload`. Adapters emit the subset they can observe;
 nothing here assumes a particular host.
 """
 
@@ -24,7 +24,7 @@ SCHEMA_VERSION = "jdsl.trace.v1"
 
 
 class EventKind:
-    """The canonical event kinds (§10.1). A class of string constants rather than
+    """The canonical event kinds. A class of string constants rather than
     an enum so importers can carry an unknown host kind through untouched while
     still comparing against the known set."""
 
@@ -59,7 +59,7 @@ class EventKind:
 
     ANNOTATION = "annotation"
 
-    # In-process runtime kinds (PR1/PR2): the tree-walker's own view of a run.
+    # In-process runtime kinds: the tree-walker's own view of a run.
     # Namespaced under `node.`/`react.` so they never collide with host kinds and
     # a consumer can cleanly separate "how jdsl executed" from "what the agent did".
     NODE_ENTER = "node.enter"
@@ -78,7 +78,7 @@ _CONTROL_KINDS = frozenset({
 
 @dataclass
 class EventSource:
-    """Where an event came from (§10 `source`)."""
+    """Where an event came from (`source`)."""
     host: str = "jdsl"
     adapter: str = "runtime"
     model: str | None = None
@@ -133,7 +133,7 @@ class TraceEvent:
         return body
 
     def chain(self, prev_event_hash: str | None) -> TraceEvent:
-        """Link this event to its predecessor and seal its own digest (§10.2)."""
+        """Link this event to its predecessor and seal its own digest."""
         self.prev_event_hash = prev_event_hash
         self.event_hash = self.compute_hash()
         return self
@@ -171,7 +171,7 @@ _FIELD_NAMES = frozenset(TraceEvent.__dataclass_fields__.keys()) - {"source"}
 
 
 def _now_iso() -> str:
-    """UTC ISO-8601 with millisecond precision and a trailing Z (§10 example)."""
+    """UTC ISO-8601 with millisecond precision and a trailing Z."""
     t = time.time()
     ms = int((t - int(t)) * 1000)
     return time.strftime("%Y-%m-%dT%H:%M:%S", time.gmtime(t)) + f".{ms:03d}Z"

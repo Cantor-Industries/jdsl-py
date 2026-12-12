@@ -241,7 +241,7 @@ unaffected.
 is an `Obligation(episode, phase, kind, node, consumer, source, expected,
 observed, result)` with `result` in `pass / fail / unknown / not_applicable`.
 
-### Fractions (§B03)
+### Fractions
 
 For N applicable obligations (P+F+U; not-applicable excluded):
 
@@ -295,7 +295,7 @@ B04 makes the benchmark test *itself* before it is allowed to say anything about
 the compiler. It is still the public development suite: nothing here is a blind
 result.
 
-### Splits are by group, not by row (§3.3)
+### Splits are by group, not by row
 
 `jdsl_harness/eval/split.py` keys a dataset by **normalized instance identity**
 (tool sequence + non-target argument values), not by a random id. `validate_split`

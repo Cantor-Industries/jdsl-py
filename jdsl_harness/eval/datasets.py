@@ -51,7 +51,7 @@ def resolve_config(config: dict[str, Any]) -> dict[str, Any]:
     if not isinstance(config["n_episodes"], int) or config["n_episodes"] < 1:
         raise ConfigError("n_episodes must be a positive int")
     # A public world has been read by agents; calling it "final" would launder
-    # development evidence as a blind result (§3.3). Only the (absent) private
+    # development evidence as a blind result. Only the (absent) private
     # world may carry split="final"; the owner's runner registers it.
     public_keys = set(world_classes())
     if config["split"] == "final" and any(w in public_keys for w in config["worlds"]):
@@ -175,7 +175,7 @@ def build_manifest(config: dict[str, Any], rows: list[dict[str, Any]],
     """Provenance for a run: config hash, split hash, row hash, counts.
 
     A leaky split is refused here, so a manifest can never make an invalid
-    dataset look frozen and legitimate (§3.3, E07).
+    dataset look frozen and legitimate (E07).
     """
     resolved = resolve_config(config)
     validation = validate_split(split, seed_of=seed_of, target_of=target_of,

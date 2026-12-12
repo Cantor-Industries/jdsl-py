@@ -1,4 +1,4 @@
-"""Content-addressed blob storage (design §10.3, §30).
+"""Content-addressed blob storage.
 
 Large content — database snapshots, big tool outputs, transcripts, source files —
 should not sit inside the JSONL stream. Store it once under its sha256 digest and
@@ -14,7 +14,7 @@ from typing import Any
 
 
 class BlobStore:
-    """Filesystem content-addressed store: `blobs/sha256/<digest>` (§10.3)."""
+    """Filesystem content-addressed store: `blobs/sha256/<digest>`."""
 
     def __init__(self, root: str | Path) -> None:
         self.root = Path(root)

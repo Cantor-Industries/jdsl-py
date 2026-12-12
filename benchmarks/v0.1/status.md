@@ -5,7 +5,19 @@ This is a **source + test inspection on one checkout**, not a claim about other
 branches. "Observed HEAD evidence" means: a test that passes or a probe that
 runs on `9f19841`. Nothing is marked fixed without either.
 
-Legend — **Claimed**: what the supplied plan / README / docs assert.
+**Identifier legend.** This directory is the working ledger for the benchmark
+build, so it refers to work items by short id:
+
+| Prefix | Means |
+| --- | --- |
+| `B01`–`B12` | Benchmark milestone (a build step with its own branch and acceptance list) |
+| `P01`–`P50` | Implementation/defect task inside a milestone |
+| `D1`–`D18` | A specific defect found while building the benchmark |
+| `E01`–`E12` | An audit finding: a claim that did or did not reproduce on a checkout |
+| `BL-n` | A baseline failure that must be resolved before compiler work |
+| `W0`–`W7`, `WB`, `WN` | Evaluation worlds (one scenario family each) |
+
+Legend — **Claimed**: what the project's own docs and prior records assert.
 **Observed**: what this checkout actually does. Where they disagree, the
 disagreement is the finding.
 

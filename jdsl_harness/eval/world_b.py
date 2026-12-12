@@ -1,5 +1,5 @@
 """Independent support world ("world B"): a second generator for the evaluation
-harness (design §11, §6).
+harness.
 
 World B exists to catch overfitting to one generator. It plants the same shape of
 structure as W0 — a lookup whose id flows into a list call, then a request-driven

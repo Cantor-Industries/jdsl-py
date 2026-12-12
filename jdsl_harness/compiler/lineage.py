@@ -1,9 +1,9 @@
-"""Exact dataflow lineage (design §16.1, §13.2).
+"""Exact dataflow lineage.
 
 The single most valuable deterministic signal: when a tool argument value is
 *exactly* a value that already exists in trusted state, the model should not
-regenerate it — it should reference it (§16.1 "If the identifier already exists in
-trusted state, the model should not regenerate the identifier"). This module finds,
+regenerate it — it should reference it: when the identifier already exists in
+trusted state, the model should not regenerate it. This module finds,
 for a given value, the JSON path in a prior state that produced it. No model
 involved; this is pure structural comparison.
 """
@@ -12,7 +12,7 @@ from __future__ import annotations
 
 from typing import Any
 
-# values too trivial to treat as meaningful lineage (spurious-match risk, §44.1)
+# values too trivial to treat as meaningful lineage (spurious-match risk)
 _TRIVIAL = (None, True, False, "", 0, 1, -1)
 
 
@@ -34,9 +34,9 @@ def is_meaningful(value: Any) -> bool:
 
 def find_source(value: Any, state: dict[str, Any], *, max_depth: int = 6) -> str | None:
     """Return the best JSON path in `state` whose value equals `value` exactly, or
-    None. Paths use dotted keys and `[i]` indices (the ref syntax of §21.1). A list
-    index equal to a state variable is emitted symbolically (`orders[$selected_index]`,
-    §49) so it generalizes to the model's decision rather than hardcoding the row."""
+    None. Paths use dotted keys and `[i]` indices. A list index equal to a state
+    variable is emitted symbolically (`orders[$selected_index]`) so it generalizes
+    to the model's decision rather than hardcoding the row."""
     if not is_meaningful(value):
         return None
     paths = find_all_sources(value, state, max_depth=max_depth)

@@ -111,7 +111,7 @@ def test_zero_checks_has_no_measured_fraction_not_one():
 
 def test_clean_w0_compile_is_not_rejected():
     """W0 replays cleanly, but its caller input `email` is not in captured state,
-    so admission is honestly `experimental`, not `replay_supported` (§B03). It is
+    so admission is honestly `experimental`, not `replay_supported`. It is
     still not rejected, and `ok` (a conservative "not rejected") holds."""
     world = WorldW0(seed=1)
     result = compile_behavior(world.generate_episodes(3), name="b03")

@@ -1,11 +1,11 @@
-"""Claude Code host adapter (design §8.2, §29.1).
+"""Claude Code host adapter.
 
 Translates Claude Code's structured hook payloads into canonical jdsl events. The
 adapter uses only the structured JSON hook payload — never scraped terminal text
-(§8.2). It is a pure function of the payload so it can be unit-tested against
-recorded fixtures without running the host (§46 hook fixture tests).
+. It is a pure function of the payload so it can be unit-tested against
+recorded fixtures without running the host (hook fixture tests).
 
-Claude Code hook events used (§29.1): SessionStart, UserPromptSubmit, PreToolUse,
+Claude Code hook events used: SessionStart, UserPromptSubmit, PreToolUse,
 PostToolUse, PostToolUseFailure, SessionEnd. The tool call is correlated across
 Pre/Post by (session, tool_name, tool_input).
 """
@@ -28,7 +28,7 @@ def to_events(payload: dict[str, Any], *, capture_id: str, model: str | None = N
               correlator: ToolCallCorrelator | None = None) -> list[TraceEvent]:
     """Map one Claude Code hook payload to zero or more canonical events. The
     session id becomes the episode id; unknown hook names are dropped (capture
-    fidelity is recorded elsewhere, §8.2)."""
+    fidelity is recorded elsewhere)."""
     hook = payload.get("hook_event_name") or payload.get("hook")
     episode_id = payload.get("session_id") or "ep_claude"
     src = EventSource(host=HOST, adapter=ADAPTER, model=model)
@@ -82,7 +82,7 @@ def to_events(payload: dict[str, Any], *, capture_id: str, model: str | None = N
 
 def _normalize_result(result: Any) -> Any:
     """Recover structured content from an MCP-style tool response so exact-dataflow
-    lineage (§16.1) can see discrete identifier values instead of a JSON blob.
+    lineage can see discrete identifier values instead of a JSON blob.
 
     Claude Code may deliver an MCP tool result to the PostToolUse hook wrapped as a
     content envelope (``{"content": [{"type": "text", "text": "<json>"}]}``), as a

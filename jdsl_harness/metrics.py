@@ -1,10 +1,10 @@
-"""Package + experiment metrics (design §33, §34).
+"""Package + experiment metrics.
 
-Final pass rate is necessary but not sufficient (§33). These functions compute the
+Final pass rate is necessary but not sufficient. These functions compute the
 metrics that make the jdsl thesis measurable from a compiled package alone —
 residual decision burden, deterministic coverage, active policy tokens, visible
 tool branching factor, and exact dataflow rate — plus a helper to summarize an A/E
-experiment table (§34.2).
+experiment table.
 """
 
 from __future__ import annotations
@@ -80,7 +80,7 @@ def package_metrics(ir: BehaviorIR) -> PackageMetrics:
 
 @dataclass
 class ArmResult:
-    """One experimental arm's outcome (§34.2)."""
+    """One experimental arm's outcome."""
     name: str
     pass_rate: float
     active_policy_tokens: float = 0.0
@@ -89,7 +89,7 @@ class ArmResult:
 
 
 def compare_arms(arms: list[ArmResult]) -> dict[str, Any]:
-    """Summarize an A/E comparison table and check the §34.4 success criteria:
+    """Summarize an A/E comparison table and check success criteria:
     the compiled package should beat both the raw agent and the text-Skill arm
     while lowering active tokens, branching, and residual burden."""
     by_name = {a.name.lower(): a for a in arms}

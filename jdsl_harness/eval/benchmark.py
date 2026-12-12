@@ -22,7 +22,7 @@ from jdsl_harness.eval.scoring_v1 import ground_truth_v1, score_ir_v1
 from jdsl_harness.eval.world import get_world, world_classes
 
 # The available worlds come from the registry, so adding a world (e.g. world B)
-# never means editing the runner (design §3.3).
+# never means editing the runner.
 WORLDS = world_classes()
 # v0 columns: frozen order, never reordered (legacy-v0 reproducibility, B02).
 _V0_FIELDS = ["world", "seed", "compile_ok", "replay_coverage",
@@ -118,7 +118,7 @@ def summarise(rows: list[dict]) -> dict[str, dict[str, float]]:
     """Mean of each metric per world, for the committed results note.
 
     B02: also reports `n_rows`, the number of distinct seeds contributing to each
-    world's means, so an average is never read without its population (§3.3).
+    world's means, so an average is never read without its population.
     """
     acc: dict[str, dict[str, list[float]]] = {}
     for row in rows:
@@ -157,7 +157,7 @@ def capture_tier(episodes: list) -> str:
     host (Claude Code, Gemini, OpenCode, JSONL records). Such a capture may record
     only literal tool arguments and no decision event (D1), which is why the
     ``infer_residuals`` flag exists. Labelling the row by the capture's source keeps
-    a native-tier win from hiding a host-tier loss (§B06).
+    a native-tier win from hiding a host-tier loss.
     """
     for episode in episodes:
         for event in episode.ordered():
@@ -170,7 +170,7 @@ def summarise_by_tier(rows: list[dict]) -> dict[str, dict[str, dict[str, float]]
     """Per-world, then per-capture-tier means.
 
     Reporting per world *and* per tier stops a native-tier win from hiding a
-    host-tier loss (or vice versa) in a single blended average (§B06).
+    host-tier loss (or vice versa) in a single blended average.
     """
     by_world: dict[str, list[dict]] = {}
     for row in rows:

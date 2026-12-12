@@ -1,5 +1,6 @@
-"""Harness layer: store, capture coordinator, tool gateway, and host adapters
-(design §8, §28.1, §30, §46 hook fixture tests, §51 lineage report)."""
+"""Harness layer: store, capture coordinator, tool gateway, and host adapters.
+
+Covers the hook-fixture tests and the lineage report."""
 
 from __future__ import annotations
 
@@ -62,7 +63,7 @@ def test_lineage_report(tmp_path, fake_model):
     assert any(c["type"] == "SEMANTIC" for c in report["residual_candidates"])
 
 
-# -- tool gateway (Tier A, §8.1) ----------------------------------------------
+# -- tool gateway (Tier A) --------------------------------------------
 
 def test_gateway_records_calls(tmp_path):
     from jdsl.trace import ListTraceSink
@@ -93,7 +94,7 @@ def test_gateway_records_tool_error(tmp_path):
     assert any(ev.kind == EventKind.TOOL_CALL_FAILED for ev in sink.events)
 
 
-# -- host adapters (§46 hook fixtures) ----------------------------------------
+# -- host adapters (hook fixtures) ----------------------------------------
 
 def test_claude_hook_mapping():
     from jdsl.trace import EventKind
@@ -115,7 +116,7 @@ def test_claude_hook_mapping():
 def test_claude_hook_unwraps_mcp_result_shapes():
     """Claude Code may deliver an MCP tool result wrapped as a content envelope, an
     MCP structuredContent object, or a JSON string. All must yield structured state
-    so exact-dataflow lineage (§16.1) sees discrete ids, not a JSON blob. Plain text
+    so exact-dataflow lineage sees discrete ids, not a JSON blob. Plain text
     (Read/Bash output) must pass through untouched."""
     def result_of(resp):
         return claude_code.to_events(

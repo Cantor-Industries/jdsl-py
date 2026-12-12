@@ -1,10 +1,10 @@
 """Assemble a portable BehaviorPackage from compiled + verified behavior
-(design §22, §23, §35 PR13) and the end-to-end compile pipeline (§24).
+ and the end-to-end compile pipeline.
 
-`compile_behavior` is the whole spine (§24): normalize → consolidate → staticize →
+`compile_behavior` is the whole spine: normalize → consolidate → staticize →
 verify → package. It is deterministic given the traces and the (optional) compiler
 model; the model only proposes wording/signatures, never the structure or the
-evidence counts (§24.1).
+evidence counts.
 """
 
 from __future__ import annotations
@@ -35,7 +35,7 @@ def compile_behavior(episodes: list[Episode], *, name: str = "behavior",
                      capture_fidelity: str = "F3", version: str = "0.1.0",
                      held_out_fraction: float | None = None,
                      infer_residuals: bool = False) -> CompileResult:
-    """Run the whole compiler pipeline over canonical trace episodes (§24).
+    """Run the whole compiler pipeline over canonical trace episodes.
 
     P33: with `held_out_fraction` set (e.g. 0.33), episodes are split by a
     deterministic hash of the episode id — mining, staticization, and the

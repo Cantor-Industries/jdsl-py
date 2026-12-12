@@ -1,10 +1,10 @@
-"""Generic MCP-host adapter (design §8.2 "Hosts without global tool hooks", §29.3).
+"""Generic MCP-host adapter ("Hosts without global tool hooks").
 
 For a host that speaks MCP but exposes no global tool hooks, jdsl sees only the
 tool calls routed through its own gateway/proxy. This adapter maps an MCP
 tools/call request+result pair into canonical events and records that capture
 fidelity is limited to jdsl-routed tools — it never claims full host visibility
-(§8.2 "Do not claim full capture when the plugin only sees jdsl MCP calls").
+("Do not claim full capture when the plugin only sees jdsl MCP calls").
 """
 
 from __future__ import annotations
@@ -21,7 +21,7 @@ def call_events(*, capture_id: str, episode_id: str, server: str, tool: str,
                 arguments: dict[str, Any], result: Any = None, error: Any = None,
                 logical_id: str | None = None, host_call_id: str | None = None) -> list[TraceEvent]:
     """One MCP tool call → started + completed/failed. `server` namespaces the tool
-    so logical ids stay collision-free across MCP servers (§44.3)."""
+    so logical ids stay collision-free across MCP servers."""
     src = EventSource(host=HOST, adapter=ADAPTER)
     host_name = f"mcp__{server}__{tool}"
     start_payload = {

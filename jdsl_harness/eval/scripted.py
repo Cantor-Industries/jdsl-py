@@ -1,5 +1,6 @@
-"""Offline scripted model for the evaluation harness (design §0.3: evaluation
-code is product code, so it must not depend on the test tree).
+"""Offline scripted model for the evaluation harness.
+
+Evaluation code is product code, so it must not depend on the test tree.
 
 A ``LanguageModel``-shaped stub with no provider, no network, and no SDK import.
 The worlds/oracle generators run traces through it; tests import it too. It

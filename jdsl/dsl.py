@@ -57,7 +57,7 @@ def tool(fn: Callable[P, R] | None = None, *, name: str | None = None, descripti
 
 
 def _ident(node: Node, node_id: str | None) -> Node:
-    """Attach an optional stable id to a node (§20). Returns the node for chaining."""
+    """Attach an optional stable id to a node. Returns the node for chaining."""
     if node_id is not None: node.node_id = node_id
     return node
 
@@ -66,7 +66,7 @@ def act(fn: Callable[P, Any], *args: P.args, **kwargs: P.kwargs) -> Action:
     """Leaf calling fn(*args, **kwargs). Literal args are type-checked; a ref(...)
     arg resolves from the blackboard at run time. Wrap with store to capture the result.
 
-    Pass an `id=` (as a kwarg) to give the node a stable compiled identity (§20);
+    Pass an `id=` (as a kwarg) to give the node a stable compiled identity;
     it is popped before the call so it never reaches the tool."""
     node_id = kwargs.pop("id", None)
     return _ident(Action(fn=fn, args=args, kwargs=kwargs), node_id)  # type: ignore[arg-type]
@@ -100,13 +100,13 @@ def check(key: str, equals: Any, *, id: str | None = None) -> Check:
 
 def guard(expression: dict[str, Any], *, id: str | None = None) -> Guard:
     """Compiled state predicate over the blackboard using the restricted expression
-    language (§21.2), e.g. guard({"in": [{"ref": "order.status"}, ["pending"]]})."""
+    language, e.g. guard({"in": [{"ref": "order.status"}, ["pending"]]})."""
     return _ident(Guard(expression=expression), id)  # type: ignore[return-value]
 
 
 def guard_call(predicate: Callable[..., Any], arguments: dict[str, Any] | None = None, *,
                predicate_id: str | None = None, id: str | None = None) -> GuardCall:
-    """Guard backed by a trusted runtime predicate (§21.2). arguments may contain
+    """Guard backed by a trusted runtime predicate. arguments may contain
     ref(...) values resolved from the blackboard at run time."""
     node = GuardCall(predicate=predicate, arguments=arguments or {}, predicate_id=predicate_id)
     return _ident(node, id)  # type: ignore[return-value]

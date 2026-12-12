@@ -35,7 +35,7 @@ class Blackboard(dict[str, Any]):
         self.activity: list[Write] = []
         self._writer: dict[str, str] = {}
         # optional trace hook: RunContext installs a callback so every write can be
-        # emitted as a blackboard.write event (§35 PR1) without the blackboard
+        # emitted as a blackboard.write event without the blackboard
         # needing to know about the trace layer. None => no capture, no overhead.
         self.on_write: Callable[[Write], None] | None = None
         for k, v in {**(initial or {}), **kwargs}.items():
@@ -102,7 +102,7 @@ class RunContext:
     model_id: str | None = None
     state: dict[int, Any] = field(default_factory=dict)  # per-run scratch for stateful nodes (oneshot)
 
-    # -- trace plane (design §35 PR1) -----------------------------------------
+    # -- trace plane ----------------------------------------------------------
     # A sink for canonical trace events; the default drops everything so the
     # interpreter behaves exactly as before when nobody is capturing. capture_id
     # and episode_id scope the events this run emits.

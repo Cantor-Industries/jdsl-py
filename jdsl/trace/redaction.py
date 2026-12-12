@@ -1,9 +1,9 @@
-"""Redaction of sensitive values before durable persistence (design §31.2).
+"""Redaction of sensitive values before durable persistence.
 
 The harness may see secrets, customer data, and identifiers. Redaction happens
-*before* events are written or shown to a compiler model (§31: "Redact before
-durable persistence when possible"; "Do not upload secrets to a compiler model
-merely because the trace contains them").
+*before* events are written or shown to a compiler model: redact before durable
+persistence when possible, and never upload secrets to a compiler model merely
+because the trace contains them.
 
 The default `Redactor` covers common secret patterns and configurable JSON paths.
 It is deliberately conservative and deterministic — the same input always redacts
