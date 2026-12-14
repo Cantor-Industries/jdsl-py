@@ -1,0 +1,25 @@
+Tier: offline. Deterministic. Scripted replies, no live model.
+
+== the compiled residual leaf ==
+  output schema : {'type': 'integer', 'minimum': 0}
+  bound_to      : 'orders'
+  allow_abstain : True
+  candidates    : 2 rows -> a valid index is 0..1
+
+== three replies, one package ==
+  reply='0'        -> SUCCESS    index=0      order={'id': '#W10'}      (picks a row)
+  reply='2'        -> FAILURE    index=None   order=None                (out of range)
+  reply='abstain'  -> ABSTAINED  index=None   order=None                (declines)
+
+== the prompt the leaf actually sends ==
+  | Choose the selected index from request, orders. Respond with only the selected_index.
+  | Given these inputs:
+  | - request: 'the pending row'
+  | - orders: [{'id': '#W10', 'status': 'shipped'}, {'id': '#W11', 'status': 'pending'}]
+  | selected_index must be a whole number from 0 to 1 inclusive.
+  | Provide selected_index as your entire response — no preamble, no labels, no JSON.
+  | If the inputs do not determine selected_index, answer exactly "abstain" instead of guessing.
+
+The three outcomes are distinct: a wrong-but-readable answer is refused
+at the leaf, an undecidable one returns ABSTAINED rather than FAILURE,
+and neither writes a value or reaches the protected action.

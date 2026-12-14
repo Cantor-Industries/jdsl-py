@@ -25,6 +25,11 @@ from jdsl.context import Ref, RunContext
 class Status(enum.Enum):
     SUCCESS = "success"
     FAILURE = "failure"
+    # The node ran correctly and determined that the task cannot be completed from
+    # the evidence it was given. Distinct from FAILURE on purpose: a caller can
+    # escalate "undecidable" instead of treating it as a defect, and a downstream
+    # effect must not run.
+    ABSTAINED = "abstained"
 
     def __bool__(self) -> bool: return self is Status.SUCCESS
 
@@ -221,7 +226,12 @@ class Sequence(Node):
     def _tick(self, ctx: RunContext) -> Status:
         def body() -> Status:
             for child in self.children:
-                if child.tick(ctx) is Status.FAILURE: return Status.FAILURE
+                status = child.tick(ctx)
+                if status is not Status.SUCCESS:
+                    # Abort on a refusal or an abstention, and preserve *which*: a
+                    # sequence that flattened abstention into failure would hide
+                    # the case a caller is supposed to escalate.
+                    return status
             return Status.SUCCESS
         return self._run_with_context(ctx, body)
 
@@ -369,6 +379,13 @@ class Predict(Node):
     signature_id: str | None = None
     input_sources: dict[str, str] | None = None
     examples: list[dict[str, Any]] = field(default_factory=list)
+    # When set, a reply of exactly the abstain token returns ABSTAINED instead of
+    # FAILURE. Opt-in because a leaf that accepted "abstain" without being asked
+    # would turn a broken response into a policy decision.
+    allow_abstain: bool = False
+    # When set, an integer output is bounded by the length of this blackboard path,
+    # so an out-of-range selection is refused at the leaf and stated in the prompt.
+    bound_to: str | None = None
 
     def _tick(self, ctx: RunContext) -> Status:
         def body() -> Status:
@@ -397,7 +414,14 @@ class Predict(Node):
                                               raw_output=text, parsed_output=None,
                                               status=Status.FAILURE, error="empty model output")
                     return Status.FAILURE
-                value, ok = self._coerce(self.outputs[0], text)
+                if self.allow_abstain and _is_abstention(text):
+                    # The leaf looked and could not decide. Nothing is written, so
+                    # no later node can consume a partial or stale value.
+                    self._emit_model_response(ctx, parent_event_id=parent, elapsed_ms=_ms_float(t0),
+                                              raw_output=text, parsed_output=None,
+                                              status=Status.ABSTAINED)
+                    return Status.ABSTAINED
+                value, ok = self._coerce(self.outputs[0], text, ctx.blackboard)
                 if not ok:
                     self._emit_model_response(ctx, parent_event_id=parent, elapsed_ms=_ms_float(t0),
                                               raw_output=text, parsed_output=value,
@@ -414,9 +438,15 @@ class Predict(Node):
                                           raw_output=text, parsed_output=None,
                                           status=Status.FAILURE, error="model output is not parseable JSON")
                 return Status.FAILURE
+            if self.allow_abstain and _declares_abstention(
+                    parsed, self.outputs, tuple(self.output_schemas or ())):
+                self._emit_model_response(ctx, parent_event_id=parent, elapsed_ms=_ms_float(t0),
+                                          raw_output=text, parsed_output=None,
+                                          status=Status.ABSTAINED)
+                return Status.ABSTAINED
             coerced: dict[str, Any] = {}
             for key in self.outputs:
-                value, ok = self._coerce(key, parsed.get(key))
+                value, ok = self._coerce(key, parsed.get(key), ctx.blackboard)
                 if not ok:
                     self._emit_model_response(ctx, parent_event_id=parent, elapsed_ms=_ms_float(t0),
                                               raw_output=text, parsed_output={**coerced, key: value},
@@ -471,7 +501,8 @@ class Predict(Node):
         ctx.emit(EventKind.MODEL_RESPONDED, actor="model", parent_event_id=parent_event_id,
                  payload=payload)
 
-    def _coerce(self, key: str, value: Any) -> tuple[Any, bool]:
+    def _coerce(self, key: str, value: Any,
+                blackboard: dict[str, Any] | None = None) -> tuple[Any, bool]:
         """Coerce/validate `value` against the output schema for `key`. Returns
         (value, ok); ok=False signals a validation failure (leaf -> FAILURE)."""
         schema = (self.output_schemas or {}).get(key)
@@ -503,6 +534,19 @@ class Predict(Node):
             return value, False
         if "minimum" in schema and isinstance(value, (int, float)) and value < schema["minimum"]:
             return value, False
+        if "maximum" in schema and isinstance(value, (int, float)) and value > schema["maximum"]:
+            return value, False
+        if self.bound_to and blackboard:
+            # An index into a known candidate list is at most len-1. Checked here so
+            # an out-of-range answer is refused at the leaf that produced it, rather
+            # than later at the ref that consumes it. Opt-in: a leaf without
+            # `bound_to` assumes nothing about the collection.
+            from jdsl.ir.expr import _MISSING, resolve_path
+            bound = resolve_path(self.bound_to, blackboard)
+            if (bound is not _MISSING and isinstance(bound, (list, tuple))
+                    and isinstance(value, int) and not isinstance(value, bool)
+                    and not 0 <= value < len(bound)):
+                return value, False
         return value, True
 
     def _record_bindings(self, ctx: RunContext) -> None:
@@ -534,9 +578,19 @@ class Predict(Node):
         return f"predict({', '.join(self.inputs)} -> {', '.join(self.outputs)})"
 
     def _build_prompt(self, ctx: RunContext) -> str:
+        bound_values: dict[str, int] = {}
+        if self.bound_to:
+            from jdsl.ir.expr import _MISSING, resolve_path
+            collection = resolve_path(self.bound_to, ctx.blackboard)
+            if collection is not _MISSING and isinstance(collection, (list, tuple)):
+                for out in self.outputs:
+                    bound_values[out] = len(collection)
         return render_signature_prompt(
             self.instructions, self.inputs, self.outputs, self.examples,
             values=self._input_values(ctx),
+            schemas=self.output_schemas,
+            allow_abstain=self.allow_abstain,
+            bound_values=bound_values,
         )
 
     def _input_values(self, ctx: RunContext) -> dict[str, Any]:
@@ -553,6 +607,10 @@ class Predict(Node):
 
 
 _JSON_TYPES = {str: "string", int: "integer", float: "number", bool: "boolean"}
+
+# The single token a leaf may reply to decline. One word, not a phrase, so a leaf
+# that was not asked cannot stumble into it.
+ABSTAIN_TOKEN = "abstain"
 
 
 def _json_type(annotation: Any) -> dict[str, Any]:
@@ -580,6 +638,29 @@ def _tool_schema(fn: Callable[..., Any]) -> dict[str, Any]:
         props[name] = _json_type(hints.get(name))
         if p.default is inspect.Parameter.empty: required.append(name)
     return {"type": "object", "properties": props, "required": required}
+
+
+def _is_abstention(text: str) -> bool:
+    """The reply is the declared abstain token and nothing else.
+
+    Trailing punctuation is tolerated (models add a period); anything else is not,
+    so "abstain from cancelling this order" stays an unusable answer rather than
+    becoming a decision.
+    """
+    return text.strip().strip(".!;:").strip().casefold() == ABSTAIN_TOKEN
+
+
+def _declares_abstention(parsed: dict[str, Any], outputs: tuple[str, ...],
+                         schema_keys: tuple[str, ...] = ()) -> bool:
+    """A JSON envelope abstains by giving null for the value it was meant to decide.
+
+    For a leaf with one output that is trivially that output. For a leaf with
+    several, the decision is the typed one — the field carrying an output schema —
+    because a null *reason* alongside a real selection is a normal answer, while a
+    null selection is a refusal.
+    """
+    decided = [key for key in outputs if key in schema_keys] or list(outputs[:1])
+    return any(key in parsed and parsed[key] is None for key in decided)
 
 
 def _same_value(a: Any, b: Any) -> bool:
@@ -626,12 +707,23 @@ def render_signature_prompt(
     values: dict[str, Any] | None = None,
     react: bool = False,
     max_value_chars: int | None = None,
+    schemas: dict[str, dict[str, Any]] | None = None,
+    allow_abstain: bool = False,
+    bound_values: dict[str, int] | None = None,
 ) -> str:
     """Render the signature prompt consistently for runtime and editor preview.
 
     P20: each rendered input is capped so a huge observation cannot blow the
     prompt budget. Truncation is visible (`…[truncated N items]`) so the model
     knows it is not seeing the whole value.
+
+    B07: the output constraint is stated, not merely enforced afterwards. A model
+    that is asked for an index without being told the type or the count has no
+    in-prompt reason to answer in range; validation catches it, but the cheaper
+    fix is to say what a valid answer looks like. `schemas` carries the declared
+    output schemas, `bound_values` an already-known upper bound (a candidate
+    count), and `allow_abstain` offers the decline token. All are optional, so a
+    schema-less authored leaf renders exactly as before.
     """
     limit = _MAX_RENDERED_VALUE_CHARS if max_value_chars is None else max_value_chars
     lines: list[str] = []
@@ -646,6 +738,8 @@ def render_signature_prompt(
         lines.append("Given these inputs:")
         values = values or {}
         lines.extend(f"- {name}: {_render_input_value(values.get(name), limit)}" for name in inputs)
+    for name, rule in _output_constraints(outputs, schemas, bound_values).items():
+        lines.append(f"{name} must be {rule}.")
     if react:
         lines.append("Use the available tools as needed, then give your final answer as plain text.")
     elif len(outputs) == 1:
@@ -655,7 +749,46 @@ def render_signature_prompt(
             f"Respond with ONLY a JSON object containing exactly these keys: "
             f"{', '.join(outputs)}. No prose, no code fences."
         )
+    if allow_abstain:
+        lines.append(f'If the inputs do not determine {outputs[0]}, answer exactly '
+                     f'"{ABSTAIN_TOKEN}" instead of guessing.')
     return "\n".join(lines)
+
+
+def _output_constraints(outputs: tuple[str, ...], schemas: dict[str, dict[str, Any]] | None,
+                        bound_values: dict[str, int] | None) -> dict[str, str]:
+    """A plain-language statement of each output's declared constraint.
+
+    Deliberately limited to what the validator actually enforces — type, enum,
+    minimum, maximum — and to a bound the caller has supplied. Nothing is asserted
+    that `_coerce` would not also reject, so the prompt cannot describe a rule the
+    leaf does not apply.
+    """
+    rules: dict[str, str] = {}
+    for name in outputs:
+        schema = (schemas or {}).get(name) or {}
+        parts: list[str] = []
+        enum = schema.get("enum")
+        if enum is not None:
+            parts.append("one of " + ", ".join(json.dumps(v, default=str) for v in enum))
+        else:
+            typ = schema.get("type")
+            if typ:
+                parts.append({"integer": "a whole number", "number": "a number",
+                              "boolean": "true or false"}.get(typ, f"a {typ}"))
+        low, high = schema.get("minimum"), schema.get("maximum")
+        if high is None and bound_values and name in bound_values:
+            # an index into n candidates is at most n-1
+            high = bound_values[name] - 1
+        if low is not None and high is not None:
+            parts.append(f"from {low} to {high} inclusive")
+        elif low is not None:
+            parts.append(f"at least {low}")
+        elif high is not None:
+            parts.append(f"at most {high}")
+        if parts:
+            rules[name] = " ".join(parts)
+    return rules
 
 
 _MAX_RENDERED_VALUE_CHARS = 2000

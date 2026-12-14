@@ -12,6 +12,7 @@ recovery, and residualize the rest.
 
 from __future__ import annotations
 
+import re
 from collections import Counter
 from dataclasses import dataclass, field
 from typing import Any
@@ -169,6 +170,7 @@ def staticize(episodes: list[NormEpisode], candidates: list[Candidate], *,
 
     root = IRSequence(type="sequence", id=f"{name}_flow", children_=children)
     ir = BehaviorIR(root=root, signatures=signatures)
+    _bind_selection_leaves(ir)
     total = n_deterministic + n_model
     declared_inputs = sorted(set(inputs.values()))
     stats = {
@@ -184,6 +186,57 @@ def staticize(episodes: list[NormEpisode], candidates: list[Candidate], *,
 
 
 # -- skeleton + indexing ------------------------------------------------------
+
+def _bind_selection_leaves(ir: BehaviorIR) -> None:
+    """Tell each selection leaf which collection its index ranges over.
+
+    A residual leaf that answers with a position is consumed as `collection[$name]`
+    somewhere in the package. That use *is* the declaration of the bound: the index
+    is valid only if the collection has a row at it. So the leaf can state the bound
+    in its prompt and refuse an out-of-range answer itself, rather than producing a
+    number that fails later at the ref.
+
+    Only leaves whose output is actually consumed this way are touched, and only
+    when exactly one collection is named, so a leaf whose output is used as a plain
+    number is left alone.
+    """
+    uses: dict[str, set[str]] = {}
+    for node in ir.walk():
+        if not isinstance(node, IRAction):
+            continue
+        for spec in node.arguments.values():
+            if not isinstance(spec, dict) or "ref" not in spec:
+                continue
+            ref = str(spec["ref"])
+            for match in _INDEXED_CONSUMER.finditer(ref):
+                # keep the whole path: the collection is everything before the
+                # bracket, and a nested use (`groups[0].items[$i]`) needs its prefix
+                uses.setdefault(match.group(1), set()).add(ref)
+    for node in ir.walk():
+        if not isinstance(node, IRPredict):
+            continue
+        sig = ir.signatures.get(node.signature or "")
+        if sig is None or sig.output is None:
+            continue
+        schema = sig.output.schema or {}
+        if schema.get("type") != "integer":
+            continue
+        collections: set[str] = set()
+        for path in uses.get(sig.output.name, set()):
+            for match in _INDEXED_CONSUMER.finditer(path):
+                if match.group(1) == sig.output.name:
+                    collections.add(path[:match.start()])
+        if len(collections) != 1:
+            continue        # ambiguous or unused: do not guess a bound
+        sig.context_policy.setdefault("bound_to", collections.pop())
+        # A position that cannot be valid is better declined than guessed, and a
+        # leaf whose inputs do not determine a row can say so.
+        sig.context_policy.setdefault("allow_abstain", True)
+
+
+# `collection[$var]` or `collection[0].items[$var]` -> the var inside each bracket
+_INDEXED_CONSUMER = re.compile(r"\[\$([A-Za-z_][\w]*)\]")
+
 
 def _pick_skeleton(episodes: list[NormEpisode]) -> NormEpisode | None:
     """The representative trajectory: the modal successful tool sequence.

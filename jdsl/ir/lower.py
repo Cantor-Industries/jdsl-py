@@ -163,7 +163,9 @@ def _lower_predict(sig: Signature) -> Predict:
     return Predict(inputs=inputs, outputs=outputs, instructions=sig.instruction or None,
                    context_system=context_system if isinstance(context_system, str) else None,
                    output_schemas=schemas, signature_id=sig.id,
-                   input_sources=sources, examples=sig.examples)
+                   input_sources=sources, examples=sig.examples,
+                   allow_abstain=bool(sig.context_policy.get("allow_abstain", False)),
+                   bound_to=sig.context_policy.get("bound_to"))
 
 
 def _lower_react(sig: Signature, b: RuntimeBindings, *, max_steps: int = 6) -> React:
