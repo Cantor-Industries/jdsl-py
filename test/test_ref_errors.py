@@ -15,6 +15,10 @@ Deliberately *not* done here: emitting an `exists(...)` guard node ahead of each
 ref. That would put invented structure into worlds with no guard truth, which the
 v1 scorer counts as a spurious guard (W1's structural spurious rate would go
 0.0 -> 0.167 for a check the runtime already performs).
+
+The last section pins that a *positional* argument is gated the same way. Lowering
+turns `_argN` placeholders into an args tuple rather than kwargs, so it is a
+separate code path and needs its own evidence.
 """
 from __future__ import annotations
 
@@ -26,6 +30,7 @@ from jdsl.ir.schema import BehaviorIR, IRAction
 from jdsl.package.export import BehaviorPackage, export_jdsl
 from jdsl.package.load import load_package
 from jdsl.package.manifest import Manifest, ToolContract
+from jdsl.trace import EventKind, ListTraceSink
 from jdsl.tree import Status
 
 ORDERS = [{"id": "#A"}, {"id": "#B"}]
@@ -201,3 +206,45 @@ def test_no_invalid_selection_reaches_the_tool(tmp_path, blackboard):
     status, calls, _ = _run(tmp_path, "orders[$selected_index].id", blackboard)
     assert status is Status.FAILURE
     assert calls == []
+
+
+# -- a positional slot is validated like a keyword one ------------------------
+
+def _positional_package(tmp_path):
+    """A compiled action whose *first positional* argument is a dynamic ref."""
+    calls: list = []
+
+    def take(value):
+        calls.append(value)
+        return {"value": value}
+
+    ir = BehaviorIR(root=IRAction(type="action", id="take", tool="t.take",
+                                  arguments={"_arg0": {"ref": "orders[$selected_index].id"}}))
+    pkg = BehaviorPackage(manifest=Manifest(name="p", required_capabilities=["t.take"]),
+                          ir=ir, tools=[ToolContract("t.take")])
+    loaded = load_package(export_jdsl(pkg, tmp_path / "pkg_pos"))
+    return loaded.as_root({"t.take": take}), calls
+
+
+def test_a_positional_ref_that_resolves_runs_the_tool(tmp_path):
+    bound, calls = _positional_package(tmp_path)
+    ctx = RunContext(blackboard={"orders": ORDERS, "selected_index": 1})
+    assert bound.tick(ctx) is Status.SUCCESS
+    assert calls == ["#B"]
+
+
+@pytest.mark.parametrize("blackboard", [
+    {"orders": ORDERS},
+    {"orders": ORDERS, "selected_index": 9},
+    {"orders": ORDERS, "selected_index": -1},
+    {"orders": ORDERS, "selected_index": True},
+])
+def test_a_positional_ref_is_validated_before_the_tool(tmp_path, blackboard):
+    """Positional placeholders are lowered to an args tuple, a different code path
+    from keyword args; it must apply the same gate."""
+    bound, calls = _positional_package(tmp_path)
+    sink = ListTraceSink()
+    assert bound.tick(RunContext(blackboard=dict(blackboard), trace_sink=sink)) is Status.FAILURE
+    assert calls == []
+    failed = [e for e in sink.events if e.kind == EventKind.TOOL_CALL_FAILED]
+    assert failed[-1].payload["error_reason"] in ("unresolved", "invalid_selection")

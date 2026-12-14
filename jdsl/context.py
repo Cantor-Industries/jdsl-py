@@ -101,6 +101,9 @@ class RunContext:
     model: LanguageModel | None = None
     model_id: str | None = None
     state: dict[int, Any] = field(default_factory=dict)  # per-run scratch for stateful nodes (oneshot)
+    # output variable -> {collection path: fingerprint} recorded when a leaf made
+    # a selection from that collection. Consumers revalidate before acting.
+    bindings: dict[str, dict[str, str]] = field(default_factory=dict)
 
     # -- trace plane ----------------------------------------------------------
     # A sink for canonical trace events; the default drops everything so the

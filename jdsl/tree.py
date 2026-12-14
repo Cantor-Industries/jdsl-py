@@ -164,7 +164,7 @@ class Action(Node):
         # raises a classified error so a bad selection is distinguishable from an
         # input the caller never supplied.
         from jdsl.ir.expr import resolve_or_raise
-        return resolve_or_raise(value.name, ctx.blackboard)
+        return resolve_or_raise(value.name, ctx.blackboard, ctx.bindings)
 
 
 @dataclass
@@ -191,11 +191,34 @@ class Selector(Node):
     context_system: str | None = None
 
     def _tick(self, ctx: RunContext) -> Status:
+        self._recovered_from: list[str] = []
+
         def body() -> Status:
+            failed: list[str] = []
             for child in self.children:
-                if child.tick(ctx) is Status.SUCCESS: return Status.SUCCESS
+                if child.tick(ctx) is Status.SUCCESS:
+                    # record only on success: a selector where every lane failed
+                    # recovered from nothing and must not claim otherwise.
+                    self._recovered_from = failed
+                    return Status.SUCCESS
+                failed.append(child.effective_id() or child.label())
             return Status.FAILURE
         return self._run_with_context(ctx, body)
+
+    def _trace_meta(self) -> dict[str, Any]:
+        """Name the branches this selector had to skip.
+
+        A recovered run ends SUCCESS, the same status a clean run reports, so
+        without this a reader can only tell them apart by pairing enter/exit
+        events and inferring that a failed child followed by a successful sibling
+        means recovery. Recording the failed branch ids keeps a fallback distinct
+        from a controlled failure and from a clean run.
+        """
+        meta = super()._trace_meta()
+        recovered = getattr(self, "_recovered_from", None)
+        if recovered:
+            meta["recovered_from"] = list(recovered)
+        return meta
 
     def label(self) -> str: return "sel"
     def _children(self) -> list[tuple[str | None, Node]]: return [(None, c) for c in self.children]
@@ -338,6 +361,7 @@ class Predict(Node):
                 self._emit_model_response(ctx, parent_event_id=parent, elapsed_ms=_ms_float(t0),
                                           raw_output=text, parsed_output=value, status=Status.SUCCESS)
                 ctx.blackboard.set(self.outputs[0], value, writer=self.label())
+                self._record_bindings(ctx)
                 return Status.SUCCESS
             parsed = self._parse(text)
             if parsed is None:
@@ -359,6 +383,7 @@ class Predict(Node):
                                       raw_output=text, parsed_output=coerced, status=Status.SUCCESS)
             for key, value in coerced.items():
                 ctx.blackboard.set(key, value, writer=self.label())
+            self._record_bindings(ctx)
             return Status.SUCCESS
         return self._run_with_context(ctx, body)
 
@@ -407,6 +432,12 @@ class Predict(Node):
         schema = (self.output_schemas or {}).get(key)
         if not schema: return value, True
         typ = schema.get("type")
+        # `bool` is a subclass of `int` in Python, so `True == 1` would pass an
+        # integer schema and select a row the model never chose. A numeric slot
+        # therefore refuses a boolean outright; if the value really is a flag it
+        # belongs in a `boolean`-typed output.
+        if typ in ("integer", "number") and isinstance(value, bool):
+            return value, False
         try:
             if typ == "integer" and not isinstance(value, bool):
                 value = int(str(value).strip())
@@ -419,11 +450,37 @@ class Predict(Node):
         except (TypeError, ValueError):
             return value, False
         enum = schema.get("enum")
-        if enum is not None and value not in enum:
+        if enum is not None and not any(
+                value == allowed and isinstance(value, bool) == isinstance(allowed, bool)
+                for allowed in enum):
+            # Membership alone is not enough: `True == 1`, so a boolean reply
+            # would match a numeric enum. Require the same JSON kind as well.
             return value, False
         if "minimum" in schema and isinstance(value, (int, float)) and value < schema["minimum"]:
             return value, False
         return value, True
+
+    def _record_bindings(self, ctx: RunContext) -> None:
+        """Bind each integer output to the version of every collection it read.
+
+        A position is only meaningful against one version of a list, so record the
+        contents fingerprint of each list input now. The consumer revalidates it
+        before using the index; see `binding_conflicts`.
+        """
+        from jdsl.ir.expr import fingerprint, resolve_path
+
+        for out in self.outputs:
+            value = ctx.blackboard.get(out)
+            if not isinstance(value, int) or isinstance(value, bool):
+                continue
+            bound: dict[str, str] = {}
+            for name in self.inputs:
+                source = (self.input_sources or {}).get(name, name).removeprefix("blackboard.")
+                collection = resolve_path(source, ctx.blackboard)
+                if isinstance(collection, (list, tuple)):
+                    bound[source] = fingerprint(collection)
+            if bound:
+                ctx.bindings[out] = bound
 
     def label(self) -> str:
         return f"predict({', '.join(self.inputs)} -> {', '.join(self.outputs)})"
