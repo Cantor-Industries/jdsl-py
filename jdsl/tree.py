@@ -506,24 +506,27 @@ class Predict(Node):
         return value, True
 
     def _record_bindings(self, ctx: RunContext) -> None:
-        """Bind each integer output to the version of every collection it read.
+        """Bind each integer output to the version of the collection *up to the row
+        it chose*.
 
-        A position is only meaningful against one version of a list, so record the
-        contents fingerprint of each list input now. The consumer revalidates it
-        before using the index; see `binding_conflicts`.
+        A position means "the element at this index", which is fixed by everything
+        at or before it. Rows appended later do not change which row index 0 names,
+        so only `collection[:index+1]` is fingerprinted — binding the whole list
+        would refuse a correct selection merely because the list grew. The consumer
+        revalidates the same prefix; see `binding_conflicts`.
         """
         from jdsl.ir.expr import fingerprint, resolve_path
 
         for out in self.outputs:
             value = ctx.blackboard.get(out)
-            if not isinstance(value, int) or isinstance(value, bool):
+            if not isinstance(value, int) or isinstance(value, bool) or value < 0:
                 continue
             bound: dict[str, str] = {}
             for name in self.inputs:
                 source = (self.input_sources or {}).get(name, name).removeprefix("blackboard.")
                 collection = resolve_path(source, ctx.blackboard)
-                if isinstance(collection, (list, tuple)):
-                    bound[source] = fingerprint(collection)
+                if isinstance(collection, (list, tuple)) and value < len(collection):
+                    bound[source] = fingerprint(collection[:value + 1])
             if bound:
                 ctx.bindings[out] = bound
 

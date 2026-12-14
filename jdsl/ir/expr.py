@@ -170,14 +170,26 @@ def resolve_or_raise(path: str, blackboard: dict[str, Any],
 
 def binding_conflicts(path: str, blackboard: dict[str, Any],
                       bindings: dict[str, dict[str, str]]) -> RefStale | None:
-    """Return a `RefStale` if `path` indexes with a variable that was bound to a
-    collection version the blackboard no longer holds. `None` when the path uses
-    no bound variable, or every bound collection is unchanged.
+    """Return a `RefStale` if `path` indexes with a variable whose selection no
+    longer refers to the same row. `None` when the path uses no bound variable, or
+    every bound collection still holds the same rows up to and including the chosen
+    one.
+
+    What a position depends on is the *prefix* through the index, not the whole
+    list. `rows[$i]` names one row, and that row is determined by everything at or
+    before `i`; rows appended after it cannot change which row was chosen. So the
+    leaf records the fingerprint of `collection[:index+1]` and the check recomputes
+    the same prefix. Rebinding the whole list would refuse correct work — appending
+    a row to a list does not invalidate a selection made earlier in it.
+
+    A list that has since shrunk below the index has no row at that position. That
+    is an ordinary unresolved ref rather than a stale version, and it is reported by
+    the resolver instead, so it is not a conflict here.
 
     The check is on the *prefix* the selection was made against, so it works for
     a nested selection too (`items[$i]` binds `groups[$g].items`). A prefix that
-    is itself unresolvable is left to the ordinary resolution, which reports it
-    as unresolved rather than stale.
+    is itself unresolvable is left to ordinary resolution, which reports it as
+    unresolved rather than stale.
     """
     for match in _PATH_TOKEN.finditer(path):
         tok = match.group(0)
@@ -186,12 +198,21 @@ def binding_conflicts(path: str, blackboard: dict[str, Any],
             # original path so nested selectors keep their exact spelling
             # (`groups[0].items` — rebuilding from tokens would lose the dot).
             collection = path[:match.start()]
-            expected = bindings.get(tok[1:-1].strip()[1:], {}).get(collection)
-            if expected is not None:
-                current = resolve_path(collection, blackboard)
-                if current is not _MISSING and fingerprint(current) != expected:
-                    return RefStale(
-                        path, "the collection changed after the selection was made")
+            var = tok[1:-1].strip()[1:]
+            expected = bindings.get(var, {}).get(collection)
+            if expected is None:
+                continue
+            index = resolve_path(var, blackboard)
+            if not isinstance(index, int) or isinstance(index, bool):
+                continue
+            current = resolve_path(collection, blackboard)
+            if current is _MISSING or not isinstance(current, (list, tuple)):
+                continue
+            if not 0 <= index < len(current):
+                continue        # no row at that position: unresolved, not stale
+            if fingerprint(current[:index + 1]) != expected:
+                return RefStale(
+                    path, "the collection changed after the selection was made")
     return None
 
 

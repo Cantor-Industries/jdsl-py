@@ -32,8 +32,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[4]))
 
 from jdsl.context import RunContext
 from jdsl.ir.expr import fingerprint
-from jdsl.ir.schema import (BehaviorIR, IRAction, IRPredict, IRSequence, Signature,
-                            SignatureInput, SignatureOutput)
+from jdsl.ir.schema import BehaviorIR, IRAction, IRPredict, IRSequence, Signature, SignatureInput, SignatureOutput
 from jdsl.package.export import BehaviorPackage, export_jdsl
 from jdsl.package.load import load_package
 from jdsl.package.manifest import Manifest, ToolContract
@@ -116,6 +115,18 @@ def main() -> None:
         _run(base, refetch=True, versions=[BEFORE, DIFFERENT], caller_index=0,
              predict=False, label="caller index across refetch")
 
+        # A position depends on the list *up to and including* the chosen row. A
+        # tail append or removal after it cannot change which row index 0 names, so
+        # those must not be refused.
+        _run(base, refetch=True, versions=[[{"id": "a0"}],
+                                           [{"id": "a0"}, {"id": "a2"}]],
+             label="select 0, append a row, act")
+        _run(base, refetch=True, versions=[BEFORE, [{"id": "a0"}]],
+             label="select 0, drop the last row, act")
+        _run(base, refetch=True, versions=[BEFORE,
+                                           [{"id": "a9"}, {"id": "a0"}, {"id": "a1"}]],
+             label="select 1, insert before it, act")
+
     print("\n== the fingerprint ==")
     for label, value in [
         ("two rows", BEFORE),
@@ -129,7 +140,9 @@ def main() -> None:
     print("\nThe check is a version check, not a correctness check. It refuses a\n"
           "position that no longer refers to the list it was chosen from; it does\n"
           "not know which row is right. An in-range wrong choice is the independent\n"
-          "checker's job.")
+          "checker's job. What it does depend on is everything up to and including\n"
+          "the chosen row, so a tail append or removal is correctly not stale: the\n"
+          "row at the position did not move.")
 
 
 if __name__ == "__main__":

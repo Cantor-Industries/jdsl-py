@@ -239,3 +239,77 @@ def test_staleness_is_its_own_reason_and_a_key_error():
     assert err.reason == "stale_selection"
     assert isinstance(err, RefError)
     assert isinstance(err, KeyError)
+
+
+# -- a tail change does not move a row that is still where it was -------------
+
+def test_an_appended_row_does_not_stale_a_selection_below_it():
+    """A position means 'the element at this index'. Appending to the end of the
+    list changes the list, but not what index 0 refers to, so a selection of an
+    earlier row is still valid. Refusing it would reject correct work."""
+    from jdsl.ir.expr import binding_conflicts
+
+    before = [{"id": "a0"}]
+    after = [{"id": "a0"}, {"id": "a2"}]
+    binding = {"i": {"rows": fingerprint(before)}}
+    assert binding_conflicts("rows[$i].id", {"rows": after, "i": 0}, binding) is None
+
+
+def test_removing_a_later_row_does_not_stale_an_earlier_selection():
+    from jdsl.ir.expr import binding_conflicts
+
+    before = [{"id": "a0"}, {"id": "a1"}, {"id": "a2"}]
+    after = [{"id": "a0"}, {"id": "a1"}]
+    binding = {"i": {"rows": fingerprint(before[:2])}}   # a binding is the prefix
+    assert binding_conflicts("rows[$i].id", {"rows": after, "i": 1}, binding) is None
+
+
+def test_a_change_at_or_before_the_selected_index_is_still_stale():
+    """The relaxation is exactly 'rows after the selection moved (or did not)'.
+    Anything that changes which row sits at the index is still refused."""
+    from jdsl.ir.expr import binding_conflicts
+
+    before = [{"id": "a0"}, {"id": "a1"}]
+    binding = {"i": {"rows": fingerprint(before)}}
+
+    # a new row inserted before the selection shifts the chosen row down
+    inserted = [{"id": "a9"}, {"id": "a0"}, {"id": "a1"}]
+    assert binding_conflicts("rows[$i].id", {"rows": inserted, "i": 1}, binding) is not None
+    # the selected row itself was replaced
+    replaced = [{"id": "a0"}, {"id": "x1"}]
+    assert binding_conflicts("rows[$i].id", {"rows": replaced, "i": 1}, binding) is not None
+
+
+def test_a_selection_at_the_end_is_stale_when_that_row_changes():
+    before = [{"id": "a0"}, {"id": "a1"}]
+    from jdsl.ir.expr import binding_conflicts
+
+    binding = {"i": {"rows": fingerprint(before)}}
+    assert binding_conflicts("rows[$i].id", {"rows": [{"id": "a0"}, {"id": "a2"}], "i": 1},
+                             binding) is not None
+
+
+def test_an_out_of_range_append_is_not_stale_but_still_unresolvable():
+    """When the list shrank below the index there is no row at the position; that
+    is an ordinary unresolved ref, not a stale version, and the distinction is
+    reported by the resolver rather than the binding check."""
+    from jdsl.ir.expr import binding_conflicts
+
+    before = [{"id": "a0"}, {"id": "a1"}]
+    binding = {"i": {"rows": fingerprint(before)}}
+    assert binding_conflicts("rows[$i].id", {"rows": [{"id": "a0"}], "i": 1}, binding) is None
+
+
+def test_the_prefix_after_the_selected_row_is_not_part_of_the_binding():
+    """`rows[$i].id` reads one value at `$i`; it does not care that a later row's
+    shape changed."""
+    from jdsl.ir.expr import binding_conflicts
+
+    before = [{"id": "a0"}, {"id": "a1"}]
+    after = [{"id": "a0"}, {"id": "a1", "extra": 1}]
+    # index 0's prefix is just the first row
+    binding = {"i": {"rows": fingerprint(before[:1])}}
+    assert binding_conflicts("rows[$i].id", {"rows": after, "i": 0}, binding) is None
+    # the row at index 1 did change in that version, so its own binding is stale
+    assert binding_conflicts("rows[$i].id", {"rows": after, "i": 1},
+                             {"i": {"rows": fingerprint(before)}}) is not None
