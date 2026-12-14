@@ -250,11 +250,30 @@ def _index_into(cur: Any, key: Any) -> Any:
 
 def _operand(spec: Any, blackboard: dict[str, Any]) -> Any:
     if isinstance(spec, dict) and set(spec) == {"ref"}:
-        val = resolve_path(spec["ref"], blackboard)
-        return None if val is _MISSING else val
+        # Preserve the absence sentinel: collapsing it to `None` makes a missing
+        # field indistinguishable from a stored null, so a guard comparing against
+        # `None` would pass on data it never checked. Comparisons treat `_MISSING`
+        # as not-comparable (see `_compare`), and only `exists` may inspect it.
+        return resolve_path(spec["ref"], blackboard)
     if isinstance(spec, dict) and set(spec) == {"const"}:
         return spec["const"]
     return spec  # bare literal
+
+
+def _compare(op: str, a: Any, b: Any) -> bool:
+    """Apply a comparison, treating an unresolved operand as not-comparable.
+
+    A missing value satisfies no comparison and fails no comparison: both
+    `eq(absent, x)` and `neq(absent, x)` are False, because "the field is not
+    there" is not evidence about what the field holds. `exists` is the operator
+    that asks the question directly.
+    """
+    if a is _MISSING or b is _MISSING:
+        return False
+    try:
+        return bool(_BINARY[op](a, b))
+    except TypeError:
+        return False
 
 
 def evaluate(expr: Any, blackboard: dict[str, Any]) -> bool:
@@ -274,17 +293,15 @@ def evaluate(expr: Any, blackboard: dict[str, Any]) -> bool:
     if op == "in":
         left, right = _pair(op, arg)
         container = _operand(right, blackboard)
+        if container is _MISSING:
+            return False
         try:
             return _operand(left, blackboard) in container
         except TypeError:
             return False
     if op in _BINARY:
         left, right = _pair(op, arg)
-        a, b = _operand(left, blackboard), _operand(right, blackboard)
-        try:
-            return bool(_BINARY[op](a, b))
-        except TypeError:
-            return False
+        return _compare(op, _operand(left, blackboard), _operand(right, blackboard))
     raise ExprError(f"unknown operator {op!r}; allowed: {sorted(VALID_OPERATORS)}")
 
 
