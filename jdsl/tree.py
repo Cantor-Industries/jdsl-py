@@ -191,11 +191,34 @@ class Selector(Node):
     context_system: str | None = None
 
     def _tick(self, ctx: RunContext) -> Status:
+        self._recovered_from: list[str] = []
+
         def body() -> Status:
+            failed: list[str] = []
             for child in self.children:
-                if child.tick(ctx) is Status.SUCCESS: return Status.SUCCESS
+                if child.tick(ctx) is Status.SUCCESS:
+                    # record only on success: a selector where every lane failed
+                    # recovered from nothing and must not claim otherwise.
+                    self._recovered_from = failed
+                    return Status.SUCCESS
+                failed.append(child.effective_id() or child.label())
             return Status.FAILURE
         return self._run_with_context(ctx, body)
+
+    def _trace_meta(self) -> dict[str, Any]:
+        """Name the branches this selector had to skip.
+
+        A recovered run ends SUCCESS, the same status a clean run reports, so
+        without this a reader can only tell them apart by pairing enter/exit
+        events and inferring that a failed child followed by a successful sibling
+        means recovery. Recording the failed branch ids keeps a fallback distinct
+        from a controlled failure and from a clean run.
+        """
+        meta = super()._trace_meta()
+        recovered = getattr(self, "_recovered_from", None)
+        if recovered:
+            meta["recovered_from"] = list(recovered)
+        return meta
 
     def label(self) -> str: return "sel"
     def _children(self) -> list[tuple[str | None, Node]]: return [(None, c) for c in self.children]
