@@ -30,6 +30,8 @@ from jdsl_harness.compiler.admissibility import (
     NO_EVIDENCE,
     NO_NEGATIVE_EVIDENCE,
     NO_SEPARATING_FIELD,
+    PERMITTED,
+    REFUSED,
     SUPPORTED,
     Observation,
     derive_requirement,
@@ -37,7 +39,10 @@ from jdsl_harness.compiler.admissibility import (
 
 
 def obs(acted: bool, state: dict, episode: str = "", tool: str = "cancel") -> Observation:
-    return Observation(tool=tool, acted=acted, state=state, episode_id=episode)
+    """A permitted or refused occurrence. An interrupted one is written out
+    explicitly by the tests that care about it -- a boolean cannot say that."""
+    return Observation(tool=tool, outcome=PERMITTED if acted else REFUSED,
+                       state=state, episode_id=episode)
 
 
 def _mixed() -> list[Observation]:

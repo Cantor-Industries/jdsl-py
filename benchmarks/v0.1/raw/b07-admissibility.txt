@@ -39,3 +39,29 @@ Tier: offline. Deterministic. No model is called.
   The denied run is refused *before* the call: zero tool invocations, and
   the trace names `inadmissible` with what was expected and found — which
   is distinguishable from an unusable ref.
+
+== an absent effect is not automatically a refusal ==
+  as captured                      ep_0=permitted, ep_1=refused, ep_2=permitted
+                                   -> supported {'status': {'const': 'pending'}}
+                                      fields that would separate: ['status']
+
+  prior read failed (ep_2)         ep_0=permitted, ep_1=refused, ep_2=interrupted
+                                   -> ambiguous (nothing emitted)
+                                      fields that would separate: ['email', 'status']
+                                      set aside: ['ep_2']
+  effect call errored (ep_2)       ep_0=permitted, ep_1=refused, ep_2=interrupted
+                                   -> ambiguous (nothing emitted)
+                                      fields that would separate: ['email', 'status']
+                                      set aside: ['ep_2']
+  truncated capture (ep_2)         ep_0=permitted, ep_1=refused, ep_2=interrupted
+                                   -> ambiguous (nothing emitted)
+                                      fields that would separate: ['email', 'status']
+                                      set aside: ['ep_2']
+
+  Only a clean run that finished without the action is a refusal. A
+  failure on the way there, an error in the call itself, or a truncated
+  capture settles nothing about admissibility, so it is excluded from the
+  contrast rather than counted as negative evidence. Where the remaining
+  evidence cannot pick a field, nothing is emitted rather than guessed.
+  Outcomes are 'permitted' / 'refused' / 'interrupted'; only the
+  first two are evidence.

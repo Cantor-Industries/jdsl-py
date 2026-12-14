@@ -77,6 +77,7 @@ class NormEpisode:
     source_digest: str | None = None    # last event hash: a stable episode fingerprint
     user_request: str | None = None     # the user's ask, when the capture recorded one
     inputs: dict[str, Any] = field(default_factory=dict)  # caller inputs at episode start
+    finished: bool = True   # False when the capture has no episode.finished event
 
     def tool_sequence(self) -> list[str]:
         return [s.logical_tool for s in self.steps]
@@ -86,7 +87,7 @@ def normalize_episode(episode: Episode, *, canonical: dict[str, str] | None = No
     """Normalize one episode. `canonical` maps host tool names to logical ids
     (tool canonicalization); unmapped tools keep their host name."""
     canonical = canonical or {}
-    norm = NormEpisode(episode_id=episode.episode_id)
+    norm = NormEpisode(episode_id=episode.episode_id, finished=False)
     env: dict[str, Any] = {}          # cumulative trusted state before the current step
     pending: dict[str, NormStep] = {}  # started tool calls awaiting result, by event id
     index = 0
@@ -145,6 +146,11 @@ def normalize_episode(episode: Episode, *, canonical: dict[str, str] | None = No
             ins, outs = _parse_predict_label(e.payload.get("label", ""))
             norm.decisions.append(ModelDecision(
                 index=index, node_id=e.payload.get("node_id"), inputs=ins, outputs=outs, kind="predict"))
+        elif e.kind == EventKind.EPISODE_FINISHED:
+            # A capture that stops early (a crash, a dropped stream) must not be
+            # read as "the run decided not to act". Absence only means refusal when
+            # the episode actually ran to completion.
+            norm.finished = True
         elif e.kind in (EventKind.ENVIRONMENT_REWARD, EventKind.ENVIRONMENT_VERDICT):
             norm.outcome = e.payload
 

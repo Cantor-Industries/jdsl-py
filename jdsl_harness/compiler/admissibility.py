@@ -5,25 +5,35 @@ requirement. That choice is an inference, so it follows the same discipline as t
 rest of this track: it is supported by independent observations or it is not
 emitted, and it is never allowed to invent a rule the evidence does not show.
 
-The concrete evidence shape: an episode where the action ran, and another episode
-of the same action where it did not. The difference has to be attributable to one
+The concrete evidence shape: an episode where the action ran, and another episode of
+the same action where it was *refused*. The difference has to be attributable to one
 field. If exactly one field on the action's *own resolved arguments* holds a
 consistent value wherever the action ran and never holds that value where it was
-skipped, that field is the candidate requirement.
+refused, that field is the candidate requirement.
 
-Three refusals matter more than the positive case:
+"Did not run" is not the same as "was refused", and conflating them is how an
+invented rule gets emitted. A tool can be absent from an episode because policy
+denied it, or because an earlier step failed, or because the call itself errored,
+or because the capture is truncated. Only the first is evidence; the rest are
+recorded as `INTERRUPTED` and excluded from the contrast entirely.
+
+Four refusals of the *output* matter more than the positive case:
 
 * **no negative evidence** -- the action always ran, so nothing was ever refused
   and there is no contrast to learn from. Emitting a requirement here would invent
   a policy constraint from an absence of data.
-* **the fields do not separate the cases** -- both episodes agree on every field,
-  so the difference is not visible in state and must not be guessed.
+* **the fields do not separate the cases** -- the allowed and refused runs agree on
+  every field, so the difference is not visible in state and must not be guessed.
 * **two fields both separate them** -- they are confounded, and picking either
   would be arbitrary. The result is marked ambiguous and nothing is emitted.
+* **too little evidence to identify a field** -- with a single permitted run, any
+  field unique to it separates. The mechanism reports the claim; the evidence bar
+  (dev validation before emission) is P38's job, which is why `infer_admissibility`
+  defaults to off.
 
 The output is a plain `{path: {"const": value}}` mapping suitable for
 `IRAction.requires`, plus a record of the evidence so a compile report can show
-why an action was or was not fenced.
+why an action was or was not fenced, and which episodes were set aside and why.
 
 This is report-only in the sense that `compile_behavior` does not yet call it: the
 policy world's oracle already encodes its rule in how it behaves, and wiring an
@@ -54,6 +64,10 @@ class AdmissibilityClaim:
     positives: int = 0
     negatives: int = 0
     evidence: list[str] = field(default_factory=list)     # episode ids, for audit
+    # Episodes that settled nothing: a failed earlier step, a failed call, or a
+    # truncated capture. Retained so a report can show what was set aside, rather
+    # than silently treating an absence as a refusal.
+    ignored: list[str] = field(default_factory=list)
 
     @property
     def emitted(self) -> bool:
@@ -65,7 +79,24 @@ class AdmissibilityClaim:
             "requires": self.requires, "separating": self.separating,
             "positives": self.positives, "negatives": self.negatives,
             "emitted": self.emitted, "evidence": self.evidence,
+            "ignored": self.ignored,
         }
+
+
+# What an episode says about whether the effect may run.
+#
+# PERMITTED: the action ran. It is evidence that the state admits it.
+# REFUSED: the episode ran to the point of the action and did not run it, with
+#          everything else succeeding. It is evidence that the state forbids it.
+# INTERRUPTED: the action is absent for a reason unrelated to policy -- an earlier
+#          step failed, the call itself errored, or the capture is truncated. It is
+#          evidence of nothing, and pairing it against a permitted case manufactures
+#          a contrast that does not exist.
+PERMITTED = "permitted"
+REFUSED = "refused"
+INTERRUPTED = "interrupted"
+
+_EVIDENCE = frozenset({PERMITTED, REFUSED})
 
 
 @dataclass
@@ -75,11 +106,30 @@ class Observation:
     `state` is the flat mapping of values the action's arguments resolved to when
     it ran (or would have run). Only what the action itself reads may be used: a
     requirement over an unrelated field would be an invented precondition.
+
+    `outcome` says whether the episode permits the effect, refuses it, or settles
+    nothing. Only permitted/refused are evidence. There is deliberately no boolean
+    shortcut: collapsing ``INTERRUPTED`` into "not permitted" is exactly the defect
+    this models, and a constructor offering it would re-open it quietly.
     """
     tool: str
-    acted: bool                  # True: the tool ran. False: it was skipped/refused
-    state: dict[str, Any]
+    outcome: str
+    state: dict[str, Any] = field(default_factory=dict)
     episode_id: str = ""
+
+    def __post_init__(self) -> None:
+        if self.outcome not in (PERMITTED, REFUSED, INTERRUPTED):
+            raise ValueError(
+                f"unknown observation outcome {self.outcome!r}; expected one of "
+                f"{PERMITTED!r}, {REFUSED!r}, {INTERRUPTED!r}")
+
+    @property
+    def is_evidence(self) -> bool:
+        return self.outcome in _EVIDENCE
+
+    @property
+    def permitted(self) -> bool:
+        return self.outcome == PERMITTED
 
 
 def _flat(state: dict[str, Any], prefix: str = "") -> dict[str, Any]:
@@ -110,41 +160,100 @@ def observations_from_episodes(episodes: list[Any], tool: str) -> list[Observati
     the state the caller supplied, not over an argument the tool was handed — the
     arguments of a refused call do not even exist.
 
-    This deliberately reports one observation per episode, not per tool call, and
-    only for episodes where the tool appears at all (running or not). An episode in
-    which the tool was never reachable would otherwise be an unexplained negative.
+    Absence is classified, not assumed. A tool missing from an episode counts as a
+    refusal only when the episode ran cleanly to the end without it: something else
+    decided not to call it. If an earlier step failed, if the capture is truncated,
+    or if the call itself errored, the episode says nothing about admissibility and
+    is recorded as `INTERRUPTED`. Without that distinction an unrelated fault looks
+    exactly like a policy denial, and the deriver will happily explain the
+    difference using whichever field happens to vary.
+
+    One observation per episode, not per call: an episode with several calls to the
+    same tool still answers the single question "was this effect permitted here?".
     """
     out: list[Observation] = []
     for episode in episodes:
-        inputs: dict[str, Any] = {}
-        ran = False
-        for event in episode.ordered():
-            if getattr(event, "kind", None) == "episode.started":
-                inputs = dict(event.payload.get("inputs") or {})
-            elif getattr(event, "kind", None) == "tool.call.started":
-                if (event.payload.get("tool") or {}).get("host_name") == tool:
-                    ran = True
+        steps = getattr(episode, "steps", None)
+        if steps is not None:
+            # normalized form: per-step success and caller inputs are already parsed
+            calls = [s for s in steps if s.logical_tool == tool]
+            outcome = _classify(calls, steps, finished=getattr(episode, "finished", True))
+            inputs = dict(getattr(episode, "inputs", None) or {})
+        else:
+            inputs, outcome = _classify_events(episode, tool)
         if not inputs:
             continue
-        out.append(Observation(tool=tool, acted=ran, state=inputs,
+        out.append(Observation(tool=tool, outcome=outcome, state=inputs,
                                episode_id=getattr(episode, "episode_id", "")))
     return out
+
+
+def _classify(calls: list[Any], steps: list[Any], *, finished: bool) -> str:
+    """Whether one episode permits, refuses, or settles nothing about the effect."""
+    if calls:
+        # reached the action: it ran, unless the call itself failed
+        return PERMITTED if all(s.ok for s in calls) else INTERRUPTED
+    if not finished:
+        return INTERRUPTED          # truncated capture: the action may be missing
+    if any(not s.ok for s in steps):
+        return INTERRUPTED          # an earlier step failed before the action
+    return REFUSED                  # ran to the end cleanly and did not call it
+
+
+def _classify_events(episode: Any, tool: str) -> tuple[dict[str, Any], str]:
+    """Classify a raw episode when only its events are available."""
+    inputs: dict[str, Any] = {}
+    started: list[str] = []
+    failed: set[str] = set()
+    any_failed = False
+    finished = False
+    for event in episode.ordered():
+        kind = getattr(event, "kind", None)
+        payload = event.payload or {}
+        if kind == "episode.started":
+            inputs = dict(payload.get("inputs") or {})
+        elif kind == "episode.finished":
+            finished = True
+        elif kind == "tool.call.started":
+            name = (payload.get("tool") or {}).get("host_name")
+            if name == tool:
+                started.append(event.event_id)
+        elif kind == "tool.call.failed":
+            any_failed = True
+            if event.parent_event_id in started:
+                failed.add(event.parent_event_id)
+    if started:
+        return inputs, PERMITTED if not failed else INTERRUPTED
+    if not finished or any_failed:
+        return inputs, INTERRUPTED
+    return inputs, REFUSED
 
 
 def derive_requirement(observations: list[Observation], tool: str) -> AdmissibilityClaim:
     """Infer the precondition that separates an action's admissibility.
 
-    `observations` may mix tools; only those for `tool` are used.
+    `observations` may mix tools; only those for `tool` are used. Observations whose
+    outcome settles nothing (`INTERRUPTED`) are dropped *before* the contrast is
+    built: including them as negatives is what let a timed-out read look like a
+    policy refusal.
     """
     relevant = [o for o in observations if o.tool == tool]
     if not relevant:
         return AdmissibilityClaim(tool=tool, verdict=NO_EVIDENCE)
 
-    positives = [o for o in relevant if o.acted]
-    negatives = [o for o in relevant if not o.acted]
+    evidence = [o for o in relevant if o.is_evidence]
+    if not evidence:
+        claim = AdmissibilityClaim(tool=tool, verdict=NO_NEGATIVE_EVIDENCE)
+        claim.ignored = [o.episode_id for o in relevant if o.episode_id]
+        return claim
+
+    positives = [o for o in evidence if o.permitted]
+    negatives = [o for o in evidence if not o.permitted]
     claim = AdmissibilityClaim(
         tool=tool, verdict="", positives=len(positives), negatives=len(negatives),
-        evidence=[o.episode_id for o in relevant if o.episode_id])
+        evidence=[o.episode_id for o in evidence if o.episode_id])
+    claim.ignored = [o.episode_id for o in relevant
+                     if not o.is_evidence and o.episode_id]
 
     if not positives or not negatives:
         # Nothing was ever refused, or nothing ever ran: there is no contrast, and
