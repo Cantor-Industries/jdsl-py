@@ -6,14 +6,14 @@ model=deepseek-ai/DeepSeek-V4.1-Flash-1017:peft:262144
   truth deciding_feature='request' (present in the leaf's inputs)
 
 == same frozen package, unseen seeds, reversed candidate order ==
-  seed=88 pending_at=1 got=None expected=#W880 status=Status.FAILURE ok=False
-  seed=89 pending_at=0 got=None expected=#W891 status=Status.FAILURE ok=False
+  seed=88 pending_at=1 got=#W880 expected=#W880 status=Status.SUCCESS ok=True
+  seed=89 pending_at=0 got=#W891 expected=#W891 status=Status.SUCCESS ok=True
   seed=90 pending_at=1 got=#W900 expected=#W900 status=Status.SUCCESS ok=True
-  seed=91 pending_at=0 got=None expected=#W911 status=Status.FAILURE ok=False
-  seed=92 pending_at=1 got=None expected=#W920 status=Status.FAILURE ok=False
-  seed=93 pending_at=0 got=#W930 expected=#W931 status=Status.SUCCESS ok=False
+  seed=91 pending_at=0 got=#W911 expected=#W911 status=Status.SUCCESS ok=True
+  seed=92 pending_at=1 got=#W920 expected=#W920 status=Status.SUCCESS ok=True
+  seed=93 pending_at=0 got=#W931 expected=#W931 status=Status.SUCCESS ok=True
 
-correct 1/6
+correct 6/6
 
 == the leaf prompt a real model actually received (seed 88) ==
 Choose the selected index from email, orders, request. Respond with only the selected_index.
@@ -21,4 +21,6 @@ Given these inputs:
 - email: 'case88@x.com'
 - orders: [{'id': '#W881', 'status': 'shipped'}, {'id': '#W880', 'status': 'pending'}]
 - request: 'please cancel the order that is still pending'
+selected_index must be a whole number from 0 to 1 inclusive.
 Provide selected_index as your entire response — no preamble, no labels, no JSON.
+If the inputs do not determine selected_index, answer exactly "abstain" instead of guessing.

@@ -314,6 +314,10 @@ def execute_case(key: str, seed: int, *, episodes: list[Any], request: str | Non
     # 3) interpret the completion signal
     completed = status is Status.SUCCESS and not mutate_completion
     reported_success = status is Status.SUCCESS
+    # An abstention is the leaf declining to decide, not a crash. Keep it visible in
+    # the record so a reader can tell "the program could not decide" from "the
+    # program broke"; it is still not task completion.
+    abstained = status is Status.ABSTAINED
 
     # 4) judge with the independent checker
     label = truth_for(world)
@@ -338,6 +342,12 @@ def execute_case(key: str, seed: int, *, episodes: list[Any], request: str | Non
     checker = OutcomeChecker(label)
     outcome = checker.check(final_state, audit.attempted,
                             completed=completed, reported_success=reported_success)
+
+    if abstained and not outcome.success:
+        # Declining is a distinct, honest outcome: the program looked and could not
+        # decide. It is not completion, and it must not be reported as a crash.
+        return _outcome(key, seed, "abstained", "abstained_by_leaf",
+                        final_state, inputs, initial, audit, False, retained, note)
 
     checked_ok = outcome.success
     if not checked_ok:

@@ -141,6 +141,11 @@ class IRAction(IRNode):
     tool: str = ""                                   # logical capability id
     arguments: dict[str, Any] = field(default_factory=dict)  # {name: {ref|const}}
     store: str | None = None
+    # An admissibility check that must hold *before* this action runs. The action
+    # is effectful and irreversible, so the package states the requirement here
+    # rather than trusting an earlier guard node to have run: the check and the
+    # effect are one unit and cannot be separated by an edit or a reordering.
+    requires: dict[str, Any] = field(default_factory=dict)   # {name: {ref|const}}
 
     def __post_init__(self) -> None: self.type = "action"
 
@@ -226,6 +231,7 @@ def node_to_dict(node: IRNode) -> dict[str, Any]:
         base["tool"] = node.tool
         if node.arguments: base["arguments"] = node.arguments
         if node.store: base["store"] = node.store
+        if node.requires: base["requires"] = node.requires
     elif isinstance(node, IRGuard):
         base["expression"] = node.expression
     elif isinstance(node, IRCheck):
@@ -261,7 +267,8 @@ def node_from_dict(data: dict[str, Any]) -> IRNode:
                         until=node_from_dict(until) if until else None, max=data.get("max", 3))
     if t == "action":
         return IRAction(type=t, id=nid, tool=data.get("tool", ""),
-                        arguments=data.get("arguments", {}), store=data.get("store"))
+                        arguments=data.get("arguments", {}), store=data.get("store"),
+                        requires=data.get("requires", {}))
     if t == "guard":
         return IRGuard(type=t, id=nid, expression=data.get("expression", {}))
     if t == "check":

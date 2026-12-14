@@ -12,6 +12,7 @@ recovery, and residualize the rest.
 
 from __future__ import annotations
 
+import re
 from collections import Counter
 from dataclasses import dataclass, field
 from typing import Any
@@ -28,6 +29,11 @@ from jdsl.ir.schema import (
     SignatureInput,
 )
 from jdsl.package.manifest import NodeProvenance
+from jdsl_harness.compiler.admissibility import (
+    AdmissibilityClaim,
+    Observation,
+    derive_requirement,
+)
 from jdsl_harness.compiler.candidates import ACTION, DATAFLOW, GUARD, RECOVERY
 from jdsl_harness.compiler.consolidate import E1, E2, E3, E4, Candidate
 from jdsl_harness.compiler.model import CompilerModel, HeuristicCompilerModel
@@ -56,7 +62,8 @@ def staticize(episodes: list[NormEpisode], candidates: list[Candidate], *,
               name: str = "behavior", model: CompilerModel | None = None,
               compiler_model_id: str | None = None,
               infer_residuals: bool = False,
-              residual_flags: list[ResidualFlag] | None = None) -> CompiledBehavior:
+              residual_flags: list[ResidualFlag] | None = None,
+              infer_admissibility: bool = False) -> CompiledBehavior:
     model = model or HeuristicCompilerModel()
     skeleton = _pick_skeleton(episodes)
     if skeleton is None:
@@ -79,6 +86,10 @@ def staticize(episodes: list[NormEpisode], candidates: list[Candidate], *,
     provenance: list[NodeProvenance] = []
     caps: set[str] = set()
     decisions_by_index = _decisions_by_index(skeleton)
+    # B07: a tool the oracle sometimes skipped has a policy the trace can show.
+    # Default off, like residual inference: a wrong requirement silently refuses
+    # legitimate work, so this is opt-in until the benchmark holds.
+    requirements = _requirements_by_tool(episodes) if infer_admissibility else {}
 
     n_deterministic = 0
     n_model = 0
@@ -104,6 +115,12 @@ def staticize(episodes: list[NormEpisode], candidates: list[Candidate], *,
             n_deterministic += 1
 
         action = _build_action(step, i, dataflow, inputs, caps)
+        if requirements:
+            claim = requirements.get(step.logical_tool)
+            if claim is not None and claim.emitted:
+                # The requirement goes on the action, not a separate node: it is
+                # checked inside the same tick, immediately before the effect.
+                action.requires = dict(claim.requires)
 
         # P35: emit a residual predict + dynamic ref for flagged slots the capture
         # could not explain (host traces carry no decision event, D1). Only when the
@@ -153,6 +170,7 @@ def staticize(episodes: list[NormEpisode], candidates: list[Candidate], *,
 
     root = IRSequence(type="sequence", id=f"{name}_flow", children_=children)
     ir = BehaviorIR(root=root, signatures=signatures)
+    _bind_selection_leaves(ir)
     total = n_deterministic + n_model
     declared_inputs = sorted(set(inputs.values()))
     stats = {
@@ -168,6 +186,57 @@ def staticize(episodes: list[NormEpisode], candidates: list[Candidate], *,
 
 
 # -- skeleton + indexing ------------------------------------------------------
+
+def _bind_selection_leaves(ir: BehaviorIR) -> None:
+    """Tell each selection leaf which collection its index ranges over.
+
+    A residual leaf that answers with a position is consumed as `collection[$name]`
+    somewhere in the package. That use *is* the declaration of the bound: the index
+    is valid only if the collection has a row at it. So the leaf can state the bound
+    in its prompt and refuse an out-of-range answer itself, rather than producing a
+    number that fails later at the ref.
+
+    Only leaves whose output is actually consumed this way are touched, and only
+    when exactly one collection is named, so a leaf whose output is used as a plain
+    number is left alone.
+    """
+    uses: dict[str, set[str]] = {}
+    for node in ir.walk():
+        if not isinstance(node, IRAction):
+            continue
+        for spec in node.arguments.values():
+            if not isinstance(spec, dict) or "ref" not in spec:
+                continue
+            ref = str(spec["ref"])
+            for match in _INDEXED_CONSUMER.finditer(ref):
+                # keep the whole path: the collection is everything before the
+                # bracket, and a nested use (`groups[0].items[$i]`) needs its prefix
+                uses.setdefault(match.group(1), set()).add(ref)
+    for node in ir.walk():
+        if not isinstance(node, IRPredict):
+            continue
+        sig = ir.signatures.get(node.signature or "")
+        if sig is None or sig.output is None:
+            continue
+        schema = sig.output.schema or {}
+        if schema.get("type") != "integer":
+            continue
+        collections: set[str] = set()
+        for path in uses.get(sig.output.name, set()):
+            for match in _INDEXED_CONSUMER.finditer(path):
+                if match.group(1) == sig.output.name:
+                    collections.add(path[:match.start()])
+        if len(collections) != 1:
+            continue        # ambiguous or unused: do not guess a bound
+        sig.context_policy.setdefault("bound_to", collections.pop())
+        # A position that cannot be valid is better declined than guessed, and a
+        # leaf whose inputs do not determine a row can say so.
+        sig.context_policy.setdefault("allow_abstain", True)
+
+
+# `collection[$var]` or `collection[0].items[$var]` -> the var inside each bracket
+_INDEXED_CONSUMER = re.compile(r"\[\$([A-Za-z_][\w]*)\]")
+
 
 def _pick_skeleton(episodes: list[NormEpisode]) -> NormEpisode | None:
     """The representative trajectory: the modal successful tool sequence.
@@ -361,6 +430,27 @@ def _build_action(step: NormStep, i: int, dataflow: dict[tuple[int, str, str], s
     node_id = step.node_id or synth_node_id(step.logical_tool, i)
     return IRAction(type="action", id=node_id, tool=step.logical_tool,
                     arguments=arguments, store=store)
+
+
+def _requirements_by_tool(episodes: list[NormEpisode]) -> dict[str, AdmissibilityClaim]:
+    """Infer each tool's admissibility precondition from the recorded episodes.
+
+    Uses the normalizer's own view: whether the tool ran in an episode, and what
+    that episode's caller inputs were. Only a supported claim is emitted, and an
+    action with no supported claim is left exactly as it was.
+    """
+    tools = sorted({step.logical_tool for ep in episodes for step in ep.steps})
+    claims: dict[str, AdmissibilityClaim] = {}
+    for tool in tools:
+        observations = [
+            Observation(tool=tool, acted=any(s.logical_tool == tool for s in ep.steps),
+                        state=dict(ep.inputs), episode_id=ep.episode_id)
+            for ep in episodes if ep.inputs
+        ]
+        claim = derive_requirement(observations, tool)
+        if claim.emitted:
+            claims[tool] = claim
+    return claims
 
 
 def _recorded_request(episodes: list[NormEpisode]) -> str | None:

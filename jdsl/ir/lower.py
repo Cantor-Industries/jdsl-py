@@ -115,7 +115,8 @@ def _lower_dispatch(node: IRNode, b: RuntimeBindings) -> Node:
                 keyword[k] = v
         args_tuple = tuple(positional[i] for i in sorted(positional)) if positional else ()
         act = Action(fn=b.tool(node.tool), args=args_tuple, kwargs=keyword,
-                     store_as=node.store, raise_ref_error=False)
+                     store_as=node.store, raise_ref_error=False,
+                     requires=_requirement_specs(node.requires))
         return act
     if isinstance(node, IRGuard):
         return Guard(expression=node.expression)
@@ -146,6 +147,13 @@ def _lower_args(arguments: dict[str, Any]) -> dict[str, Any]:
     return out
 
 
+def _requirement_specs(requires: dict[str, Any]) -> dict[str, Any]:
+    """Preconditions stay as data: `Action` resolves the {ref} against the live
+    blackboard at call time, so a requirement is checked against the state the
+    effect actually sees, not a snapshot taken when the tree was lowered."""
+    return dict(requires or {})
+
+
 def _lower_predict(sig: Signature) -> Predict:
     inputs = tuple(sig.inputs)
     sources = {alias: item.source for alias, item in sig.inputs.items()}
@@ -155,7 +163,9 @@ def _lower_predict(sig: Signature) -> Predict:
     return Predict(inputs=inputs, outputs=outputs, instructions=sig.instruction or None,
                    context_system=context_system if isinstance(context_system, str) else None,
                    output_schemas=schemas, signature_id=sig.id,
-                   input_sources=sources, examples=sig.examples)
+                   input_sources=sources, examples=sig.examples,
+                   allow_abstain=bool(sig.context_policy.get("allow_abstain", False)),
+                   bound_to=sig.context_policy.get("bound_to"))
 
 
 def _lower_react(sig: Signature, b: RuntimeBindings, *, max_steps: int = 6) -> React:

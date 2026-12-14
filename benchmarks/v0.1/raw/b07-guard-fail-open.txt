@@ -1,0 +1,24 @@
+Tier: offline. Deterministic. Restricted guard language only, no model.
+
+== the operand no longer collapses absence to null ==
+  _operand(absent ref) is _MISSING: True
+  _operand(null ref)   is _MISSING: False
+
+== verdicts: absent field / present null / present value ==
+  guard                 absent   null  value   before(absent)
+  eq against null        False   True  False      True  <-- changed
+  neq against null       False  False   True     False
+  in a null list         False   True  False      True  <-- changed
+  gte against null       False  False  False     False
+  eq against a value     False  False   True     False
+  in real values         False  False   True     False
+  exists                 False   True   True     False
+  not exists              True  False  False      True
+
+== the proposer's guard on the data it was derived from ==
+  proposed: {'eq': [{'ref': 'order.status'}, None]}
+  on present null : True   (should admit its positives)
+  on absent field : False   (should refuse)
+
+Only the absent case moved, and it moved to refusing. A present null,
+a present value and `exists` all behave as before.

@@ -257,3 +257,38 @@ def test_a_host_capture_with_an_intent_is_not_reported_as_a_leak():
     assert predicts, "no inferred leaf"
     sig = report.compiled.ir.signatures[predicts[0].signature]
     assert "request" in sig.inputs
+
+
+# -- "simple comparison" is subsumed by min/max --------------------------------
+
+def test_a_threshold_that_singles_out_a_row_selects_an_extreme():
+    """The directive's "simple comparison" has no independent content on typed rows.
+
+    If a threshold puts exactly one row on one side and every other row on the
+    other, that row is the max (or min) of the field being compared. So every
+    decision a comparison can make, min/max already makes -- there is nothing extra
+    for it to explain. Recorded here as a property, because it is the reason the
+    transform is *not* in the vocabulary: adding it would only duplicate a verdict.
+    """
+    from jdsl_harness.compiler.transform_hypotheses import _extreme
+
+    items = [{"weight": 5}, {"weight": 9}, {"weight": 2}]
+    # `cut = 6`: only the 9 is over it, and 9 is the maximum
+    assert _extreme("max")({}, items) == 1
+    # `cut = 3`: only the 2 is under it, and 2 is the minimum
+    assert _extreme("min")({}, items) == 2
+
+
+def test_adding_a_redundant_transform_would_erase_a_clean_verdict():
+    """Why this matters: a transform that always agrees with min/max makes every
+    such case *ambiguous*, so the report loses the one explanation it had. A
+    duplicate is not neutral -- it costs a verdict."""
+    from jdsl_harness.compiler.transform_hypotheses import TRANSFORMS
+
+    ranked = [{"weight": 5}, {"weight": 9}, {"weight": 2}]
+    train = [_obs({}, 1, eid="t0", items=ranked)]
+    summary = summarise(evaluate_hypotheses(train))
+    assert summary["deterministic_verdict"] == "max_field"
+    # the vocabulary carries no transform that ties with it on this evidence
+    assert sorted(TRANSFORMS) == ["equality_lookup", "field_extraction",
+                                  "max_field", "min_field"]

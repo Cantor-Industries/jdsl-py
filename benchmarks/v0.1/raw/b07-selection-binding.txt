@@ -6,6 +6,9 @@ Tier: offline. Deterministic. Compiled residual shape, no live model.
   select, refetch IDENTICAL, act         status=SUCCESS  calls=['a0']   reason=None
   select, refetch REORDERED, act         status=FAILURE  calls=[]       reason='stale_selection'
   caller index across refetch            status=SUCCESS  calls=['b0']   reason=None
+  select 0, append a row, act            status=SUCCESS  calls=['a0']   reason=None
+  select 0, drop the last row, act       status=SUCCESS  calls=['a0']   reason=None
+  select 1, insert before it, act        status=FAILURE  calls=[]       reason='stale_selection'
 
 == the fingerprint ==
   two rows                       ece59148a8e08945
@@ -17,4 +20,6 @@ Tier: offline. Deterministic. Compiled residual shape, no live model.
 The check is a version check, not a correctness check. It refuses a
 position that no longer refers to the list it was chosen from; it does
 not know which row is right. An in-range wrong choice is the independent
-checker's job.
+checker's job. What it does depend on is everything up to and including
+the chosen row, so a tail append or removal is correctly not stale: the
+row at the position did not move.

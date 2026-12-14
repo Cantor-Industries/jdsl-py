@@ -14,6 +14,13 @@ Two clearly separate things live here:
   values: a scalar in the context, a field on a candidate row. Nothing here
   parses prose.
 
+  The directive also lists "simple comparison". It is deliberately absent: a
+  threshold that leaves exactly one row on one side selects the maximum (or
+  minimum) of the compared field, so every decision it can make min/max already
+  makes, and adding it would make each such case ambiguous rather than the one
+  clean answer it has. That is recorded as a property test rather than a
+  transform, so the omission is a finding instead of an oversight.
+
 * ``fixture_leaks_answer`` -- a diagnostic on the *evidence*, not a transform. If
   the recorded prompt already spells out which row was chosen, then a model that
   answers correctly proves it can copy, not that it can decide. That is a
