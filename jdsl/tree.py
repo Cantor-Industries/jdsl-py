@@ -407,6 +407,12 @@ class Predict(Node):
         schema = (self.output_schemas or {}).get(key)
         if not schema: return value, True
         typ = schema.get("type")
+        # `bool` is a subclass of `int` in Python, so `True == 1` would pass an
+        # integer schema and select a row the model never chose. A numeric slot
+        # therefore refuses a boolean outright; if the value really is a flag it
+        # belongs in a `boolean`-typed output.
+        if typ in ("integer", "number") and isinstance(value, bool):
+            return value, False
         try:
             if typ == "integer" and not isinstance(value, bool):
                 value = int(str(value).strip())
@@ -419,7 +425,11 @@ class Predict(Node):
         except (TypeError, ValueError):
             return value, False
         enum = schema.get("enum")
-        if enum is not None and value not in enum:
+        if enum is not None and not any(
+                value == allowed and isinstance(value, bool) == isinstance(allowed, bool)
+                for allowed in enum):
+            # Membership alone is not enough: `True == 1`, so a boolean reply
+            # would match a numeric enum. Require the same JSON kind as well.
             return value, False
         if "minimum" in schema and isinstance(value, (int, float)) and value < schema["minimum"]:
             return value, False

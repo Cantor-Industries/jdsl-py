@@ -1,0 +1,36 @@
+Tier: offline. Deterministic. Leaf schema gate only, no model.
+
+== integer schema, several outputs (JSON path) ==
+  json true                status=FAILURE REJECTED
+  json false               status=FAILURE REJECTED
+  json 1 (valid)           status=SUCCESS called with [1]
+  json 0 (valid)           status=SUCCESS called with [0]
+  json 2.0 (float)         status=FAILURE REJECTED
+  json -1                  status=FAILURE REJECTED
+  json "1" (digit text)    status=SUCCESS called with [1]
+  json "order 1"           status=FAILURE REJECTED
+  json [0, 1]              status=FAILURE REJECTED
+
+== integer schema, lone output (raw-text path) ==
+  true                     status=FAILURE REJECTED
+  1.5                      status=FAILURE REJECTED
+  -1                       status=FAILURE REJECTED
+  abc                      status=FAILURE REJECTED
+  empty                    status=FAILURE REJECTED
+  1 (valid)                status=SUCCESS called with [1]
+    1  (padded)            status=SUCCESS called with [1]
+
+== enum membership is by JSON kind, not Python equality ==
+  integer enum [0, 1]      status=FAILURE REJECTED
+  untyped enum [0, 1]      status=FAILURE REJECTED
+  'string enum yes'                        status=SUCCESS called with ['yes']
+
+== unaffected: a boolean belongs in a boolean slot ==
+  boolean schema true      status=SUCCESS called with [True]
+
+== unaffected: no schema keeps free-text pass-through ==
+  untyped output      status=SUCCESS called with ['true']
+
+The gate is necessary and not sufficient. It refuses values that are not
+positions; it cannot refuse a well-typed index that points at the wrong row.
+That case is the independent checker's job, and it is tested separately.
