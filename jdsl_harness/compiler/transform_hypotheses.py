@@ -191,38 +191,52 @@ def _mentions_whole_token(text: str, value: str) -> bool:
 
 
 def fixture_leaks_answer(observations: list[Observation]) -> dict[str, Any]:
-    """Does the recorded prompt already name the chosen row?
+    """Does the recorded prompt already give the answer away?
 
-    This is a property of the fixture, not a capability of the package. It exists
-    so a headline like "the model now scores 6/6" can be checked against the
-    question of *what* it was asked: if the prompt spells out the answer, the
-    experiment measures copying, and the number should not be read as a model
-    resolving an ambiguity.
+    This is a property of the fixture, not a capability of the package. Its purpose
+    is narrow and adversarial: to stop a headline like "the model scores 6/6" from
+    being read as competence when the prompt simply stated the answer.
 
-    Returns which rows were leaked and how, never a decision to act on.
+    There are two ways a prompt can do that, and they are **not** equally
+    diagnostic:
+
+    * **position** -- the prompt names the chosen row's index ("cancel order 1").
+      This is unambiguous copying, and it is what a fixture must not do.
+    * **attribute** -- the prompt shares a value with the chosen row ("the order
+      that is still pending"). This is usually the *intent*: naming the feature is
+      how the task is posed, and no text-only check can tell a legitimate selection
+      criterion from a leak, because a criterion that singles out one row is, by
+      definition, enough to identify it. So this is reported as information, not as
+      a verdict of copying.
+
+    A deterministic transform that resolves the choice from the prompt (e.g. an
+    exact identifier lookup) is already reported by `evaluate_hypotheses`; this
+    function does not duplicate that judgement.
     """
-    leaked_by_index = 0
-    leaked_by_field = 0
-    for obs in observations:
+    leaked_by_position = 0
+    names_an_attribute = 0
+    textful = [o for o in observations
+               if any(isinstance(v, str) for v in o.context.values())]
+    for obs in textful:
         texts = [v for v in obs.context.values() if isinstance(v, str)]
-        if not texts:
-            continue
         if any(_mentions_whole_token(t, str(obs.chosen_index)) for t in texts):
-            leaked_by_index += 1
+            leaked_by_position += 1
             continue
         row = obs.items[obs.chosen_index] if 0 <= obs.chosen_index < len(obs.items) else None
         if isinstance(row, dict) and any(
                 isinstance(v, (str, int)) and not isinstance(v, bool)
                 and _mentions_whole_token(t, str(v))
                 for v in row.values() for t in texts):
-            leaked_by_field += 1
-    total = len([o for o in observations if any(isinstance(v, str) for v in o.context.values())])
+            names_an_attribute += 1
+    total = len(textful)
     return {
         "observations_with_text": total,
-        "answer_in_prompt_as_position": leaked_by_index,
-        "answer_in_prompt_as_field": leaked_by_field,
-        "leaks": leaked_by_index + leaked_by_field,
-        "conclusive": total > 0 and leaked_by_index + leaked_by_field == total,
+        # the conclusive signal: the prompt states the position
+        "answer_in_prompt_as_position": leaked_by_position,
+        # informational: the prompt names a value the chosen row also has (intent)
+        "names_an_attribute": names_an_attribute,
+        "leaks": leaked_by_position,
+        "conclusive": total > 0 and leaked_by_position == total,
     }
 
 

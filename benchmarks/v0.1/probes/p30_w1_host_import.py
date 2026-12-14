@@ -13,6 +13,7 @@ a host-import counterpart" asks for.
 """
 from __future__ import annotations
 
+import copy
 import json
 
 from jdsl import act, ref, root, seq, store
@@ -29,22 +30,32 @@ def host_episodes(world: WorldW1, n: int = 3, capture_id: str = "w1_host") -> li
     literal - exactly what a host adapter records. No predict node, no model.
 
     A real host capture also records the user's ask (`user.message`); the Claude
-    adapter emits one for every prompt. It is included here because a fixture that
-    omits it is not a faithful host capture, and residual inference has no other
-    way to see the feature the choice depends on.
+    adapter emits one for every prompt. The ask states the *intent* ("the order
+    that is still pending"), never a position or an id, so a package that answers
+    it has to read the candidate data rather than copy an answer out of the
+    prompt. Each episode is a different case: the pending row sits elsewhere, so
+    the recorded literal varies and the selection is genuinely dynamic.
     """
     sink = ListTraceSink()
     for i in range(n):
-        chosen = residual_choice(world, i)
-        order_id = world.orders[chosen]["id"]
+        idx = residual_choice(world, i)
+        orders = world.case_orders(i)
+        order_id = orders[idx]["id"]
         sink.events.append(TraceEvent.new(
             kind=EventKind.USER_MESSAGE, actor="user", capture_id=capture_id,
             episode_id=f"ep_{i}",
-            payload={"text": f"please cancel order {chosen}"}))
+            payload={"text": world.request_for(i)}))
+
+        def list_orders(customer_id, _rows=orders):    # noqa: ARG001 - tool signature
+            return copy.deepcopy(_rows)
+
+        def get_order(order_id, _rows=orders):
+            return next(o for o in _rows if o["id"] == order_id)
+
         root("w1").do(seq(
             store(act(world.lookup, email=ref("email")), "customer"),
-            store(act(world.list_orders, customer_id=ref("customer.id")), "orders"),
-            store(act(world.get_order, order_id=order_id), "order"),
+            store(act(list_orders, customer_id=ref("customer.id")), "orders"),
+            store(act(get_order, order_id=order_id), "order"),
         )).run(trace_sink=sink, model=None, episode_id=f"ep_{i}",
                capture_id=capture_id, email=f"c{i}@x.com")
         sink.events.append(TraceEvent.new(

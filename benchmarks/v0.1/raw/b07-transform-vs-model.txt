@@ -6,9 +6,8 @@ Tier: offline. Deterministic. No model is called.
   max_field          abstained          train 0/0  dev 0/0
   min_field          abstained          train 0/0  dev 0/0
   -> deterministic verdict: None
-  -> prompt names the answer: 6/6 observations (position 6, field 0)
-     the prompt states the chosen row, so a correct answer measures copying,
-     not decision-making
+  -> prompt states a position: 0/6 observations
+     the prompt names the selection criterion in 6 case(s): that is the intent, not a leak
 
 == what the package actually carries ==
   model-dependent decisions: 1
@@ -22,9 +21,10 @@ Tier: offline. Deterministic. No model is called.
   max_field          abstained          train 0/0  dev 0/0
   min_field          abstained          train 0/0  dev 0/0
   -> deterministic verdict: None
-  -> prompt names the answer: 0/6 observations (position 0, field 0)
+  -> prompt states a position: 0/6 observations
 
-Reading: on the recorded fixture the prompt states the chosen row, so the 6/6 live
-result shows the leaf now sees the feature, not that a model is required. With the
-answer removed from the prose no approved transform fits, which is where a model
-leaf (or a declared typed input) is actually justified.
+Reading: the prompt names the *intent* ('the order still pending'), not a position or
+an id, so the choice can only be resolved by reading the candidate data. No approved
+deterministic transform reads prose, so none of them explains it: the decision is a real
+residual and a model leaf (or a declared typed input) is where it belongs. Whether a model
+*can* resolve it is a separate, live measurement -- see b07-live-residual-context.

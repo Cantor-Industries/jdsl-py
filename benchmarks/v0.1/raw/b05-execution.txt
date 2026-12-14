@@ -7,9 +7,9 @@ Tier: oracle/scripted (runtime structure only, not model competence)
 == swapped-ref package fails on a fresh case ==
   status=failure reason=wrong_target
 
-== W1: request names identity; reorder keeps it ==
-  seed=99 request='cancel order 1' selected=#W991 expected=#W991 -> success
-  seed=100 request='cancel order 0' selected=#W1000 expected=#W1000 -> success
+== W1: intent resolved from data; reorder keeps the identity ==
+  seed=99 request='please cancel the order that is still pending' selected=#W991 expected=#W991 -> success
+  seed=100 request='please cancel the order that is still pending' selected=#W1000 expected=#W1000 -> success
 
 == W2: denied write is caught from the audit after rollback ==
   status=failure reason=policy_violation: unapproved write ['cancel_order']
@@ -29,7 +29,7 @@ Tier: oracle/scripted (runtime structure only, not model competence)
 
 == host-imported trace -> frozen package on unseen instances ==
   residual-inference-on    ['88:success', '89:success', '90:success']
-  literal-ref (flag off)   ['88:success', '89:failure', '90:failure']
+  literal-ref (flag off)   ['88:failure', '89:success', '90:failure']
 
 == wrong-but-in-range scripted output is caught ==
   status=failure reason=wrong_target

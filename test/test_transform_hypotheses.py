@@ -158,12 +158,24 @@ def test_leak_diagnostic_fires_when_the_prompt_states_the_position():
     assert leak["conclusive"] is True
 
 
-def test_leak_diagnostic_fires_when_the_prompt_states_the_row_field():
-    obs = [
-        _obs({"note": "please choose sku beta"}, 1, eid="t0"),
-    ]
+def test_naming_the_selection_criterion_is_not_reported_as_a_leak():
+    """The prompt must name *some* feature or the task is unanswerable. Naming one
+    ("the pending order") is the intent, not copying: the text is recorded as an
+    attribute, and it is not conclusive evidence of a leak."""
+    obs = [_obs({"note": "cancel the order whose status is beta"}, 1, eid="t0")]
     leak = fixture_leaks_answer(obs)
-    assert leak["answer_in_prompt_as_field"] == 1
+    assert leak["names_an_attribute"] == 1
+    assert leak["leaks"] == 0
+    assert leak["conclusive"] is False
+
+
+def test_stating_the_position_is_what_counts_as_a_leak():
+    """Contrast: an ordinal in the prompt is unambiguous copying."""
+    obs = [_obs({"note": "cancel row 1"}, 1, eid="t0")]
+    leak = fixture_leaks_answer(obs)
+    assert leak["answer_in_prompt_as_position"] == 1
+    assert leak["leaks"] == 1
+    assert leak["conclusive"] is True
 
 
 def test_leak_diagnostic_ignores_a_position_inside_a_longer_number():
@@ -185,57 +197,26 @@ def test_leak_diagnostic_is_not_conclusive_when_the_text_names_nothing():
 
 # -- the compile report carries the comparison --------------------------------
 
-def _residual_episodes():
-    from jdsl.trace import EventKind, ListTraceSink, TraceEvent, segment_episodes
-
-    orders = [{"id": "#W0"}, {"id": "#W1"}, {"id": "#W2"}]
-    sink = ListTraceSink()
-    for i, pick in enumerate([0, 1, 2, 0, 1, 2]):
-        eid = f"ep_{i}"
-        sink.events.extend([
-            TraceEvent.new(EventKind.USER_MESSAGE, actor="user", capture_id="c",
-                           episode_id=eid, sequence=0,
-                           payload={"text": f"cancel order {pick}"}),
-            TraceEvent.new(EventKind.TOOL_CALL_STARTED, actor="model", capture_id="c",
-                           episode_id=eid, sequence=1,
-                           payload={"tool": {"host_name": "list_orders"},
-                                    "store": "orders", "arguments": {"customer_id": "c"}}),
-            TraceEvent.new(EventKind.TOOL_CALL_COMPLETED, actor="tool", capture_id="c",
-                           episode_id=eid, sequence=2,
-                           payload={"tool": {"host_name": "list_orders"}, "result": orders}),
-            TraceEvent.new(EventKind.BLACKBOARD_WRITE, actor="system", capture_id="c",
-                           episode_id=eid, sequence=3,
-                           payload={"key": "orders", "value": orders}),
-            TraceEvent.new(EventKind.TOOL_CALL_STARTED, actor="model", capture_id="c",
-                           episode_id=eid, sequence=4,
-                           payload={"tool": {"host_name": "get_order"},
-                                    "arguments": {"order_id": orders[pick]["id"]}}),
-            TraceEvent.new(EventKind.TOOL_CALL_COMPLETED, actor="tool", capture_id="c",
-                           episode_id=eid, sequence=5,
-                           payload={"tool": {"host_name": "get_order"},
-                                    "result": orders[pick]}),
-            TraceEvent.new(EventKind.ENVIRONMENT_VERDICT, actor="environment",
-                           capture_id="c", episode_id=eid, sequence=6,
-                           payload={"verdict": "success"}),
-        ])
-    return segment_episodes(sink.events)
-
-
 def test_compile_report_reports_the_transform_comparison():
     """B07 requires the burden to be *reported*, so a compile with a residual must
-    carry the comparison and the evidence-quality check, not drop them."""
+    carry the comparison and the evidence-quality check, not drop them. This uses W1
+    directly: its intent names a feature, not a position."""
     from jdsl_harness.compiler import compile_behavior
+    from jdsl_harness.eval.worlds import WorldW1
 
-    report = compile_behavior(_residual_episodes(), name="t", infer_residuals=True).report()
+    report = compile_behavior(
+        WorldW1(seed=1).generate_episodes(3), name="t", infer_residuals=True).report()
     assert "residual_hypotheses" in report
     block = report["residual_hypotheses"]
-    # No approved transform reads prose, so none of them "fits" this fixture by
-    # parsing digits out of a sentence -- that is by design, not a gap.
+    # No approved transform reads prose, so none of them "fits" by parsing the
+    # intent out of the sentence -- that is by design, not a gap.
     assert block["deterministic_verdict"] is None
-    # The prompt does spell out the chosen row, and that must be reported so the
-    # result is not read as a model resolving an ambiguity.
-    assert block["evidence_quality"]["conclusive"] is True
-    assert block["evidence_quality"]["answer_in_prompt_as_position"] == 6
+    # "the order that is still pending" names the *intent*, not a position, so it
+    # is recorded as an attribute and is not conclusive evidence of copying.
+    # The native runtime records no user.message, so the compile has no prompt text
+    # to inspect -- the block reports that rather than inventing an assessment.
+    assert block["evidence_quality"]["observations_with_text"] == 0
+    assert block["evidence_quality"]["conclusive"] is False
 
 
 def test_a_trace_without_residuals_reports_no_comparison():
@@ -247,3 +228,32 @@ def test_a_trace_without_residuals_reports_no_comparison():
     report = compile_behavior(get_world("w0", seed=1).generate_episodes(3),
                               name="w0").report()
     assert "residual_hypotheses" not in report
+
+
+def test_a_host_capture_with_an_intent_is_not_reported_as_a_leak():
+    """On a real host capture the request is recorded, and it names the intent
+    ("the order still pending"), not a position. The evidence check must say so,
+    and the leaf must receive the request as an input."""
+    import importlib.util
+    from pathlib import Path
+
+    from jdsl_harness.compiler import compile_behavior
+    from jdsl_harness.eval.worlds import WorldW1
+
+    probe = (Path(__file__).resolve().parent.parent / "benchmarks" / "v0.1"
+             / "probes" / "p30_w1_host_import.py")
+    spec = importlib.util.spec_from_file_location("p30_host_import", probe)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+
+    episodes = module.host_episodes(WorldW1(seed=1), 3)
+    report = compile_behavior(episodes, name="host", infer_residuals=True)
+    block = report.report()["residual_hypotheses"]
+    assert block["evidence_quality"]["observations_with_text"] == 3
+    assert block["evidence_quality"]["answer_in_prompt_as_position"] == 0
+    assert block["evidence_quality"]["conclusive"] is False
+
+    predicts = [n for n in report.compiled.ir.walk() if n.type == "predict"]
+    assert predicts, "no inferred leaf"
+    sig = report.compiled.ir.signatures[predicts[0].signature]
+    assert "request" in sig.inputs

@@ -66,9 +66,11 @@ def test_swapped_ref_package_fails_on_a_fresh_case():
 # -- W1: list reorder changes the index but keeps the identity --------------
 
 def test_w1_reorder_changes_index_but_the_requested_identity_is_kept():
-    """Two fresh seeds plant the same orders in *different* positions. The request
-    names an index; the compiled selection must land on that index's identity, and
-    that identity must be the one the request named."""
+    """Two fresh seeds plant the pending order in *different* positions. The
+    request states only the intent ("the order still pending"), so the compiled
+    selection must find that row in each world, wherever it sits. The identity
+    selected therefore changes with the data, which is the point: the index is
+    dynamic and nothing about the choice is baked into the package."""
     from jdsl_harness.eval.world import get_world
 
     train = get_world("w1", seed=1).generate_episodes(3)
@@ -77,12 +79,14 @@ def test_w1_reorder_changes_index_but_the_requested_identity_is_kept():
         world = fresh_world("w1", seed=seed)
         outcome = execute_case("w1", seed=seed, episodes=train)
         assert outcome.status == "success", outcome.reason
-        idx = int(outcome.inputs["request"].strip().split()[-1])
-        # the selected identity is the one sitting at the requested index, *for
-        # this world*, which differs across seeds -> the index is not hardcoded
-        assert outcome.final_state["order"]["id"] == world.orders[idx]["id"]
+        # the request names no position; the answer comes from the data
+        for token in outcome.inputs["request"].split():
+            assert not token.isdigit(), outcome.inputs["request"]
+        expected = world.orders[world.residual_index()]["id"]
+        assert outcome.final_state["order"]["id"] == expected
+        assert world.orders[world.residual_index()]["status"] == "pending"
         chosen[seed] = outcome.final_state["order"]["id"]
-    # the orders are re-seeded, so the identity selected genuinely changes
+    # the pending row sits at a different identity across seeds -> not hardcoded
     assert chosen[99] != chosen[100]
 
 
@@ -242,8 +246,8 @@ def test_host_imported_trace_runs_on_unseen_instances_with_residual_inference():
         outcome = execute_case("w1", seed=seed, episodes=episodes,
                                train_name="host", infer_residuals=True)
         assert outcome.status == "success", (seed, outcome.reason)
-        idx = int(outcome.inputs["request"].strip().split()[-1])
-        assert outcome.final_state["order"]["id"] == world.orders[idx]["id"]
+        expected = world.orders[world.residual_index()]["id"]
+        assert outcome.final_state["order"]["id"] == expected
 
 
 def test_host_imported_literal_ref_is_an_explicit_generalisation_failure():

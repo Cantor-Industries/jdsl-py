@@ -76,12 +76,14 @@ def _report(label: str, observations: list[Observation]) -> None:
         suffix = "  (training fit; no independent dev evidence)"
     print(f"  -> deterministic verdict: {verdict!r}{suffix}")
     leak = fixture_leaks_answer(observations)
-    print(f"  -> prompt names the answer: {leak['leaks']}/{leak['observations_with_text']} "
-          f"observations (position {leak['answer_in_prompt_as_position']}, "
-          f"field {leak['answer_in_prompt_as_field']})")
+    print(f"  -> prompt states a position: {leak['answer_in_prompt_as_position']}/"
+          f"{leak['observations_with_text']} observations")
+    if leak["names_an_attribute"]:
+        print(f"     the prompt names the selection criterion in "
+              f"{leak['names_an_attribute']} case(s): that is the intent, not a leak")
     if leak["conclusive"]:
-        print("     the prompt states the chosen row, so a correct answer measures "
-              "copying,\n     not decision-making")
+        print("     the prompt states the chosen row's position, so a correct answer "
+              "measures\n     copying, not decision-making")
     print()
 
 
@@ -112,11 +114,12 @@ def main() -> None:
               for obs in observations]
     _report("same choices, prompt names no row", hidden)
 
-    print("Reading: on the recorded fixture the prompt states the chosen row, so the "
-          "6/6 live\nresult shows the leaf now sees the feature, not that a model is "
-          "required. With the\nanswer removed from the prose no approved transform "
-          "fits, which is where a model\nleaf (or a declared typed input) is actually "
-          "justified.")
+    print("Reading: the prompt names the *intent* ('the order still pending'), not a "
+          "position or\nan id, so the choice can only be resolved by reading the "
+          "candidate data. No approved\ndeterministic transform reads prose, so none "
+          "of them explains it: the decision is a real\nresidual and a model leaf (or "
+          "a declared typed input) is where it belongs. Whether a model\n*can* resolve "
+          "it is a separate, live measurement -- see b07-live-residual-context.")
 
 
 if __name__ == "__main__":

@@ -14,16 +14,23 @@ that measurement.
 What it shows
 -------------
 W1's truth declares ``residual.deciding_feature = "request"``. A host capture
-records only literal tool arguments and no request, so the compiler's inferred
-``predict`` leaf is built from the free *arguments* it saw (``email``, ``orders``).
-The deciding feature never enters the prompt, so the leaf cannot resolve the
-choice: on six unseen seeds with reversed candidate order the real model answered
-"index 0" every time and scored 1/6. Two of the misses are model-output
-validation failures, four are in-range *wrong* selections — a case the
-range/type checks in the runtime cannot catch.
+records only literal tool arguments and no decision event, so the compiler's
+inferred ``predict`` leaf is built from the free *arguments* it saw plus the
+recorded request. Earlier that request was "cancel order 1", which named the
+chosen row: the leaf was correct because the answer was in the prompt, not because
+a model resolved anything.
 
-This is a B07 finding (declared context for semantic leaves), recorded rather
-than fixed here: supplying caller inputs to inferred leaves is feature work.
+W1's request is now an *intent* ("cancel the order that is still pending"). The
+chosen row is the single pending order, so answering requires reading ``status`` off
+the candidate list. On six unseen seeds with the candidate order reversed, the real
+model scores **1/6**. The failure is diagnostic: asked for an index it often
+answers with the field name it was thinking about (``"orders"``), which the leaf's
+output validation rejects, and the rest are in-range wrong indices. A red result is
+a valid result; the point is that it is now measuring resolution rather than
+copying.
+
+This is the B07 acceptance item "W1 host-import success measured with the same
+package on randomized candidate orders" -- measured, and currently failing.
 
     .venv/bin/python benchmarks/v0.1/probes/b07_live_residual_context.py \
         > benchmarks/v0.1/raw/b07-live-residual-context.txt
@@ -108,11 +115,15 @@ def main() -> None:
         loaded = load_package(export_jdsl(compiled.package, Path(tmp) / "pkg"))
         for seed in SEEDS:
             world = get_world("w1", seed=seed)
-            # randomized candidate order: the requested index must still resolve
+            # randomized candidate order: the intent's answer must still resolve,
+            # whichever position the pending row lands in after the shuffle.
             shuffled = copy.deepcopy(world.orders)
             shuffled.reverse()
-            expected = shuffled[world.target_index]["id"]
+            expected_index = next(i for i, row in enumerate(shuffled)
+                                  if row["status"] == "pending")
+            expected = shuffled[expected_index]["id"]
             customer_id = world.customer_id
+            request = world.request_for()
 
             def lookup(email, _cid=customer_id):
                 return {"id": _cid, "email": email}
@@ -125,8 +136,7 @@ def main() -> None:
 
             model = ReasoningOffModel(client)
             ctx = RunContext(
-                blackboard={"email": f"case{seed}@x.com",
-                            "request": f"cancel order {world.target_index}"},
+                blackboard={"email": f"case{seed}@x.com", "request": request},
                 model=model, model_id=MODEL)
             try:
                 status = loaded.as_root({
@@ -135,15 +145,15 @@ def main() -> None:
                     "get_order": get_order,
                 }).tick(ctx)
                 got = (ctx.blackboard.get("order") or {}).get("id")
-                rows.append((seed, world.target_index, got, expected, str(status),
+                rows.append((seed, expected_index, got, expected, str(status),
                              got == expected, model.prompts[0]))
             except Exception as error:  # noqa: BLE001 — a crash is a row, not a stop
-                rows.append((seed, world.target_index, f"{type(error).__name__}: {error}",
+                rows.append((seed, expected_index, f"{type(error).__name__}: {error}",
                              expected, "EXC", False, model.prompts[0] if model.prompts else ""))
 
     print("\n== same frozen package, unseen seeds, reversed candidate order ==")
     for seed, index, got, expected, status, ok, _prompt in rows:
-        print(f"  seed={seed} requested_index={index} got={got} expected={expected} "
+        print(f"  seed={seed} pending_at={index} got={got} expected={expected} "
               f"status={status} ok={ok}")
     correct = sum(row[5] for row in rows)
     print(f"\ncorrect {correct}/{len(rows)}")
