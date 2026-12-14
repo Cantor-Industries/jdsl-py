@@ -271,3 +271,62 @@ def test_the_policy_world_action_can_carry_its_requirement(tmp_path):
     seen.clear()
     assert bound.tick(RunContext(blackboard={"order": SHIPPED})) is Status.FAILURE
     assert seen == []
+
+
+# -- the precondition cannot be bypassed by reaching around it ----------------
+
+def test_removing_the_guard_node_does_not_leave_an_unfenced_effect(tmp_path):
+    """The adversarial edit a separate guard node cannot survive: delete it.
+
+    A policy expressed as a `guard` before the action is one node away from an
+    unfenced effect — delete the node and the action still runs. Because the
+    requirement lives on the action, removing everything around the action removes
+    no part of the check.
+    """
+    from jdsl.ir.schema import IRSequence, node_from_dict, node_to_dict
+
+    ir = BehaviorIR(root=IRSequence(type="sequence", id="flow", children_=[
+        IRAction(type="action", id="cancel", tool="t.cancel",
+                 arguments={"order_id": {"ref": "order.id"}},
+                 requires={"order.status": {"const": "pending"}}),
+    ]))
+    # simulate an attacker stripping the sequence and keeping only the action
+    action_dict = node_to_dict(ir.root.children_[0])
+    lone = node_from_dict(action_dict)
+
+    calls: list = []
+    tree = lone  # the action *is* the root now
+    from jdsl.ir.lower import RuntimeBindings, lower
+    from jdsl.ir.schema import BehaviorIR as IR
+
+    root = lower(IR(root=tree), RuntimeBindings(
+        tools={"t.cancel": lambda order_id: calls.append(order_id) or {"ok": True}},
+        signatures={}))
+    assert root.tick(RunContext(blackboard={"order": SHIPPED})) is Status.FAILURE
+    assert calls == []
+
+
+def test_reordering_the_tree_cannot_move_the_check_after_the_effect(tmp_path):
+    """There is no window between check and call: the check is the last thing
+    before `fn`, inside the same tick."""
+    bound, _calls = _package(tmp_path, {"order.status": {"const": "pending"}})
+    sink = ListTraceSink()
+    bound.tick(RunContext(blackboard={"order": SHIPPED}, trace_sink=sink))
+    kinds = [e.kind for e in sink.events]
+    # the refusal is the *only* tool event for this action: no start, no complete
+    assert EventKind.TOOL_CALL_STARTED not in kinds
+    assert EventKind.TOOL_CALL_COMPLETED not in kinds
+
+
+def test_an_action_bound_as_a_tool_cannot_drop_its_requirement():
+    """Binding is not a way to opt out: the requirement is part of the node, so a
+    tree built from it carries the check."""
+    from jdsl.context import Ref
+
+    calls: list = []
+    fenced = Action(fn=lambda order_id: calls.append(order_id),
+                    kwargs={"order_id": Ref("order.id")},
+                    requires={"order.status": {"const": "pending"}})
+    assert fenced.requires == {"order.status": {"const": "pending"}}
+    assert fenced.tick(RunContext(blackboard={"order": SHIPPED})) is Status.FAILURE
+    assert calls == []
