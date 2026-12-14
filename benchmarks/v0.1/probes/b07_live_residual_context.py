@@ -20,17 +20,23 @@ recorded request. Earlier that request was "cancel order 1", which named the
 chosen row: the leaf was correct because the answer was in the prompt, not because
 a model resolved anything.
 
-W1's request is now an *intent* ("cancel the order that is still pending"). The
-chosen row is the single pending order, so answering requires reading ``status`` off
-the candidate list. On six unseen seeds with the candidate order reversed, the real
-model scores **1/6**. The failure is diagnostic: asked for an index it often
-answers with the field name it was thinking about (``"orders"``), which the leaf's
-output validation rejects, and the rest are in-range wrong indices. A red result is
-a valid result; the point is that it is now measuring resolution rather than
-copying.
+W1's request is an *intent* ("cancel the order that is still pending"). The chosen
+row is the single pending order, so answering requires reading ``status`` off the
+candidate list.
+
+Earlier this probe scored **1/6**: the leaf rejected most replies because the model
+answered with a field name (``"orders"``) rather than an index, and the remaining
+misses were in-range wrong indices. Stating the bound ("a whole number from 0 to 1")
+removed the first failure mode, and the score became **6/6**.
+
+A jump that large deserves a cause, so ``b07_live_intent_ablation`` runs the same
+frozen package twice per seed with opposite intents on identical candidates: "the
+order that is still pending" and "the order that has already shipped". Both are
+**6/6**, which is what rules out the bound doing the work — a bound constrains the
+answer's shape and cannot say which of two rows a request means.
 
 This is the B07 acceptance item "W1 host-import success measured with the same
-package on randomized candidate orders" -- measured, and currently failing.
+package on randomized candidate orders" -- measured, and currently passing.
 
     .venv/bin/python benchmarks/v0.1/probes/b07_live_residual_context.py \
         > benchmarks/v0.1/raw/b07-live-residual-context.txt
