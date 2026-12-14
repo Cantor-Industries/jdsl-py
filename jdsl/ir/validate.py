@@ -10,6 +10,7 @@ than running it.
 from __future__ import annotations
 
 from dataclasses import dataclass, field
+from typing import Any
 
 from jdsl.ir.expr import validate_expr
 from jdsl.ir.schema import (
@@ -96,6 +97,8 @@ def _validate_node(node: IRNode, signatures: dict[str, Signature], report: Valid
         for name, spec in node.arguments.items():
             if isinstance(spec, dict) and not ({"ref", "const"} & set(spec)):
                 report.error(f"action {node.id!r} argument {name!r} is neither a ref nor a const")
+        for name, spec in node.requires.items():
+            _validate_requirement(node, name, spec, report)
 
     if isinstance(node, IRGuard):
         for p in validate_expr(node.expression):
@@ -116,6 +119,30 @@ def _validate_node(node: IRNode, signatures: dict[str, Signature], report: Valid
             caps.update(signatures[node.signature].tools)
             if not isinstance(node.max_steps, int) or node.max_steps < 1 or node.max_steps > _MAX_REACT_STEPS:
                 report.error(f"react node {node.id!r} has an invalid max_steps={node.max_steps!r}")
+
+
+def _validate_requirement(node: IRAction, name: str, spec: Any,
+                          report: ValidationReport) -> None:
+    """An admissibility precondition is a nameable state fact with a comparison.
+
+    The runtime refuses the call when the fact is absent or does not match, so a
+    malformed requirement is not merely useless: it would refuse every run of the
+    action. Reject it at load time instead. The shape is deliberately the same as an
+    argument spec ({ref}/{const}) plus a bare literal, because it is the same kind of
+    thing — a value, from the request or from the state — that must agree.
+    """
+    if not isinstance(name, str) or not name:
+        report.error(f"action {node.id!r} has a requirement with no name")
+        return
+    if isinstance(spec, dict):
+        if "ref" in spec and "const" in spec:
+            report.error(f"action {node.id!r} requirement {name!r} is both a ref and a const")
+        elif "ref" in spec:
+            if not isinstance(spec["ref"], str):
+                report.error(f"action {node.id!r} requirement {name!r} has a non-string ref")
+        elif "const" not in spec:
+            report.error(
+                f"action {node.id!r} requirement {name!r} is neither a ref nor a const")
 
 
 def _validate_signature(sig: Signature, report: ValidationReport) -> None:

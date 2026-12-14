@@ -115,7 +115,8 @@ def _lower_dispatch(node: IRNode, b: RuntimeBindings) -> Node:
                 keyword[k] = v
         args_tuple = tuple(positional[i] for i in sorted(positional)) if positional else ()
         act = Action(fn=b.tool(node.tool), args=args_tuple, kwargs=keyword,
-                     store_as=node.store, raise_ref_error=False)
+                     store_as=node.store, raise_ref_error=False,
+                     requires=_requirement_specs(node.requires))
         return act
     if isinstance(node, IRGuard):
         return Guard(expression=node.expression)
@@ -144,6 +145,13 @@ def _lower_args(arguments: dict[str, Any]) -> dict[str, Any]:
         else:
             out[name] = spec
     return out
+
+
+def _requirement_specs(requires: dict[str, Any]) -> dict[str, Any]:
+    """Preconditions stay as data: `Action` resolves the {ref} against the live
+    blackboard at call time, so a requirement is checked against the state the
+    effect actually sees, not a snapshot taken when the tree was lowered."""
+    return dict(requires or {})
 
 
 def _lower_predict(sig: Signature) -> Predict:

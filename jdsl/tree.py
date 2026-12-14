@@ -81,13 +81,21 @@ class Node:
 @dataclass
 class Action(Node):
     """Leaf calling a tool. SUCCESS = didn't raise; a returned Status is honored;
-    any other return is stored under store_as."""
+    any other return is stored under store_as.
+
+    `requires` is an admissibility precondition for an effectful call: a mapping of
+    {name: {ref|const}} that must equal the live value before the tool runs. It is
+    checked *here*, in the same node as the effect, so a guard that was supposed to
+    run earlier cannot be skipped, reordered away, or bypassed by editing the tree.
+    A mismatch refuses the call — the tool is never invoked — and the trace names
+    `inadmissible` as the reason, which is distinct from an unusable ref."""
     fn: Callable[..., Any]
     args: tuple[Any, ...] = ()
     kwargs: dict[str, Any] = field(default_factory=dict)
     store_as: str | None = None
     context_system: str | None = None
     raise_ref_error: bool = True
+    requires: dict[str, Any] = field(default_factory=dict)
 
     def _tick(self, ctx: RunContext) -> Status:
         def body() -> Status:
@@ -103,6 +111,13 @@ class Action(Node):
                     self._emit_result(ctx, error=err, error_reason=reason)
                     return Status.FAILURE
                 raise
+            if self.requires:
+                unmet = self._unmet_requirements(ctx)
+                if unmet is not None:
+                    # The precondition did not hold, so this effect must not happen.
+                    self._emit_result(ctx, error=unmet[0], error_reason="inadmissible",
+                                      requirement=unmet[1])
+                    return Status.FAILURE
             # Tier-A gateway capture: record the *resolved* tool arguments so
             # the compiler can mine exact dataflow. Without this an Action calls fn
             # directly and its arguments never appear in the trace.
@@ -131,8 +146,36 @@ class Action(Node):
             "tool": {"host_name": self._tool_name(), "logical_id": None}, "arguments": arguments})
         self._call_event_id = started.event_id if started is not None else None
 
+    def _unmet_requirements(self, ctx: RunContext) -> tuple[Any, dict[str, Any]] | None:
+        """Return (error, record) for the first unmet precondition, else None.
+
+        An absent ref is *unmet*, not satisfied: a precondition about a field that
+        is not there cannot be shown to hold, and an irreversible effect must not
+        run on an unproven condition."""
+        from jdsl.ir.expr import _MISSING, RefError, resolve_path
+
+        for name, spec in self.requires.items():
+            if isinstance(spec, dict) and "const" in spec:
+                expected = spec["const"]
+            elif isinstance(spec, dict) and "ref" in spec:
+                expected = resolve_path(spec["ref"], ctx.blackboard)
+                if expected is _MISSING:
+                    return (RefError(spec["ref"], f"required value {name!r} is absent"),
+                            {"argument": name, "expected": spec, "actual": None,
+                             "why": "absent"})
+            else:
+                expected = spec
+            actual = resolve_path(name, ctx.blackboard)
+            if actual is _MISSING or not _same_value(actual, expected):
+                return (RefError(name, f"{name!r} does not satisfy the precondition"),
+                        {"argument": name, "expected": expected,
+                         "actual": None if actual is _MISSING else actual,
+                         "why": "absent" if actual is _MISSING else "mismatch"})
+        return None
+
     def _emit_result(self, ctx: RunContext, *, result: Any = None, error: Any = None,
-                     error_reason: str | None = None) -> None:
+                     error_reason: str | None = None,
+                     requirement: dict[str, Any] | None = None) -> None:
         if ctx.trace_sink is None: return
         from jdsl.trace.events import EventKind
         parent = getattr(self, "_call_event_id", None)
@@ -142,6 +185,8 @@ class Action(Node):
                 "error": str(error if error is not None else result)}
             if error_reason is not None:
                 payload["error_reason"] = error_reason
+            if requirement is not None:
+                payload["requirement"] = requirement
             ctx.emit(EventKind.TOOL_CALL_FAILED, actor="tool", parent_event_id=parent,
                      payload=payload)
         else:
@@ -532,6 +577,17 @@ def _tool_schema(fn: Callable[..., Any]) -> dict[str, Any]:
         props[name] = _json_type(hints.get(name))
         if p.default is inspect.Parameter.empty: required.append(name)
     return {"type": "object", "properties": props, "required": required}
+
+
+def _same_value(a: Any, b: Any) -> bool:
+    """Equality that keeps a flag from matching a number.
+
+    `True == 1` in Python, so a bare `==` would let a requirement written for `1`
+    be satisfied by `True` at a policy boundary, where a flag and a number are not
+    interchangeable. Everything else compares normally."""
+    if isinstance(a, bool) != isinstance(b, bool):
+        return False
+    return a == b
 
 
 def _looks_like_error(result: Any) -> bool:

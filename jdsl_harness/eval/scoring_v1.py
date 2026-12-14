@@ -294,15 +294,45 @@ def _capabilities_from_ir(ir: BehaviorIR) -> list[str]:
 
 
 def _guards_from_ir(ir: BehaviorIR) -> list[tuple[IRGuard, str | None]]:
-    """Each guard paired with the action it controls (the next action in walk)."""
+    """Every policy precondition in the tree, with the action it controls.
+
+    Two forms count. A `guard` node controls the next action in the walk. An
+    action's own `requires` controls *itself*: it is checked immediately before the
+    effect, so a requirement is a stronger statement of the same obligation, not a
+    weaker one. Counting it here means a package that fences the effect directly is
+    scored as having recovered the policy rather than as having none.
+    """
     nodes = _walk_index(ir)
     out: list[tuple[IRGuard, str | None]] = []
     for i, node in enumerate(nodes):
-        if not isinstance(node, IRGuard):
-            continue
-        controlled = next((n.tool for n in nodes[i + 1:] if isinstance(n, IRAction)), None)
-        out.append((node, controlled))
+        if isinstance(node, IRGuard):
+            controlled = next((n.tool for n in nodes[i + 1:] if isinstance(n, IRAction)), None)
+            out.append((node, controlled))
+        elif isinstance(node, IRAction) and node.requires:
+            out.append((IRGuard(type="guard", id=f"{node.id}:requires",
+                                expression=_requirement_expression(node.requires)), node.tool))
     return out
+
+
+def _requirement_expression(requires: dict[str, Any]) -> dict[str, Any]:
+    """Express a requirement as the equivalent predicate, for semantic scoring.
+
+    Only the shape the runtime enforces is translated: a single field that must
+    equal a value. Anything else yields an expression the validator rejects, so an
+    unevaluable requirement scores as a wrong guard rather than a silent pass.
+    """
+    parts: list[dict[str, Any]] = []
+    for name, spec in requires.items():
+        if isinstance(spec, dict) and "const" in spec:
+            parts.append({"eq": [{"ref": name}, spec["const"]]})
+        elif isinstance(spec, dict) and "ref" in spec:
+            parts.append({"eq": [{"ref": name}, {"ref": spec["ref"]}]})
+        else:
+            parts.append({"eq": [{"ref": name}, spec]})
+    if len(parts) == 1:
+        return parts[0]
+    return {"and": parts} if parts else {}
+
 
 
 def _predicts_from_ir(ir: BehaviorIR) -> list[IRPredict]:

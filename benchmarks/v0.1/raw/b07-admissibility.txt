@@ -1,0 +1,41 @@
+Tier: offline. Deterministic. No model is called.
+
+== what the evidence supports ==
+  world  tool              pos  neg  verdict
+  w0     lookup              3    0  no_negative_evidence
+  w0     list_orders         3    0  no_negative_evidence
+  w0     get_order           3    0  no_negative_evidence
+  w1     lookup              3    0  no_negative_evidence
+  w1     list_orders         3    0  no_negative_evidence
+  w1     get_order           3    0  no_negative_evidence
+  w2     lookup              3    0  no_negative_evidence
+  w2     list_orders         3    0  no_negative_evidence
+  w2     get_order           3    0  no_negative_evidence
+  w2     cancel_order        2    1  supported  {'status': {'const': 'pending'}}
+  wb     lookup_customer     3    0  no_negative_evidence
+  wb     list_tickets        3    0  no_negative_evidence
+  wb     open_ticket         3    0  no_negative_evidence
+
+  Only a tool that was *both* allowed and refused at least once has a
+  contrast to learn from. The other worlds never refused these tools,
+  so no requirement is emitted for them — an always-allowed effect is
+  not evidence of a precondition.
+
+== the compiled package ==
+  infer_admissibility=False  fenced={}
+      guard_recall=0.0 guard_precision=None structural_spurious_rate=0.0
+  infer_admissibility=True   fenced={'cancel_order': {'status': {'const': 'pending'}}}
+      guard_recall=1.0 guard_precision=1.0 structural_spurious_rate=0.0
+
+  Flag off: the effect is unfenced and the guard is not recovered.
+  Flag on : the requirement is inferred from the recorded refusals and
+            travels on the action itself, so the policy is recovered.
+
+== the requirement is enforced on the effect ==
+  the action in the package carries: {'cancel_order': {'status': {'const': 'pending'}}}
+  status=pending  -> SUCCESS  tool_calls=1 reason=None
+  status=shipped  -> FAILURE  tool_calls=0 reason='inadmissible' requirement={'argument': 'status', 'expected': 'pending', 'actual': 'shipped', 'why': 'mismatch'}
+
+  The denied run is refused *before* the call: zero tool invocations, and
+  the trace names `inadmissible` with what was expected and found — which
+  is distinguishable from an unusable ref.

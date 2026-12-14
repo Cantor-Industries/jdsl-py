@@ -44,7 +44,8 @@ def compile_behavior(episodes: list[Episode], *, name: str = "behavior",
                      model: CompilerModel | None = None, compiler_model_id: str | None = None,
                      capture_fidelity: str = "F3", version: str = "0.1.0",
                      held_out_fraction: float | None = None,
-                     infer_residuals: bool = False) -> CompileResult:
+                     infer_residuals: bool = False,
+                     infer_admissibility: bool = False) -> CompileResult:
     """Run the whole compiler pipeline over canonical trace episodes.
 
     P33: with `held_out_fraction` set (e.g. 0.33), episodes are split by a
@@ -72,7 +73,8 @@ def compile_behavior(episodes: list[Episode], *, name: str = "behavior",
         hypotheses = summarise(evaluate_hypotheses(observations))
         hypotheses["evidence_quality"] = fixture_leaks_answer(observations)
     compiled = staticize(train, candidates, name=name, model=model, compiler_model_id=compiler_model_id,
-                         infer_residuals=infer_residuals, residual_flags=residual_flags)
+                         infer_residuals=infer_residuals, residual_flags=residual_flags,
+                         infer_admissibility=infer_admissibility)
     report = verify(compiled, train, required_capabilities=set(compiled.required_capabilities))
     held_report = (verify(compiled, held_out, required_capabilities=set(compiled.required_capabilities))
                    if held_out else None)

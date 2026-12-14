@@ -76,6 +76,7 @@ class NormEpisode:
     outcome: dict[str, Any] | None = None
     source_digest: str | None = None    # last event hash: a stable episode fingerprint
     user_request: str | None = None     # the user's ask, when the capture recorded one
+    inputs: dict[str, Any] = field(default_factory=dict)  # caller inputs at episode start
 
     def tool_sequence(self) -> list[str]:
         return [s.logical_tool for s in self.steps]
@@ -91,7 +92,12 @@ def normalize_episode(episode: Episode, *, canonical: dict[str, str] | None = No
     index = 0
 
     for e in episode.ordered():
-        if e.kind == EventKind.BLACKBOARD_WRITE:
+        if e.kind == EventKind.EPISODE_STARTED:
+            # The caller's inputs are the state a policy is a rule *over*. A tool
+            # that ran in one episode and not another differs here, so this is where
+            # an admissibility requirement can be supported by evidence.
+            norm.inputs = dict(e.payload.get("inputs") or {})
+        elif e.kind == EventKind.BLACKBOARD_WRITE:
             env[e.payload["key"]] = e.payload.get("value")
         elif e.kind == EventKind.USER_MESSAGE:
             # Host adapters and the JSONL importer record the user's ask as
