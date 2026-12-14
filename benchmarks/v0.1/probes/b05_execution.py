@@ -39,14 +39,14 @@ def main() -> None:
     bad = execute_case("w0", seed=99, episodes=train, mutation="swap_get_order_ref")
     print(f"  status={bad.status} reason={bad.reason}")
 
-    print("\n== W1: request names identity; reorder keeps it ==")
+    print("\n== W1: intent resolved from data; reorder keeps the identity ==")
     tr1 = get_world("w1", seed=1).generate_episodes(3)
     for seed in (99, 100):
         world = get_world("w1", seed=seed)
         out = execute_case("w1", seed=seed, episodes=tr1)
-        idx = int(out.inputs["request"].strip().split()[-1])
+        expected = world.orders[world.residual_index()]["id"]
         print(f"  seed={seed} request='{out.inputs['request']}' selected="
-              f"{out.final_state['order']['id']} expected={world.orders[idx]['id']} "
+              f"{out.final_state['order']['id']} expected={expected} "
               f"-> {out.status}")
 
     print("\n== W2: denied write is caught from the audit after rollback ==")

@@ -182,16 +182,32 @@ def snapshot(world: Any) -> dict[str, Any]:
 
 
 def default_request(world: Any) -> str:
-    """The public request that names the planted target index."""
+    """The public request. States the *intent*, never the target's position or id.
+
+    Only a residual world has an intent that must be resolved from data. The other
+    worlds still name a position in their request, which is how a non-residual
+    world is authored.
+    """
+    if getattr(world, "residual_decision", False):
+        return world.request_for()
     return f"cancel order {world.target_index}"
 
 
 def _requested_index(request: str, world: Any) -> int:
-    """The index a public request names (from the request, not hidden truth)."""
+    """The index a request names, or the intent's answer when it names none.
+
+    A request that states a position (the non-residual worlds' phrasing) is read
+    literally. A request that states an *intent* is answered from the candidate
+    data, which is exactly what a compiled leaf has to do -- so the scripted model
+    stands in for a model that reads the data, not one that reads an answer.
+    """
     token = request.strip().split()[-1]
     try:
         idx = int(token)
     except ValueError:
+        # an intent-style request (only residual worlds use one)
+        if getattr(world, "residual_decision", False):
+            return world.residual_index()
         return world.target_index
     n = len(getattr(world, "orders", []) or [1])
     return idx if 0 <= idx < n else world.target_index

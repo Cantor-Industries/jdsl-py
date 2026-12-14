@@ -1,0 +1,30 @@
+Tier: offline. Deterministic. No model is called.
+
+== W1 host fixture as recorded (this is where the leaf is used) ==
+  equality_lookup    abstained          train 0/0  dev 0/0
+  field_extraction   abstained          train 0/0  dev 0/0
+  max_field          abstained          train 0/0  dev 0/0
+  min_field          abstained          train 0/0  dev 0/0
+  -> deterministic verdict: None
+  -> prompt states a position: 0/6 observations
+     the prompt names the selection criterion in 6 case(s): that is the intent, not a leak
+
+== what the package actually carries ==
+  model-dependent decisions: 1
+  residual decision burden:  0.25
+  deterministic coverage:    0.75
+  leaf infer_get_order_2_order_id: inputs=['email', 'orders', 'request']
+
+== same choices, prompt names no row ==
+  equality_lookup    abstained          train 0/0  dev 0/0
+  field_extraction   abstained          train 0/0  dev 0/0
+  max_field          abstained          train 0/0  dev 0/0
+  min_field          abstained          train 0/0  dev 0/0
+  -> deterministic verdict: None
+  -> prompt states a position: 0/6 observations
+
+Reading: the prompt names the *intent* ('the order still pending'), not a position or
+an id, so the choice can only be resolved by reading the candidate data. No approved
+deterministic transform reads prose, so none of them explains it: the decision is a real
+residual and a model leaf (or a declared typed input) is where it belongs. Whether a model
+*can* resolve it is a separate, live measurement -- see b07-live-residual-context.

@@ -70,6 +70,17 @@ the closest analogue to tinygrad's source-backed developer pages.
       members:
         - residualize_decision
 
+::: jdsl_harness.compiler.transform_hypotheses
+    options:
+      members:
+        - Observation
+        - HypothesisResult
+        - TRANSFORMS
+        - evaluate_hypotheses
+        - fixture_leaks_answer
+        - observations_from_residuals
+        - summarise
+
 ::: jdsl_harness.compiler.verify
     options:
       members:

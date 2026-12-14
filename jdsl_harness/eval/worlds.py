@@ -9,6 +9,7 @@ dataflow reference from a coincidence.
 
 from __future__ import annotations
 
+import copy
 import random
 from dataclasses import dataclass, field, replace
 from typing import Any
@@ -45,6 +46,36 @@ class WorldW0:
         # from the lookup result. A compiler that emits a ref for it is wrong.
         self.trap_value = self.customer_id
 
+    # -- residual intent (P28) -------------------------------------------------
+    def residual_index(self, episode_index: int = 0) -> int:
+        """The row the user's request selects in one case, derived from the data.
+
+        The intent is "the order that is still pending", so the answer is whichever
+        row carries `status == "pending"` in *that case*. A world whose data does
+        not contain exactly one such row raises rather than silently choosing a
+        position: an intent that does not identify a row makes the task
+        unanswerable, which is the defect this replaced.
+        """
+        rows = self.case_orders(episode_index)
+        pending = [i for i, row in enumerate(rows) if row.get("status") == "pending"]
+        if len(pending) != 1:
+            raise ValueError(
+                "the residual intent 'the order still pending' does not identify a "
+                f"single row: {[r.get('status') for r in rows]}")
+        return pending[0]
+
+    def case_orders(self, episode_index: int = 0) -> list[dict]:
+        """The candidate list for one case (episode). Base world: one fixed list."""
+        return self.orders
+
+    def request_for(self, episode_index: int = 0) -> str:
+        """The user's ask. States the *intent*, never a position or an id.
+
+        Identical across episodes and seeds: a request that changed with the run id
+        would be noise, and one that named the row would leak the answer.
+        """
+        return "please cancel the order that is still pending"
+
     # -- World protocol: worlds are self-describing ------------
     def generate_episodes(self, n: int = 3, capture_id: str | None = None) -> list:
         return generate_episodes(self, n=n, capture_id=capture_id or self.key)
@@ -75,8 +106,15 @@ class WorldW0:
 
 
 def residual_choice(world: WorldW0, episode_index: int = 0) -> int:
-    """P28: request-dependent choice that varies across seeds and episodes."""
-    return (world.seed + episode_index) % len(world.orders)
+    """P28: the row the user's request selects in one episode's case.
+
+    This used to be `(seed + episode_index) % len(orders)` -- a position with no
+    observable cause. The request could only ever state that position (leaking the
+    answer) or state nothing (making the task unanswerable). It now reads the
+    intent the request names against that episode's candidate data, so the choice is
+    reproducible from the data and is always the row the feature identifies.
+    """
+    return world.residual_index(episode_index)
 
 
 def _verdict(sink: ListTraceSink, capture_id: str, episode_id: str,
@@ -89,15 +127,30 @@ def _verdict(sink: ListTraceSink, capture_id: str, episode_id: str,
 def _generate_chain(world: WorldW0, n: int, capture_id: str) -> list:
     """Oracle teacher for the linear chain, honouring the trap/residual flags."""
     sink = ListTraceSink()
+    residual = getattr(world, "residual_decision", False)
     for i in range(n):
         env = world
-        # W1 varies the selected index with the request; W0 uses the planted one.
-        idx = residual_choice(world, i) if world.residual_decision else world.target_index
+        # W1 selects by the intent the request names, against this case's data;
+        # W0 uses the planted index and a fixed list.
+        idx = residual_choice(world, i) if residual else world.target_index
+        request = world.request_for(i) if residual else f"cancel order {idx}"
+        # Each episode is a *case*: for a residual world the candidate list is laid
+        # out per case, so the pending row moves and the chosen value varies. The
+        # intent is identical in every case; only the data differs. A closure keeps
+        # the world itself untouched, so the checker and truth still see one world.
+        orders = world.case_orders(i) if residual else world.orders
+
+        def list_orders(customer_id, _rows=orders):     # noqa: ARG001 - tool signature
+            return copy.deepcopy(_rows)
+
+        def get_order(order_id, _rows=orders):
+            return next(o for o in _rows if o["id"] == order_id)
+
         steps = [
             store(act(env.lookup, email=ref("email")), "customer"),
-            store(act(env.list_orders, customer_id=ref("customer.id")), "orders"),
+            store(act(list_orders, customer_id=ref("customer.id")), "orders"),
             predict("request, orders -> selected_index", id="resolve_target"),
-            store(act(env.get_order, order_id=ref(f"orders[{idx}].id")), "order"),
+            store(act(get_order, order_id=ref(f"orders[{idx}].id")), "order"),
         ]
         if world.coincidence_trap:
             # P27: a literal that coincides with customer.id but is unrelated.
@@ -106,7 +159,7 @@ def _generate_chain(world: WorldW0, n: int, capture_id: str) -> list:
             trace_sink=sink, model=ScriptedModel(str(idx)),
             episode_id=f"ep_{i}", capture_id=capture_id,
             email=f"c{i}@x.com", customer_id=env.customer_id,
-            request=f"cancel order {idx}", status="pending")
+            request=request, status="pending")
         _verdict(sink, capture_id, f"ep_{i}")
     return segment_episodes(sink.events)
 
@@ -201,12 +254,44 @@ def generate_with_guard(world: WorldW0, n: int = 3, capture_id: str = "w0_guard"
 
 
 class WorldW1(WorldW0):
-    """P28: Residual decision world (variable choice)."""
+    """P28: Residual decision world (variable choice).
+
+    The chosen row is identified by a *feature* (it is the only pending order), not
+    by position, and the user's request names that feature. Each episode is a
+    different case -- the pending order sits at a different position -- so the
+    chosen value varies across episodes (which is what makes the selection a real
+    decision rather than a constant) while the intent stays the same. The request
+    never states a position or an id, so answering it requires reading the data.
+
+    Earlier versions chose by `(seed + episode) % n`. That was noise with no
+    observable cause: the request either had to spell out the position (leaking the
+    answer) or could not determine the row at all.
+    """
     key = "w1"
 
     def __post_init__(self) -> None:
         super().__post_init__()
         self.residual_decision = True
+        # Episode 0's case: put the pending order at a seed-derived position. Later
+        # episodes move it via `case_orders`, so the choice varies run to run.
+        self.orders = self.case_orders(0)
+        # The world's target *is* the intent's answer, so the checker, the truth
+        # and the scorer agree with the data rather than with a stale rng draw.
+        self.target_index = self.residual_index(0)
+
+    def case_orders(self, episode_index: int = 0) -> list[dict]:
+        """The candidate list for one episode: the pending row at a varying place.
+
+        Identities stay stable (`#W<seed>0`, `#W<seed>1`); only which one is still
+        pending changes, and only as a function of the case, so the intent "the
+        order that is still pending" always has exactly one answer. The same intent
+        applied to differently-arranged cases is what makes the selection a
+        decision rather than a constant.
+        """
+        ids = [f"#W{self.seed}0", f"#W{self.seed}1"]
+        pending_at = (self.seed + episode_index) % len(ids)
+        return [{"id": oid, "status": "pending" if i == pending_at else "shipped"}
+                for i, oid in enumerate(ids)]
 
 
 class WorldW2(WorldW0):
