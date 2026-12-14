@@ -164,7 +164,7 @@ class Action(Node):
         # raises a classified error so a bad selection is distinguishable from an
         # input the caller never supplied.
         from jdsl.ir.expr import resolve_or_raise
-        return resolve_or_raise(value.name, ctx.blackboard)
+        return resolve_or_raise(value.name, ctx.blackboard, ctx.bindings)
 
 
 @dataclass
@@ -338,6 +338,7 @@ class Predict(Node):
                 self._emit_model_response(ctx, parent_event_id=parent, elapsed_ms=_ms_float(t0),
                                           raw_output=text, parsed_output=value, status=Status.SUCCESS)
                 ctx.blackboard.set(self.outputs[0], value, writer=self.label())
+                self._record_bindings(ctx)
                 return Status.SUCCESS
             parsed = self._parse(text)
             if parsed is None:
@@ -359,6 +360,7 @@ class Predict(Node):
                                       raw_output=text, parsed_output=coerced, status=Status.SUCCESS)
             for key, value in coerced.items():
                 ctx.blackboard.set(key, value, writer=self.label())
+            self._record_bindings(ctx)
             return Status.SUCCESS
         return self._run_with_context(ctx, body)
 
@@ -434,6 +436,28 @@ class Predict(Node):
         if "minimum" in schema and isinstance(value, (int, float)) and value < schema["minimum"]:
             return value, False
         return value, True
+
+    def _record_bindings(self, ctx: RunContext) -> None:
+        """Bind each integer output to the version of every collection it read.
+
+        A position is only meaningful against one version of a list, so record the
+        contents fingerprint of each list input now. The consumer revalidates it
+        before using the index; see `binding_conflicts`.
+        """
+        from jdsl.ir.expr import fingerprint, resolve_path
+
+        for out in self.outputs:
+            value = ctx.blackboard.get(out)
+            if not isinstance(value, int) or isinstance(value, bool):
+                continue
+            bound: dict[str, str] = {}
+            for name in self.inputs:
+                source = (self.input_sources or {}).get(name, name).removeprefix("blackboard.")
+                collection = resolve_path(source, ctx.blackboard)
+                if isinstance(collection, (list, tuple)):
+                    bound[source] = fingerprint(collection)
+            if bound:
+                ctx.bindings[out] = bound
 
     def label(self) -> str:
         return f"predict({', '.join(self.inputs)} -> {', '.join(self.outputs)})"

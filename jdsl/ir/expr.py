@@ -29,6 +29,8 @@ non-negative: it is a row number, not a from-the-end offset::
 
 from __future__ import annotations
 
+import hashlib
+import json
 import re
 from typing import Any
 
@@ -128,13 +130,69 @@ class RefInvalid(RefError):
     reason = "invalid_selection"
 
 
-def resolve_or_raise(path: str, blackboard: dict[str, Any]) -> Any:
+class RefStale(RefError):
+    """The selection was made against a different version of the collection."""
+    reason = "stale_selection"
+
+
+def fingerprint(value: Any) -> str:
+    """A stable identity for a collection's *contents*.
+
+    Used to bind a selection to the version of the list it was chosen from. Two
+    fetches of unchanged data produce the same fingerprint (a refresh is not a
+    change); a reordering, insertion or removal produces a different one. Falls
+    back to a repr hash for values JSON cannot encode, so it never raises.
+    """
+    try:
+        payload = json.dumps(value, sort_keys=True, separators=(",", ":"), default=repr)
+    except (TypeError, ValueError):
+        payload = repr(value)
+    return hashlib.sha256(payload.encode("utf-8")).hexdigest()
+
+
+def resolve_or_raise(path: str, blackboard: dict[str, Any],
+                     bindings: dict[str, dict[str, str]] | None = None) -> Any:
     """`resolve_path`, but raise a classified `RefError` instead of returning the
-    sentinel. Used by compiled actions so a bad ref becomes a named failure."""
+    sentinel. Used by compiled actions so a bad ref becomes a named failure.
+
+    `bindings` (output variable -> {collection path: fingerprint}) makes the
+    resolution *version-aware*: a selection recorded against one version of a
+    list is refused once that list has been replaced with different contents."""
+    if bindings:
+        stale = binding_conflicts(path, blackboard, bindings)
+        if stale is not None:
+            raise stale
     value = resolve_path(path, blackboard)
     if value is _MISSING:
         raise RefError.classify(path, blackboard) or RefUnresolved(path, "unresolved ref")
     return value
+
+
+def binding_conflicts(path: str, blackboard: dict[str, Any],
+                      bindings: dict[str, dict[str, str]]) -> RefStale | None:
+    """Return a `RefStale` if `path` indexes with a variable that was bound to a
+    collection version the blackboard no longer holds. `None` when the path uses
+    no bound variable, or every bound collection is unchanged.
+
+    The check is on the *prefix* the selection was made against, so it works for
+    a nested selection too (`items[$i]` binds `groups[$g].items`). A prefix that
+    is itself unresolvable is left to the ordinary resolution, which reports it
+    as unresolved rather than stale.
+    """
+    for match in _PATH_TOKEN.finditer(path):
+        tok = match.group(0)
+        if tok.startswith("[") and tok[1:-1].strip().startswith("$"):
+            # the collection is everything before this bracket, sliced from the
+            # original path so nested selectors keep their exact spelling
+            # (`groups[0].items` — rebuilding from tokens would lose the dot).
+            collection = path[:match.start()]
+            expected = bindings.get(tok[1:-1].strip()[1:], {}).get(collection)
+            if expected is not None:
+                current = resolve_path(collection, blackboard)
+                if current is not _MISSING and fingerprint(current) != expected:
+                    return RefStale(
+                        path, "the collection changed after the selection was made")
+    return None
 
 
 def resolve_path(path: str, blackboard: dict[str, Any]) -> Any:
@@ -278,5 +336,6 @@ def _validate(expr: Any, problems: list[str]) -> None:
             problems.append(f"{op!r} needs two operands")
 
 
-__all__ = ["evaluate", "resolve_path", "resolve_or_raise", "RefError", "RefUnresolved",
-           "RefInvalid", "validate_expr", "ExprError", "VALID_OPERATORS"]
+__all__ = ["evaluate", "resolve_path", "resolve_or_raise", "binding_conflicts",
+           "fingerprint", "RefError", "RefUnresolved", "RefInvalid", "RefStale",
+           "validate_expr", "ExprError", "VALID_OPERATORS"]
