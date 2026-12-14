@@ -11,7 +11,7 @@
 
 == E04: runner flags, v1 columns, denominators ==
   v0 columns (10): ['world', 'seed', 'compile_ok', 'replay_coverage', 'ref_precision', 'ref_recall', 'spurious_rate', 'caps_match', 'residual_recovered', 'guard_recovered']
-  all columns (20): ['world', 'seed', 'compile_ok', 'replay_coverage', 'ref_precision', 'ref_recall', 'spurious_rate', 'caps_match', 'residual_recovered', 'guard_recovered', 'v1_ref_precision', 'v1_ref_recall', 'v1_binding_accuracy', 'v1_input_accuracy', 'v1_structural_spurious_rate', 'v1_guard_recall', 'v1_guard_precision', 'v1_residual_recall', 'v1_residual_precision', 'v1_zero_invented']
+  all columns (22): ['world', 'seed', 'compile_ok', 'replay_coverage', 'ref_precision', 'ref_recall', 'spurious_rate', 'caps_match', 'residual_recovered', 'guard_recovered', 'v1_ref_precision', 'v1_ref_recall', 'v1_binding_accuracy', 'v1_input_accuracy', 'v1_structural_spurious_rate', 'v1_guard_recall', 'v1_guard_precision', 'v1_residual_recall', 'v1_residual_precision', 'v1_zero_invented', 'capture_tier', 'infer_residuals']
   w1 flag off: residual_recovered=[True, True, True]
   w1 flag on : residual_recovered=[True, True, True]
 

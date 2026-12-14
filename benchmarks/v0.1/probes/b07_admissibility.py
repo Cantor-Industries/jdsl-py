@@ -26,7 +26,6 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[4]))
 from jdsl.context import RunContext
 from jdsl.ir.schema import IRAction
 from jdsl.trace import EventKind, ListTraceSink
-from jdsl.tree import Status
 from jdsl_harness.compiler import compile_behavior
 from jdsl_harness.compiler.admissibility import (
     derive_requirement,
@@ -105,7 +104,7 @@ def main() -> None:
                "cancel_order": cancel_order},
         signatures=bound.signatures))
 
-    for label, status in (("allowed", "pending"), ("denied", "shipped")):
+    for status in ("pending", "shipped"):
         calls.clear()
         sink = ListTraceSink()
         ctx = RunContext(blackboard={"email": "a@x.com", "request": "cancel my order",
