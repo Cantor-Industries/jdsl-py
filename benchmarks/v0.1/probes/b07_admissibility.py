@@ -119,6 +119,88 @@ def main() -> None:
     print("  the trace names `inadmissible` with what was expected and found — which")
     print("  is distinguishable from an unusable ref.")
 
+    _evidence_classification(world)
+
+
+def _evidence_classification(world) -> None:
+    """A tool that is absent from an episode is not automatically a refusal.
+
+    Three captures are constructed from the policy world's own episodes, differing
+    only in *why* the effect is missing. The middle one is the defect this closes:
+    a prior read times out, the effect is never reached, and — before the fix — the
+    deriver counted that as a policy refusal and explained the contrast using
+    whichever caller input happened to differ.
+    """
+    import copy
+
+    from jdsl_harness.compiler.admissibility import (
+        INTERRUPTED,
+        PERMITTED,
+        REFUSED,
+    )
+
+    episodes = world.generate_episodes(3)
+    print("\n== an absent effect is not automatically a refusal ==")
+
+    def classify(batch, label: str) -> None:
+        observations = observations_from_episodes(batch, "cancel_order")
+        claim = derive_requirement(observations, "cancel_order")
+        outcomes = ", ".join(f"{o.episode_id}={o.outcome}" for o in observations)
+        print(f"  {label:32s} {outcomes}")
+        print(f"  {'':32s} -> {claim.verdict}"
+              + (f" {claim.requires}" if claim.requires else " (nothing emitted)"))
+        if claim.separating:
+            print(f"  {'':32s}    fields that would separate: {claim.separating}")
+        if claim.ignored:
+            print(f"  {'':32s}    set aside: {claim.ignored}")
+
+    classify(episodes, "as captured")
+    print()
+
+    # the defect: a prior read times out and the effect is never reached, so it is
+    # missing from the episode for a reason that has nothing to do with policy
+    broken = copy.deepcopy(list(episodes))
+    kept = []
+    for event in broken[2].events:
+        payload = event.payload or {}
+        host = (payload.get("tool") or {}).get("host_name")
+        if host == "cancel_order":
+            continue                      # the effect never happened
+        if event.kind in ("node.enter", "node.exit") and "cancel_order" in str(
+                payload.get("label", "")):
+            continue
+        if event.kind == "tool.call.completed" and host == "get_order":
+            event.kind = "tool.call.failed"
+            event.payload = {"tool": {"host_name": "get_order"}, "error": "timeout"}
+        kept.append(event)
+    broken[2].events = kept
+    classify(broken, "prior read failed (ep_2)")
+
+    # the effect itself was attempted and errored: a tool fault, not a denial
+    timed_out = copy.deepcopy(list(episodes))
+    for event in timed_out[2].events:
+        if (event.kind == "tool.call.completed"
+                and (event.payload.get("tool") or {}).get("host_name") == "cancel_order"):
+            event.kind = "tool.call.failed"
+            event.payload = {"tool": {"host_name": "cancel_order"}, "error": "timeout"}
+    classify(timed_out, "effect call errored (ep_2)")
+
+    # a truncated capture: no finish event, so absence proves nothing
+    truncated = copy.deepcopy(list(episodes))
+    truncated[2].events = [e for e in truncated[2].events
+                           if e.kind != "episode.finished"
+                           and (e.payload.get("tool") or {}).get("host_name")
+                           != "cancel_order"]
+    classify(truncated, "truncated capture (ep_2)")
+
+    print("\n  Only a clean run that finished without the action is a refusal. A")
+    print("  failure on the way there, an error in the call itself, or a truncated")
+    print("  capture settles nothing about admissibility, so it is excluded from the")
+    print("  contrast rather than counted as negative evidence. Where the remaining")
+    print("  evidence cannot pick a field, nothing is emitted rather than guessed.")
+    print(f"  Outcomes are {PERMITTED!r} / {REFUSED!r} / {INTERRUPTED!r}; only the")
+    print("  first two are evidence.")
+
 
 if __name__ == "__main__":
     main()

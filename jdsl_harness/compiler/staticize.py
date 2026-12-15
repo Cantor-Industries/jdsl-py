@@ -31,8 +31,8 @@ from jdsl.ir.schema import (
 from jdsl.package.manifest import NodeProvenance
 from jdsl_harness.compiler.admissibility import (
     AdmissibilityClaim,
-    Observation,
     derive_requirement,
+    observations_from_episodes,
 )
 from jdsl_harness.compiler.candidates import ACTION, DATAFLOW, GUARD, RECOVERY
 from jdsl_harness.compiler.consolidate import E1, E2, E3, E4, Candidate
@@ -435,19 +435,15 @@ def _build_action(step: NormStep, i: int, dataflow: dict[tuple[int, str, str], s
 def _requirements_by_tool(episodes: list[NormEpisode]) -> dict[str, AdmissibilityClaim]:
     """Infer each tool's admissibility precondition from the recorded episodes.
 
-    Uses the normalizer's own view: whether the tool ran in an episode, and what
-    that episode's caller inputs were. Only a supported claim is emitted, and an
-    action with no supported claim is left exactly as it was.
+    Uses the same extractor the probe does, so a tool that is absent because an
+    earlier step failed is *not* read as a refusal here either. Only a supported
+    claim is emitted, and an action with no supported claim is left exactly as it
+    was.
     """
     tools = sorted({step.logical_tool for ep in episodes for step in ep.steps})
     claims: dict[str, AdmissibilityClaim] = {}
     for tool in tools:
-        observations = [
-            Observation(tool=tool, acted=any(s.logical_tool == tool for s in ep.steps),
-                        state=dict(ep.inputs), episode_id=ep.episode_id)
-            for ep in episodes if ep.inputs
-        ]
-        claim = derive_requirement(observations, tool)
+        claim = derive_requirement(observations_from_episodes(episodes, tool), tool)
         if claim.emitted:
             claims[tool] = claim
     return claims
