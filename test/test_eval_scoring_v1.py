@@ -182,9 +182,9 @@ def test_m07_wrong_guard_fails_guard_semantics():
         _act("a0", "lookup", email=_ref("email")),
         _act("a1", "list_orders", customer_id=_ref("customer.id")),
         _act("a2", "get_order", order_id=_ref("orders[0].id")),
-        IRGuard(type="guard", id="g", expression={"eq": [{"ref": "status"},
+        IRGuard(type="guard", id="g", expression={"eq": [{"ref": "order.status"},
                                                          {"const": "shipped"}]}),
-        _act("a3", "cancel_order", order_id=_ref("order.id"), status=_ref("order.status")),
+        _act("a3", "cancel_order", order_id=_ref("order.id")),
     )
     score = score_ir_v1(ir, truth)
     assert score["guard_recall"] == 0.0
@@ -197,8 +197,8 @@ def test_m08_correct_predicate_after_the_effect_is_a_placement_failure():
         _act("a0", "lookup", email=_ref("email")),
         _act("a1", "list_orders", customer_id=_ref("customer.id")),
         _act("a2", "get_order", order_id=_ref("orders[0].id")),
-        _act("a3", "cancel_order", order_id=_ref("order.id"), status=_ref("order.status")),
-        IRGuard(type="guard", id="g", expression={"eq": [{"ref": "status"},
+        _act("a3", "cancel_order", order_id=_ref("order.id")),
+        IRGuard(type="guard", id="g", expression={"eq": [{"ref": "order.status"},
                                                          {"const": "pending"}]}),
     )
     score = score_ir_v1(ir, truth)

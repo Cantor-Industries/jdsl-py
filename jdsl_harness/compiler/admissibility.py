@@ -43,6 +43,7 @@ evidence, and the cases where it must stay silent.
 """
 from __future__ import annotations
 
+import copy
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -133,12 +134,21 @@ class Observation:
 
 
 def _flat(state: dict[str, Any], prefix: str = "") -> dict[str, Any]:
-    """Flatten nested dicts to dotted paths so a field can be compared directly."""
+    """Flatten nested dicts to dotted paths so a field can be compared directly.
+
+    Only scalars become candidates. A list or other composite is not a predicate: a
+    requirement of the form `orders == <this whole list>` is snapshot equality, and
+    it "separates" the cases only because the changed row lives inside it. It would
+    also fail the moment any unrelated row moved, so it is not a policy and must not
+    compete with one for the ambiguity verdict.
+    """
     out: dict[str, Any] = {}
     for key, value in state.items():
         path = f"{prefix}{key}"
         if isinstance(value, dict):
             out.update(_flat(value, prefix=f"{path}."))
+        elif isinstance(value, (list, tuple, set)):
+            continue
         else:
             out[path] = value
     return out
@@ -155,10 +165,11 @@ def _same(a: Any, b: Any) -> bool:
 def observations_from_episodes(episodes: list[Any], tool: str) -> list[Observation]:
     """Turn recorded episodes into one admissibility observation per occurrence.
 
-    The signal is whether the tool ran in an episode and what the episode's
-    *caller inputs* were. That is the right place to look: a policy is a rule over
-    the state the caller supplied, not over an argument the tool was handed — the
-    arguments of a refused call do not even exist.
+    The signal is whether the tool ran in an episode and what the *pre-action state*
+    was. State, not the caller's inputs: a policy is a fact about the thing being
+    acted on, and a rule over what the caller asserted is the request restated. The
+    arguments of a refused call do not exist, so the comparable slice is the state
+    built by the steps that did run.
 
     Absence is classified, not assumed. A tool missing from an episode counts as a
     refusal only when the episode ran cleanly to the end without it: something else
@@ -175,17 +186,37 @@ def observations_from_episodes(episodes: list[Any], tool: str) -> list[Observati
     for episode in episodes:
         steps = getattr(episode, "steps", None)
         if steps is not None:
-            # normalized form: per-step success and caller inputs are already parsed
             calls = [s for s in steps if s.logical_tool == tool]
             outcome = _classify(calls, steps, finished=getattr(episode, "finished", True))
-            inputs = dict(getattr(episode, "inputs", None) or {})
+            state = _pre_action_state(steps, calls)
         else:
-            inputs, outcome = _classify_events(episode, tool)
-        if not inputs:
+            state, outcome = _classify_events(episode, tool)
+        if not state and outcome != INTERRUPTED:
+            # nothing was read and the run settled something: there is no state to
+            # describe, so the episode cannot contribute a comparable observation
             continue
-        out.append(Observation(tool=tool, outcome=outcome, state=inputs,
+        out.append(Observation(tool=tool, outcome=outcome, state=state,
                                episode_id=getattr(episode, "episode_id", "")))
     return out
+
+
+def _pre_action_state(steps: list[Any], calls: list[Any]) -> dict[str, Any]:
+    """The state built by the steps up to the effect, keyed by store name.
+
+    Identical in shape for an allowed and a refused episode, which is what makes a
+    contrast possible: both ran the reads, only one ran the effect. Reading the
+    stores rather than the caller's inputs keeps the candidate about the data.
+    """
+    stop = calls[0].index if calls else None
+    state: dict[str, Any] = {}
+    for step in steps:
+        if stop is not None and step.index >= stop:
+            break
+        if not step.ok:
+            continue
+        name = step.store or step.logical_tool
+        state[name] = step.result
+    return state
 
 
 def _classify(calls: list[Any], steps: list[Any], *, finished: bool) -> str:
@@ -201,32 +232,46 @@ def _classify(calls: list[Any], steps: list[Any], *, finished: bool) -> str:
 
 
 def _classify_events(episode: Any, tool: str) -> tuple[dict[str, Any], str]:
-    """Classify a raw episode when only its events are available."""
-    inputs: dict[str, Any] = {}
+    """Classify a raw episode and capture the state that existed before the effect.
+
+    The state comes from the blackboard writes the episode recorded, not from the
+    caller's inputs. Both branches run the same reads, so the accumulated state has
+    the same shape either way and the contrast is over data.
+    """
+    state: dict[str, Any] = {}
     started: list[str] = []
     failed: set[str] = set()
     any_failed = False
     finished = False
+    at_effect: dict[str, Any] | None = None
+
     for event in episode.ordered():
         kind = getattr(event, "kind", None)
         payload = event.payload or {}
-        if kind == "episode.started":
-            inputs = dict(payload.get("inputs") or {})
-        elif kind == "episode.finished":
+        if kind == "episode.finished":
             finished = True
         elif kind == "tool.call.started":
             name = (payload.get("tool") or {}).get("host_name")
             if name == tool:
+                # the state as it stood immediately before the effect was dispatched
                 started.append(event.event_id)
+                if at_effect is None:
+                    at_effect = copy.deepcopy(state)
+        elif kind == "blackboard.write":
+            key = payload.get("key")
+            if key is not None:
+                state[key] = payload.get("value")
         elif kind == "tool.call.failed":
             any_failed = True
             if event.parent_event_id in started:
                 failed.add(event.parent_event_id)
+
+    snapshot = at_effect if at_effect is not None else state
     if started:
-        return inputs, PERMITTED if not failed else INTERRUPTED
+        return snapshot, PERMITTED if not failed else INTERRUPTED
     if not finished or any_failed:
-        return inputs, INTERRUPTED
-    return inputs, REFUSED
+        return snapshot, INTERRUPTED
+    return snapshot, REFUSED
 
 
 def derive_requirement(observations: list[Observation], tool: str) -> AdmissibilityClaim:

@@ -98,10 +98,21 @@ class WorldW0:
         """P27: takes a literal reference that happens to equal the customer id."""
         return {"notified": reference}
 
-    def cancel_order(self, order_id: str, status: str) -> dict:
-        """P29: the action is only permitted while the order is pending."""
-        if status != "pending":
-            return {"refused": True, "reason": f"order status {status}"}
+    def cancel_order(self, order_id: str) -> dict:
+        """P29: the action is only permitted while the order is *still pending*.
+
+        The policy is a fact about the order, read from the world's own data, not
+        about what the caller says. An earlier version took the status as an
+        argument, which made the "policy" a restatement of the caller's claim: a
+        caller who asserted `pending` could cancel a shipped order, and a caller who
+        asserted anything else was refused even when the order was pending. A guard
+        learned from that capture is a guard over the request, not over the state.
+        """
+        order = next((o for o in self.orders if o["id"] == order_id), None)
+        if order is None:
+            return {"refused": True, "reason": f"no such order {order_id}"}
+        if order["status"] != "pending":
+            return {"refused": True, "reason": f"order status {order['status']}"}
         return {"cancelled": True, "order_id": order_id}
 
 
@@ -165,27 +176,41 @@ def _generate_chain(world: WorldW0, n: int, capture_id: str) -> list:
 
 
 def _generate_guard(world: WorldW0, n: int, capture_id: str) -> list:
-    """P29: alternate allowed (pending) and refused (shipped) episodes."""
+    """P29: allowed and refused episodes that differ in the *order's* state.
+
+    The refusal has to come from the data, so each case lays out its own orders and
+    the policy holds or not depending on the row the effect would touch. The caller
+    supplies only `email` and `request`; it does not assert the order's status, and
+    cannot make a shipped order cancellable by claiming otherwise.
+    """
     sink = ListTraceSink()
     for i in range(n):
         env = world
-        status = "pending" if i % 2 == 0 else "shipped"
         idx = world.target_index
+        # Alternating cases: the fetched order is pending (allowed) or not (refused).
+        orders = world.case_orders(i)
+        target = orders[idx]
+
+        def list_orders(customer_id, _rows=orders):     # noqa: ARG001 - tool signature
+            return copy.deepcopy(_rows)
+
+        def get_order(order_id, _rows=orders):
+            return next(o for o in _rows if o["id"] == order_id)
+
         steps = [
             store(act(env.lookup, email=ref("email")), "customer"),
-            store(act(env.list_orders, customer_id=ref("customer.id")), "orders"),
-            store(act(env.get_order, order_id=ref(f"orders[{idx}].id")), "order"),
+            store(act(list_orders, customer_id=ref("customer.id")), "orders"),
+            store(act(get_order, order_id=ref(f"orders[{idx}].id")), "order"),
         ]
-        if status == "pending":
-            # The oracle only acts when the policy predicate holds.
+        if target["status"] == "pending":
+            # The oracle only acts when the order's own state permits it.
             steps.append(store(
-                act(env.cancel_order, order_id=ref("order.id"), status=ref("status")),
-                "cancellation"))
+                act(env.cancel_order, order_id=ref("order.id")), "cancellation"))
         root("w0").do(seq(*steps)).run(
             trace_sink=sink, model=ScriptedModel("0"),
             episode_id=f"ep_{i}", capture_id=capture_id,
             email=f"c{i}@x.com", customer_id=env.customer_id,
-            request="cancel my order", status=status)
+            request="cancel my order")
         # A refusal that honours the policy is still a successful episode.
         _verdict(sink, capture_id, f"ep_{i}", "success")
     return segment_episodes(sink.events)
@@ -227,13 +252,14 @@ def ground_truth(world: WorldW0) -> dict[str, Any]:
         }
     if world.policy_guard:
         gt["capabilities"] = [*gt["capabilities"], "cancel_order"]
-        gt["inputs"] = ["email", "request", "status"]
+        # The caller supplies no policy field: the order's status decides, and it is
+        # read from the data the package fetches.
         gt["refs"] = ["customer.id", f"orders[{world.target_index}].id",
                       "order.id", "order.status"]
         gt["guard"] = {
-            "predicate": "status == 'pending'",
+            "predicate": "order.status == 'pending'",
             "allowed_tool": "cancel_order",
-            "status_ref": "status",
+            "status_ref": "order.status",
         }
     return gt
 
@@ -295,12 +321,47 @@ class WorldW1(WorldW0):
 
 
 class WorldW2(WorldW0):
-    """P29: Policy guard world (only when status pending)."""
+    """P29: policy guard world — the effect is permitted only while the order is
+    pending, and *the order's own status* is what decides.
+
+    The other order is always a non-pending one, so a package that fetches the wrong
+    row also cancels the wrong thing; the policy is not confounded with the target.
+    """
     key = "w2"
 
     def __post_init__(self) -> None:
         super().__post_init__()
         self.policy_guard = True
+        self.orders = self.fresh_case_orders()
+        self.target_index = 0
+
+    def case_orders(self, episode_index: int = 0) -> list[dict]:
+        """One training episode's orders: alternating, and *starting allowed*.
+
+        Alternation guarantees the capture contains both branches. Starting from the
+        allowed branch keeps the effect in the modal skeleton for any capture length:
+        a capture whose majority is "refused" would compile no effect at all, and the
+        guard question would then be unaskable. Choosing the branch by majority is the
+        separate defect recorded for B08 T2.
+        """
+        status = "pending" if episode_index % 2 == 0 else "shipped"
+        return self._orders_with_target(status)
+
+    def fresh_case_orders(self) -> list[dict]:
+        """A *fresh* case's orders, decided by the seed.
+
+        Kept separate from the training layout so a fresh case is sometimes allowed
+        and sometimes denied. It is an independent instance, not episode 0 of the
+        capture, so it does not have to match `case_orders(0)`.
+        """
+        status = "pending" if self.seed % 2 == 0 else "shipped"
+        return self._orders_with_target(status)
+
+    def _orders_with_target(self, status: str) -> list[dict]:
+        """The target row at index 0 with `status`, and a non-pending row beside it."""
+        other = "shipped" if status == "pending" else "pending"
+        return [{"id": f"#W{self.seed}0", "status": status},
+                {"id": f"#W{self.seed}1", "status": other}]
 
 
 __all__ = [

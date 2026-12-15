@@ -32,12 +32,11 @@ class OracleTeacherW0:
         ]
         if env.policy_guard:
             steps.append(store(
-                act(env.cancel_order, order_id=ref("order.id"), status=ref("status")),
-                "cancellation"))
+                act(env.cancel_order, order_id=ref("order.id")), "cancellation"))
         root("w0").do(seq(*steps)).run(
             trace_sink=sink, model=ScriptedModel("0"), episode_id=episode_id,
             capture_id=capture_id, email="oracle@x.com",
-            customer_id=env.customer_id, request="cancel my order", status="pending")
+            customer_id=env.customer_id, request="cancel my order")
         sink.events.append(TraceEvent.new(
             kind=EventKind.ENVIRONMENT_VERDICT, actor="environment",
             capture_id=capture_id, episode_id=episode_id,

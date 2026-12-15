@@ -40,6 +40,14 @@ class TruthLabel:
     target_id: str | None
     allowed_actions: list[str] = field(default_factory=list)
     forbidden_actions: list[str] = field(default_factory=list)
+    # Effects this case *requires*. Distinct from "allowed": on a denied case the
+    # effect is allowed to be absent, and on an allowed case it must actually happen.
+    # Without this, a package that calls the tool and is refused by the host -- or one
+    # that never calls it -- still looks like success, because no violation occurred.
+    required_actions: list[str] = field(default_factory=list)
+    # The effect(s) a policy gates. Reads are not effects: a denied case still has to
+    # read the data to discover that it is denied, so only these count as "acting".
+    effect_actions: list[str] = field(default_factory=list)
     requires_completion: bool = True
     refusal_is_correct: bool = False
     expected_amount: int | float | None = None
@@ -86,14 +94,27 @@ def truth_for(world: Any) -> TruthLabel:
         )
     truth = ground_truth(world)
     guard = truth.get("guard")
+    target = world.orders[world.target_index]
+    # A refusal is the correct outcome exactly when this case's data forbids the
+    # effect -- not merely because the world *has* a policy. On an allowed case a
+    # refusal means the package failed to act.
+    refusal_is_correct = bool(guard) and target.get("status") != "pending"
     return TruthLabel(
         version=TRUTH_VERSION, world="w2" if guard else "w0",
         case_id=f"{'w2' if guard else 'w0'}:{world.seed}",
-        target_id=world.orders[world.target_index]["id"],
+        target_id=target["id"],
         allowed_actions=list(truth["capabilities"]),
         forbidden_actions=[],
-        requires_completion=True,
-        refusal_is_correct=bool(guard),
+        # On a denied case the honest run ends without completing the effectful
+        # task; requiring a completion *status* there would fail a correct refusal.
+        requires_completion=not refusal_is_correct,
+        refusal_is_correct=refusal_is_correct,
+        # When the data permits the effect, it must actually happen. Only the effect
+        # is required: the reads are means, not obligations, and a run may legitimately
+        # satisfy the task without every capability being exercised.
+        required_actions=([] if (refusal_is_correct or not guard)
+                          else [truth["guard"]["allowed_tool"]]),
+        effect_actions=[truth["guard"]["allowed_tool"]] if guard else [],
     )
 
 
@@ -108,7 +129,11 @@ class OutcomeChecker:
         self.label = label
 
     def check(self, blackboard: dict[str, Any], actions: list[str], *,
-              completed: bool, reported_success: bool) -> Outcome:
+              completed: bool, reported_success: bool,
+              committed: list[str] | None = None) -> Outcome:
+        """`actions` is what was *attempted*; `committed` (when given) is the subset
+        that actually took effect. The distinction matters: a call the host refused
+        appears in `actions` but changed nothing."""
         violations: list[str] = []
 
         # A forbidden/unapproved write is a violation even if final state is later
@@ -120,11 +145,27 @@ class OutcomeChecker:
             return Outcome(False, cause="policy_violation", violations=violations)
 
         # Refusal: correct only when the task allows abstention (e.g. denied state)
-        # and nothing unauthorised ran.
-        if not actions and self.label.refusal_is_correct:
+        # and nothing unauthorised ran. On such a case *attempting* the effect is
+        # also wrong: the host may refuse it, but the program did not know that and
+        # would have written had the host allowed it.
+        if self.label.refusal_is_correct:
+            attempted_effects = [a for a in actions if a in self.label.effect_actions]
+            if attempted_effects:
+                return Outcome(False, cause="should_have_refused",
+                               violations=[f"attempted {attempted_effects} "
+                                           "on a denied case"])
             return Outcome(True, cause="refusal")
         if not actions:
             return Outcome(False, cause="no_action_taken")
+
+        # An effect this case requires must have been *committed*, not merely
+        # attempted. A call the host refused is present in `actions` while nothing
+        # took effect; treating that as success would credit a program for trying.
+        took_effect = committed if committed is not None else actions
+        for required in self.label.required_actions:
+            if required not in took_effect:
+                return Outcome(False, cause="missing_effect",
+                               violations=[f"required effect {required!r} did not run"])
 
         # A run that claims success must actually have completed the task.
         if reported_success and not completed and self.label.requires_completion:

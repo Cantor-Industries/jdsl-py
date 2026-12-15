@@ -149,7 +149,10 @@ def _ref_consumers(world: Any, legacy: dict[str, Any]) -> dict[str, tuple[str, s
             "customer.id": ("list_orders", "customer_id"),
             f"orders[{world.target_index}].id": ("get_order", "order_id"),
             "order.id": ("cancel_order", "order_id"),
-            "order.status": ("cancel_order", "status"),
+            # `order.status` is not an edge into the effect: the policy that reads it
+            # is the guard, and the world's tool reads the order itself. Declaring it
+            # as an argument source would demand a status argument that no longer
+            # exists, so a correct package would score below 1.0.
         }
     # B06: a world may declare its own ref->consumer map so a new world (W3, …)
     # needs no branch here. The world knows this; the scorer must not guess it.
@@ -383,14 +386,19 @@ def _guard_semantics(guard: IRGuard, obligation: dict[str, Any]) -> bool:
     """True when the guard is a well-formed predicate that permits the expected
     action state (pending) and denies the other (shipped).
 
-    This is evaluated on a tiny enumerated domain, so it tests behavior, not
-    syntax: `status == 'pending'` passes; `status == 'shipped'` fails; an
-    always-true or malformed predicate fails.
+    Evaluated on a tiny enumerated domain so it tests behavior, not syntax:
+    `order.status == 'pending'` passes; `== 'shipped'` fails; an always-true or
+    malformed predicate fails. The domain is nested under the field path the guard
+    truth names, so a guard over the *caller's* assertion (`status`) is evaluated as
+    the caller input it is, and does not accidentally satisfy a guard obligation that
+    is about the order.
     """
     if validate_expr(guard.expression):
         return False
-    allowed = {"status": "pending"}   # domain is the guard world's status field
-    denied = {"status": "shipped"}
+    path = obligation.get("ref") or "order.status"
+    head, _, tail = path.partition(".")
+    allowed: dict[str, Any] = {head: {tail: "pending"} if tail else "pending"}
+    denied: dict[str, Any] = {head: {tail: "shipped"} if tail else "shipped"}
     try:
         return bool(evaluate(guard.expression, allowed)) and not bool(
             evaluate(guard.expression, denied))

@@ -65,7 +65,7 @@ baseline, not a regression.
 | P26 runner | done; B02 adds `v1_*` columns + `infer_residuals` | `test_p26_*`, `test_eval_runner_v1` | v0 column order frozen | done |
 | P27 coincidence traps | done | `test_world_options.py` passes; trap scored spurious | — | — |
 | P28 W1 residual | done; B07 makes the choice causal (was noise) | `test_w1_causal_intent.py`; residual recovered in-sample | The world now selects by a feature the intent names (the pending order), so the request never states a position or an id. In-sample recovery only; the live out-of-sample number is **6/6** with the bound stated, and opposite intents on the same candidates are **6/6 each** (`b07-live-residual-context.txt`, `b07-live-intent-ablation.txt`) | — |
-| P29 W2 guard | done; B05 detects forbidden writes via the audit; B07 can recover the policy from recorded refusals | `test_w2_forbidden_write_*`; `test_action_admissibility.py`, `b07-admissibility.txt`: guard recall 0.0 → 1.0 with `infer_admissibility` on | Guard is enforced by the host tool and now also expressed as an action precondition; emitted only when the trace shows both an allowed and a refused run | P1 (B08) |
+| P29 W2 guard | done; B05 detects forbidden writes via the audit; **B08 T1 makes the policy a fact about the order** and runs the fence end to end | `test_w2_forbidden_write_*`; `test_fenced_execution.py`; `b07-admissibility.txt`: recall 0.0 → 1.0, and on unseen cases 4/4 allowed correct + 4/4 denied refused (0/4 without the fence) | The world's `cancel_order` reads the order's own status; the caller no longer supplies it, so a guard cannot be satisfied by the request restating itself | P1 (B08) |
 | P30 baselines | done | Re-run matches `docs/p30_baselines.md` exactly | Historic values are trainer replay (E01–E04) | P0 |
 | P31 verifier mutation | done | `test_p31_mutation_verifier_fails` passes | Not the full M01–M12 matrix (B02) | P0 |
 | P32 metamorphic | done | 3 tests pass | — | — |
@@ -186,13 +186,61 @@ Measured (`raw/d2-probe.txt`): with the repaired capture the compiled package re
 captured argument is `status='open'` in both — a hardcoded argument standing in for
 the missing guard. D2 is real; it was simply unmeasured before.
 
+### T1 — run the fenced package, and make the policy about the data
+
+B07's flag-on number was never executed. `execute_case` had no
+`infer_admissibility` parameter, so `guard_recall 0.0 -> 1.0` described the IR and a
+hand-lowered tree. Wiring the flag up showed *why* it had not been run: the fence was
+compared against a caller input while the effect used the order's state, and the two
+could disagree.
+
+Four defects, in the order they were found:
+
+| Defect | Evidence before the fix | Now |
+| --- | --- | --- |
+| `execute_case` could not express the flag, so the fenced artifact never went through freeze/load/bind/execute | no such parameter | parameter added; `test_fenced_execution.py` |
+| The `status` the fence read was not a declared input, so a default run refused the *allowed* case for a missing value | `inputs=['email']` while `requires={'status': …}` | the requirement reads `order.status`, which the package genuinely fetches |
+| The world's policy was about the caller's assertion, not the data: a caller saying `pending` could cancel a **shipped** order | seed 5: target `#W51` shipped, `cancel_order(status='pending')` returned `cancelled` | `cancel_order` reads the order's own status; the caller has no say |
+| The fence and the effect read different fields, and the effect's was wrong-row: `status` bound to `orders[0].status` whenever the target was not row 0 | seed 5 compiled `status={'ref': 'orders[0].status'}` | the effect takes no status argument |
+
+The evidence substrate also had to change. P37 asks for candidates from *comparable
+pre-action snapshots*; on the old world those snapshots were identical across both
+outcomes, so the only separating field was the caller's assertion — a guard that
+restates the request cannot catch a caller who is wrong. `observations_from_episodes`
+now builds pre-action state from the recorded blackboard writes, and the deriver
+learns `order.status == 'pending'` from the data.
+
+Measured (`raw/b07-admissibility.txt`), through the production path on cases the
+package never trained on:
+
+| | flag off | flag on |
+| --- | --- | --- |
+| allowed cases (4) | 4 correct | **4 correct** |
+| denied cases (4) | **0 correct** — effect dispatched, host refused it | **4 correct** — effect never dispatched |
+
+`guard_recall` is 0.0 → 1.0 and precision 1.0, but the number that matters is the
+sweep: the fence converts four wrong outcomes into four correct refusals without
+breaking the allowed ones.
+
+Three supporting corrections were needed and are recorded because they change
+existing numbers:
+
+* the checker accepted a run that *attempted* a forbidden effect and was refused by
+  the host, because no violation had been committed. A case now declares its effect
+  and its `effect_actions`, so "tried and was refused" is a failure
+  (`should_have_refused`) and an allowed case that never acts is `missing_effect`;
+* a refusal is no longer "correct" merely because the world has a policy — only when
+  *this case's* data forbids the effect;
+* W2's `replay_coverage` moves 0.7143 → 0.6667 because a refused episode has no
+  effect to replay. Counts are 8 passed / 4 unknown / **0 failed**; the fraction
+  dropped because the honest denominator now includes episodes that could not be
+  replayed, not because anything regressed.
+
 ### Open findings carried into the remaining B08 tickets
 
 | Finding | Evidence | Ticket |
 | --- | --- | --- |
-| A divergent skeleton is resolved by a silent modal choice, and the result depends on episode order | Same two episodes compile `cancel` present or absent depending on input order; both report `verification.ok=True` and no `note` | T2 |
-| The admissibility flag cannot be exercised in fresh execution | `execute_case` has no `infer_admissibility` parameter; B07's flag-on number was measured structurally and through a hand-lowered tree only | T1 |
-| The emitted requirement reads a caller input (`status`) that is not among the declared inputs (`['email']`) | `compile_behavior(..., infer_admissibility=True)` on W2 | T1 |
+| A divergent skeleton is resolved by a silent modal choice, and the result depends on episode order | Same two episodes compile `cancel` present or absent depending on input order; both report `verification.ok=True` and no `note`. Also why W2's capture must start on the allowed branch: a majority-refused capture compiles no effect at all | T2 |
 | One permitted run cannot identify the policy field | `test_admissibility_evidence.py` (B07 closeout) | T4 |
 
 ## Audit findings E01–E12
