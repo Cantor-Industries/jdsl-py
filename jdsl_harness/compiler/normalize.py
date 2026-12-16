@@ -44,6 +44,7 @@ class NormStep:
     result: Any = None
     ok: bool = True
     error: Any = None
+    error_reason: str | None = None  # runtime-classified fault, when the host records one
     store: str | None = None
     node_id: str | None = None
     state_before: dict[str, Any] = field(default_factory=dict)  # trusted state at call time
@@ -138,6 +139,7 @@ def normalize_episode(episode: Episode, *, canonical: dict[str, str] | None = No
             if step is not None:
                 step.ok = False
                 step.error = e.payload.get("error")
+                step.error_reason = e.payload.get("error_reason")
         elif e.kind == EventKind.REACT_STARTED:
             norm.decisions.append(ModelDecision(
                 index=index, node_id=e.payload.get("node_id"),

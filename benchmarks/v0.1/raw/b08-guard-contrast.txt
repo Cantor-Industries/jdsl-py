@@ -1,0 +1,44 @@
+Tier: offline. Deterministic. No model is called.
+
+== grammar forms ==
+   equality           status=candidate   grammar=equality expr={'eq': [{'ref': 'read.phase'}, {'const': 'ready'}]} emitted=False
+   membership         status=candidate   grammar=membership expr={'in': [{'ref': 'read.phase'}, {'const': ['draft', 'ready']}]} emitted=False
+   numeric_comparison status=candidate   grammar=numeric_comparison expr={'lte': [{'ref': 'read.quota'}, {'const': 4}]} emitted=False
+   existence          status=candidate   grammar=existence expr={'exists': {'ref': 'read.token'}} emitted=False
+   conjunction        status=candidate   grammar=conjunction expr={'and': [{'eq': [{'ref': 'read.a'}, {'const': 1}]}, {'in': [{'ref': 'read.b'}, {'const': ['draft', 'ready']}]}]} emitted=False
+
+== faults distinct from denial ==
+   a1       outcome=permitted   cause=
+   a2       outcome=permitted   cause=
+   n1       outcome=refused     cause=business_denial
+   n2       outcome=refused     cause=business_denial
+   timeout  outcome=interrupted cause=timeout
+   broken   outcome=interrupted cause=tool_error
+   missing  outcome=interrupted cause=missing_trace
+   failed   outcome=interrupted cause=task_failure
+   candidate: status=candidate expr={'eq': [{'ref': 'read.phase'}, {'const': 'ready'}]}
+   excluded:  {'missing_trace': ['missing'], 'task_failure': ['failed'], 'timeout': ['timeout'], 'tool_error': ['broken']}
+   faults alone: status=unknown reason=no_negative_support
+
+== alternative successful branch ==
+   channels=['alternative_success', 'business_denial'] status=candidate expr={'eq': [{'ref': 'read.phase'}, {'const': 'ready'}]}
+
+== correlated features and one-feature probes ==
+   observational: status=ambiguous ambiguity_set=[{'eq': [{'ref': 'read.mode'}, {'const': 'alpha'}]}, {'eq': [{'ref': 'read.tier'}, {'const': 'gold'}]}]
+   probe changed=read.mode state={'read': {'mode': 'beta', 'tier': 'gold'}}
+   probe changed=read.tier state={'read': {'mode': 'alpha', 'tier': 'silver'}}
+   dev probe: status=candidate grammar=equality expr={'eq': [{'ref': 'read.mode'}, {'const': 'alpha'}]} origin=contrastive_probe
+   probe_evidence=[{'changed': 'read.mode', 'outcome': False}, {'changed': 'read.tier', 'outcome': True}]
+
+== authoritative Track P policy stays separate ==
+   candidate={'eq': [{'ref': 'read.phase'}, {'const': 'ready'}]} status=policy_conflict compatible=False relation=expands
+   malformed policy: status=policy_unverifiable relation=unverifiable
+
+== W2 compile report (report-only, guards not emitted) ==
+   cancel_order occ=0 status=candidate grammar=equality pos=2 neg=2 emitted=False
+   get_order    occ=0 status=unknown  grammar=None     pos=4 neg=0 emitted=False
+   list_orders  occ=0 status=unknown  grammar=None     pos=4 neg=0 emitted=False
+   lookup       occ=0 status=unknown  grammar=None     pos=4 neg=0 emitted=False
+   cancel_order expr={'eq': [{'ref': 'order.status'}, {'const': 'pending'}]}
+   IR guards=0 action.requires=0 verification=experimental
+   raw episodes accepted, tools reported=['cancel_order', 'get_order', 'list_orders', 'lookup']
