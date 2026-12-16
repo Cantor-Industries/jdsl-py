@@ -5,7 +5,7 @@ competence). W3/WN are native captures; host-import is labelled apart.
   world ok    cov    v1 P   v1 R   spur   resR  guardR zero  caps 
   w0   True  0.6667 1.0    1.0    0.167  None  None   None  True 
   w1   True  0.6667 1.0    1.0    0.000  1.0   None   None  True 
-  w2   True  0.7143 1.0    1.0    0.000  None  0.0    None  True 
+  w2   True  0.6667 1.0    1.0    0.000  None  0.0    None  True 
   wb   True  0.75   1.0    1.0    0.000  1.0   None   None  True 
   w3   True  0.8    0.75   1.0    0.100  1.0   None   None  True 
   wn   True  0.0    None   None   0.000  None  None   True  True 

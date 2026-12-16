@@ -269,26 +269,105 @@ def test_d1_varying_choice_has_dynamic_ref():
 # P09: D2 — no learned guards (S)
 # ---------------------------------------------------------------------------
 
+def _conditional_capture(n: int = 4) -> list:
+    """Episodes where a *second* effect runs only under the caller's condition.
+
+    The action's presence, not merely its return value, depends on `status`: the
+    oracle appends the write when the item is open and omits it when it is closed.
+    That is what makes this a guard question. The original repro varied only the
+    tool's return value, so every episode ran the same single call and the
+    compiler had nothing conditional to learn from.
+    """
+    from jdsl import act, ref, root, seq, store
+    from jdsl.trace import EventKind, ListTraceSink, TraceEvent, segment_episodes
+
+    def lookup(email):
+        return {"id": "u1"}
+
+    def cancel(item_id, status):
+        return {"cancelled": status == "open"}
+
+    sink = ListTraceSink()
+    for i in range(n):
+        status = "open" if i % 2 == 0 else "closed"
+        steps = [store(act(lookup, email=ref("email")), "item")]
+        if status == "open":
+            steps.append(store(
+                act(cancel, item_id=ref("item.id"), status=ref("status")), "cancelled"))
+        root("g").do(seq(*steps)).run(
+            trace_sink=sink, model=FakeModel("0"), episode_id=f"ep_{i}",
+            capture_id="cap_d2", email="a@x.com", status=status)
+        # A verdict is what makes the episode *successful*. Without it `succeeded()`
+        # is None, `_pick_skeleton` finds nothing, and the compiler emits an empty
+        # sequence -- which is how the original repro "failed" for the wrong reason.
+        sink.events.append(TraceEvent.new(
+            kind=EventKind.ENVIRONMENT_VERDICT, actor="environment",
+            capture_id="cap_d2", episode_id=f"ep_{i}",
+            payload={"verdict": "success"}))
+    return segment_episodes(sink.events)
+
+
+def test_the_conditional_capture_compiles_the_conditional_action():
+    """Precondition for the repro below: the fixture must reach the real question.
+
+    Both branches are recorded, an effect is compiled, and the capture is not
+    rejected as an empty or unsuccessful run. If this fails, the D2 repro is dead
+    again and must be fixed before it is trusted (cf. BL-2 / D16).
+    """
+    from jdsl.ir.schema import IRAction
+    from jdsl_harness.compiler import compile_behavior
+    from jdsl_harness.compiler.normalize import normalize_all
+
+    episodes = _conditional_capture()
+    sequences = [e.tool_sequence() for e in normalize_all(episodes)]
+    assert any("cancel" in s for s in sequences)      # the allowed branch acted
+    assert any("cancel" not in s for s in sequences)  # the refused branch did not
+
+    result = compile_behavior(episodes, name="d2-guard")
+    assert result.compiled.stats.get("note") is None, result.compiled.stats
+    tools = [n.tool for n in result.compiled.ir.walk() if isinstance(n, IRAction)]
+    assert "cancel" in tools
+
+
 @pytest.mark.xfail(
     strict=True,
-    reason="D2 [suspected]: episodes with conditional action compile without "
-           "guard expression")
+    reason="D2 [suspected]: episodes with a conditional effect compile without a "
+           "guard, so the effect runs on the branch where it was refused")
 def test_d2_no_learned_guards():
-    from jdsl import act, ref, root, seq, store
-    from jdsl.trace import ListTraceSink, segment_episodes
-    from jdsl_harness.compiler import compile_behavior
-    def do_if_pending(status):
-        return {"done": status == "pending"}
-    sink = ListTraceSink()
-    for i in range(3):
-        status = "pending" if i < 2 else "done"
-        root("g").do(seq(store(act(do_if_pending, status=ref("status")), "result"))).run(
-            trace_sink=sink, model=FakeModel("0"), episode_id=f"ep_{i}", capture_id="cap_d2", status=status)
-    episodes = segment_episodes(sink.events)
-    result = compile_behavior(episodes, name="d2-guard")
     from jdsl.ir.schema import IRGuard
+    from jdsl_harness.compiler import compile_behavior
+
+    result = compile_behavior(_conditional_capture(), name="d2-guard")
     guards = [n for n in result.compiled.ir.walk() if isinstance(n, IRGuard)]
-    assert len(guards) > 0, "no guard compiled for conditional tool (D2)"
+    assert guards, "no guard compiled for a conditional effect (D2)"
+
+
+@pytest.mark.xfail(
+    strict=True,
+    reason="D2 [suspected]: the effect is not fenced, so a run on the refused "
+           "branch still calls the tool")
+def test_d2_the_conditional_effect_runs_on_the_refused_branch():
+    """The consequence, not just the shape: whatever `status` the caller supplies,
+    the compiled package calls the effect.
+
+    The captured argument is pinned to the value seen in the allowed episodes, so
+    the refused run does not merely *reach* the tool -- it reaches it with a state
+    that was only ever valid on the other branch.
+    """
+    from jdsl.context import RunContext
+    from jdsl.ir.lower import RuntimeBindings, lower
+    from jdsl_harness.compiler import compile_behavior
+
+    result = compile_behavior(_conditional_capture(), name="d2-guard")
+    calls: list = []
+    tree = lower(result.compiled.ir, RuntimeBindings(
+        tools={"lookup": lambda email: {"id": "u1"},
+               "cancel": lambda **kw: calls.append(kw) or {"ok": True}},
+        signatures=result.compiled.ir.signatures))
+
+    status = tree.tick(RunContext(blackboard={"email": "a@x.com", "status": "closed"}))
+    assert status.name == "SUCCESS"
+    assert calls == [], "the effect ran on the refused branch (D2)"
 
 
 # ---------------------------------------------------------------------------

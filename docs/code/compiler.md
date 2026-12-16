@@ -117,8 +117,14 @@ can remain in reports, but they should not become hard deterministic policy.
 [`staticize.py`](https://github.com/Cantor-Industries/jdsl-py/blob/harness/jdsl_harness/compiler/staticize.py)
 builds Behavior IR.
 
-First it chooses a control skeleton: the modal successful tool sequence. Then it
-walks the representative episode and emits nodes in order:
+First it chooses a control skeleton from explicitly successful episodes. A single
+observed tool sequence is used directly. Two sequences where the shorter is a
+prefix of the longer are compiled as an explicit two-branch plan (shared actions
+once, branch-specific actions once in a stable order), with each branch recording
+its tool sequence, support, shared actions, branch actions, expected completion,
+and unresolved branch guard/input. Any other divergence is rejected with a
+`divergent` note instead of silently picking a modal path. Then it walks the
+selected episode(s) and emits nodes in order:
 
 1. residual model decisions observed before the next tool
 2. verified guards before that tool
@@ -136,6 +142,10 @@ For every action argument, staticization chooses one representation:
 Repeated calls to the same tool are position-sensitive. `bash.command` at step 0
 and `bash.command` at step 1 are different call slots, so they do not collapse
 into one ambiguous runtime input.
+
+For a two-branch plan the branch metadata is also copied into the package
+`evidence/summary.json`, so a frozen artifact records whether its branch choice
+is unresolved or its skeletons were rejected.
 
 ## 6. Residual Signatures
 

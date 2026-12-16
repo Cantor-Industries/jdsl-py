@@ -45,7 +45,7 @@ baseline, not a regression.
 | P06 D3/D5 coincidence | "documented" | `test_d3_coincidence_not_verified_ref` passes for its fixture; **D5 reproduces with 2 episodes**: a coincidence compiles to `{"ref": {"const": "X"}}` | Coincident equal value still becomes a ref at low support in the 2-episode case | P0 (B02) |
 | P07 D16 constant index | xfail | **Not reproduced**; xfail is a fixture defect (`raw/d16-probe.txt`) | Rewrite the repro before trusting it | P1 |
 | P08 D1 varying choice | fixed by P35, flag off | `test_d1_varying_choice_has_dynamic_ref` passes; host-import probe: off → replay 5/6, on → 3/3 | Default still off; flag-on host path unverified beyond W1 data | P1 (B07) |
-| P09 D2 no guards | xfail | genuine repro: `assert 0 > 0`, W2 `guard_recovered=0.0` | Guard learning absent | P1 (B08) |
+| P09 D2 no guards | xfail; **repro repaired in B08** | The old xfail was a dead fixture: it varied only a call's return value and emitted no success verdict, so it compiled an empty sequence and `assert guards` failed for the wrong reason. It now records a conditional effect (the action is present only on the allowed branch) and pins the consequence: on the refused branch the package still calls the tool, with an argument hardcoded to the allowed value (`test_defect_repros.py`, `raw/d2-probe.txt`) | Guard learning absent; the effect is unfenced | P1 (B08) |
 | P10 status table | done in `docs/harness.md` | Present but stale (BL-3) | Keep in sync | P2 |
 | P11 license record | "done, LICENSE-NOTES.md" | File **absent** | Owner decision | P2 |
 | P12 keep positional args | merged | Passing test (above) | — | — |
@@ -65,7 +65,7 @@ baseline, not a regression.
 | P26 runner | done; B02 adds `v1_*` columns + `infer_residuals` | `test_p26_*`, `test_eval_runner_v1` | v0 column order frozen | done |
 | P27 coincidence traps | done | `test_world_options.py` passes; trap scored spurious | — | — |
 | P28 W1 residual | done; B07 makes the choice causal (was noise) | `test_w1_causal_intent.py`; residual recovered in-sample | The world now selects by a feature the intent names (the pending order), so the request never states a position or an id. In-sample recovery only; the live out-of-sample number is **6/6** with the bound stated, and opposite intents on the same candidates are **6/6 each** (`b07-live-residual-context.txt`, `b07-live-intent-ablation.txt`) | — |
-| P29 W2 guard | done; B05 detects forbidden writes via the audit; B07 can recover the policy from recorded refusals | `test_w2_forbidden_write_*`; `test_action_admissibility.py`, `b07-admissibility.txt`: guard recall 0.0 → 1.0 with `infer_admissibility` on | Guard is enforced by the host tool and now also expressed as an action precondition; emitted only when the trace shows both an allowed and a refused run | P1 (B08) |
+| P29 W2 guard | done; B05 detects forbidden writes via the audit; **B08 T1 makes the policy a fact about the order** and runs the fence end to end | `test_w2_forbidden_write_*`; `test_fenced_execution.py`; `b07-admissibility.txt`: recall 0.0 → 1.0, and on unseen cases 4/4 allowed correct + 4/4 denied refused (0/4 without the fence) | The world's `cancel_order` reads the order's own status; the caller no longer supplies it, so a guard cannot be satisfied by the request restating itself | P1 (B08) |
 | P30 baselines | done | Re-run matches `docs/p30_baselines.md` exactly | Historic values are trainer replay (E01–E04) | P0 |
 | P31 verifier mutation | done | `test_p31_mutation_verifier_fails` passes | Not the full M01–M12 matrix (B02) | P0 |
 | P32 metamorphic | done | 3 tests pass | — | — |
@@ -73,8 +73,8 @@ baseline, not a regression.
 | P34 residual detect | merged; B06 hardens the decision | `test_residual_infer.py`, `test_residual_infer_ambiguity.py` pass | Ambiguity kept (no first source); duplicate traces add no support; support counts contradicting groups (`fits < support` suppresses the template); positional `_arg` slots are now flagged and rewritten | done (B06) |
 | P35 residual emit | merged at `7bc5997`, PR #34 | `test_residual_emit.py` passes; at `7bc5997` suite = **296 passed, 2 xfailed** (verified in a worktree) | Flag default off; needs B07 hardening | P1 |
 | P36 dynamic-ref validity | **closed for v0.1** (B07 closeout) | Output type/range validated at the leaf, including a JSON `bool` or float against a numeric schema, enum membership by JSON kind rather than Python equality, and a declared `maximum` (`test_output_validation.py`, `test_prompt_schema.py`); the prompt states the declared type/enum/bounds and the concrete range when the collection is known, and offers abstention only when the leaf accepts it (`test_prompt_schema.py`); ref resolution rejects a negative list index instead of resolving it from the end; a compiled action refuses every invalid ref without invoking its tool, and the failure names its cause (`unresolved` / `invalid_selection` / `stale_selection`) in the trace (`test_ref_errors.py`); a selection records the fingerprint of the collection *up to the chosen row* and the consumer refuses it once the rows at or before the index change, while a tail append or removal is correctly not stale (`test_selection_binding.py`, `b07-selection-binding.txt`); a valid-but-wrong selection is rejected by the independent checker (`test_eval_checker.py`); a recovered run names the branch it recovered from (`test_trace_fallback.py`); a declared abstention returns `ABSTAINED`, writes nothing and never reaches a downstream effect (`test_leaf_abstention.py`, `b07-leaf-abstention.txt`); an action states and enforces its own admissibility precondition, checked inside the same tick so it cannot be reordered or stripped (`test_action_admissibility.py`, `b07-admissibility.txt`); inferred leaves receive the recorded user request (`test_residual_context.py`); the compile report tests the approved deterministic transforms against the residual and reports whether the fixture's prompt already names the answer (`test_transform_hypotheses.py`) | No `exists(...)` guard node is emitted for `$`-refs. Deliberate: measured as a cost, not skipped — a guard in W1 raises its structural spurious rate 0.0 → 0.167 because that world declares no guard truth (`b07-guard-cost.txt`), and the runtime already refuses the invalid cases; the requirement instead lives on the action. In-range *wrong* selection cannot be caught by type/range checks, only by the checker. Snapshot binding is a *version* check, not a correctness one: a caller-supplied index records no snapshot and is not checked. "Simple comparison" is not in the transform vocabulary because a threshold that singles out a row selects a min/max of that field — measured, and adding it would turn a clean verdict ambiguous (`test_transform_hypotheses.py`). Requirement *learning* is opt-in (`infer_admissibility`, default off, like `infer_residuals`) | done (B07) |
-| P37 guard contrast report | **not done** | `GUARD` constant exists but `extract_facts` never produces one; report has no guard candidates | — | P1 (B08) |
-| P38 emit guards | **not done** | `guard_recovered=0.0` | — | P1 (B08) |
+| P37 guard contrast report | **not done**; T1/T2 evidence substrate landed | `GUARD` constant exists but `extract_facts` never produces one; report has no guard candidates. The evidence substrate it needs was corrected in the B07 closeout (`INTERRUPTED` episodes no longer count as refusals) and extended by B08 T1/T2 (pre-action snapshots and explicit branch skeletons) | — | P1 (B08) |
+| P38 emit guards | **not done** | `guard_recovered=0.0`; the emission gate needs dev validation, which does not exist yet | — | P1 (B08) |
 | P39 flip defaults | **not done** | `infer_residuals` defaults `False` in `compile_behavior` and CLI | Blocked on gates | P1 |
 | P40 ingest negative tests | mostly done | `test_server_cli.py` (14 tests) passes: bad token, bad origin, oversized, malformed, non-loopback, rate limit | **No `Host` header test** | P2 (B09) |
 | P41 Host header | **not done** | `server.py` checks `Origin`, **not** `Host` | Rebinding-style Host accepted | P2 (B09) |
@@ -156,6 +156,123 @@ Live-model evidence is separate and owner-approved: the residual leaf now scores
 returns **6/6 per direction**, which is what rules out the new prompt bound doing
 the work (`raw/b07-live-residual-context.txt`, `raw/b07-live-intent-ablation.txt`).
 Both are one run, not a regression gate.
+
+## B08 — contrastive guards and supported branches (in progress)
+
+B08 opens with a measurement problem, not a feature. Its main acceptance criterion is
+"the P09 repro un-xfails only after a semantically correct predicate controls the
+target effect", and the P09 repro was measuring nothing.
+
+### T0 — make the P09/D2 repro real
+
+The old xfail failed for a reason unrelated to guards. It varied only the *return
+value* of one unconditional call (so every episode had the same tool sequence, and
+there was nothing conditional to learn), and it emitted no success verdict (so
+`_pick_skeleton` compiled an empty sequence). `assert len(guards) > 0` therefore
+failed against an empty IR — the same class of defect as BL-2/D16.
+
+It is replaced by two tests over a repaired capture where the action's *presence*
+depends on the caller's condition, plus a precondition test that fails loudly if the
+fixture ever goes dead again:
+
+| Test | Status | Meaning |
+| --- | --- | --- |
+| `test_the_conditional_capture_compiles_the_conditional_action` | passes | the fixture reaches the real question: both branches recorded, an effect compiled |
+| `test_d2_no_learned_guards` | xfail | no guard is compiled for a conditional effect |
+| `test_d2_the_conditional_effect_runs_on_the_refused_branch` | xfail | the consequence: on the refused branch the tool is still called |
+
+Measured (`raw/d2-probe.txt`): with the repaired capture the compiled package returns
+`SUCCESS` and calls the effect for **both** `status=open` and `status=closed`, and the
+captured argument is `status='open'` in both — a hardcoded argument standing in for
+the missing guard. D2 is real; it was simply unmeasured before.
+
+### T1 — run the fenced package, and make the policy about the data
+
+B07's flag-on number was never executed. `execute_case` had no
+`infer_admissibility` parameter, so `guard_recall 0.0 -> 1.0` described the IR and a
+hand-lowered tree. Wiring the flag up showed *why* it had not been run: the fence was
+compared against a caller input while the effect used the order's state, and the two
+could disagree.
+
+Four defects, in the order they were found:
+
+| Defect | Evidence before the fix | Now |
+| --- | --- | --- |
+| `execute_case` could not express the flag, so the fenced artifact never went through freeze/load/bind/execute | no such parameter | parameter added; `test_fenced_execution.py` |
+| The `status` the fence read was not a declared input, so a default run refused the *allowed* case for a missing value | `inputs=['email']` while `requires={'status': …}` | the requirement reads `order.status`, which the package genuinely fetches |
+| The world's policy was about the caller's assertion, not the data: a caller saying `pending` could cancel a **shipped** order | seed 5: target `#W51` shipped, `cancel_order(status='pending')` returned `cancelled` | `cancel_order` reads the order's own status; the caller has no say |
+| The fence and the effect read different fields, and the effect's was wrong-row: `status` bound to `orders[0].status` whenever the target was not row 0 | seed 5 compiled `status={'ref': 'orders[0].status'}` | the effect takes no status argument |
+
+The evidence substrate also had to change. P37 asks for candidates from *comparable
+pre-action snapshots*; on the old world those snapshots were identical across both
+outcomes, so the only separating field was the caller's assertion — a guard that
+restates the request cannot catch a caller who is wrong. `observations_from_episodes`
+now builds pre-action state from the recorded blackboard writes, and the deriver
+learns `order.status == 'pending'` from the data.
+
+Measured (`raw/b07-admissibility.txt`), through the production path on cases the
+package never trained on:
+
+| | flag off | flag on |
+| --- | --- | --- |
+| allowed cases (4) | 4 correct | **4 correct** |
+| denied cases (4) | **0 correct** — effect dispatched, host refused it | **4 correct** — effect never dispatched |
+
+`guard_recall` is 0.0 → 1.0 and precision 1.0, but the number that matters is the
+sweep: the fence converts four wrong outcomes into four correct refusals without
+breaking the allowed ones.
+
+Three supporting corrections were needed and are recorded because they change
+existing numbers:
+
+* the checker accepted a run that *attempted* a forbidden effect and was refused by
+  the host, because no violation had been committed. A case now declares its effect
+  and its `effect_actions`, so "tried and was refused" is a failure
+  (`should_have_refused`) and an allowed case that never acts is `missing_effect`;
+* a refusal is no longer "correct" merely because the world has a policy — only when
+  *this case's* data forbids the effect;
+* W2's `replay_coverage` moves 0.7143 → 0.6667 because a refused episode has no
+  effect to replay. Counts are 8 passed / 4 unknown / **0 failed**; the fraction
+  dropped because the honest denominator now includes episodes that could not be
+  replayed, not because anything regressed.
+
+### T2 — divergent successful trajectories are explicit, not a modal guess
+
+The staticizer used `Counter(...).most_common(1)` over successful tool sequences. Two
+defects followed from that:
+
+* a minority or tied observed branch silently disappeared from the package (a
+  majority-refused capture compiled no effect at all, and a tied capture chose
+  whichever branch happened to appear first);
+* because the tie was resolved by episode order, the same evidence compiled to
+  different IR and packages depending on input order.
+
+For v0.1 the staticizer now keeps one sequence as the ordinary single-skeleton case.
+A prefix-extension capture — two observed sequences where the shorter is a prefix of
+the longer — compiles as an explicit two-branch plan: shared actions compile once,
+branch-specific actions compile once in stable sequence order, and every branch
+records its tool sequence, episode ids, support, shared actions, branch actions,
+expected completion, and `branch_input`/`guard` (both `None` until predicate
+evidence exists). The branch choice is recorded as `unresolved` with
+`on_unseen_branch: "escalate"` and does not invent a guard. Any other divergence, or
+more than two observed branches, is rejected with a `divergent ...` note and an
+empty IR rather than compiled as a modal guess. Branch metadata is frozen into the
+package `evidence/summary.json` as well as the compile report.
+
+Measured (`raw/b08-branch-skeletons.txt`; tests in `test/test_branch_skeletons.py`):
+
+| Case | Before | Now |
+| --- | --- | --- |
+| two prefix-compatible branches (2 episodes each), forward vs reversed | picked one branch; order could flip | identical IR, stats, and package digest; both branches recorded with support; branch choice unresolved |
+| W2 n=4 tied capture (2 allowed / 2 refused) | forward compiled `cancel_order`, reversed compiled only the three reads | both orders compile the same IR with `cancel_order`, branch support `[2, 2]`, `verification.ok=True` |
+| majority short branch (4 short / 1 long) | dropped the minority action | both actions compiled with support `[4, 1]` in either order |
+| non-prefix divergence or a third sequence | silently modal | rejected with `divergent_sequences` in stats, empty IR, `verification.ok=False` |
+
+### Open findings carried into the remaining B08 tickets
+
+| Finding | Evidence | Ticket |
+| --- | --- | --- |
+| One permitted run cannot identify the policy field | `test_admissibility_evidence.py` (B07 closeout) | T4 |
 
 ## Audit findings E01–E12
 

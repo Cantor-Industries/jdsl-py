@@ -48,7 +48,7 @@ capture, inspection, compilation, and package execution.
 The harness does not yet provide universal correctness proof. Replay verification
 shows fidelity to captured evidence, while held-out task evaluation is still
 required. Host hook fidelity also depends on the payload each host exposes, and
-the heuristic compiler chooses a representative successful trajectory rather
+the heuristic compiler builds a static sequence from observable evidence rather
 than solving arbitrary workflows.
 
 ## Capability Status
@@ -60,9 +60,9 @@ than solving arbitrary workflows.
 | Generic log import | Implemented | JSONL records can be imported and compiled; source fidelity depends on the fields present. |
 | Redaction | Experimental | `Redactor` supports patterns, secret-like key names, and configured paths, but is not automatically applied to every durable write. |
 | Lineage and candidate extraction | Implemented | Exact flows, controls, semantic decisions, retries, and support/counterexample evidence are reported. |
-| Heuristic compilation | Implemented | The modal successful trajectory becomes restricted Behavior IR; unexplained choices remain residual signatures. |
+| Heuristic compilation | Implemented | Observed actions become restricted Behavior IR with exact refs and residual signatures; a single successful tool sequence is the usual skeleton, and two prefix-compatible observed branches are kept as an explicit unresolved branch plan. Other divergent skeletons are rejected rather than guessed. |
 | Residual inference | Experimental | With `--infer-residuals` (default off), a host-captured argument that varies and equals an earlier list element compiles to a residual `predict` + dynamic `$`-index ref. Without it, such a choice is frozen as a literal. |
-| Multi-trajectory branching | Planned | The current staticizer does not merge arbitrary divergent trajectories into a learned branch tree. |
+| Multi-trajectory branching | Partial | Two prefix-compatible observed branches retain shared actions, branch actions, support, and expected completion; branch choice is unresolved until an evidence-backed guard exists, and unseen branches are marked for escalation. Arbitrary divergent skeletons are rejected; full graph mining and loops are not implemented. |
 | Package validation and binding | Implemented | Digests, format, IR structure, signatures, capabilities, and safe guard expressions are checked before binding. |
 | Package hardening and signing | Planned | Archive resource limits, signatures, trusted keys, and policy enforcement are not yet shipped. |
 | Runtime budgets and dry run | Planned | Tool/model/effect budgets and non-executing policy inspection are not yet enforced. |
@@ -96,8 +96,11 @@ canonical traces
 
 `normalize` turns raw events into ordered tool steps, observed model decisions,
 and exact argument lineage. `consolidate` counts support and counterexamples.
-`staticize` builds Behavior IR from the modal successful trajectory. `verify`
-checks structure and replay. `package` exports a deterministic archive.
+`staticize` builds Behavior IR from the selected successful skeleton. A single
+observed tool sequence is used as-is; two prefix-compatible observed branches are
+compiled together with an explicit unresolved branch record; other divergent
+skeletons are rejected. `verify` checks structure and replay. `package` exports a
+deterministic archive.
 
 The default compiler model is `HeuristicCompilerModel`, so the current pipeline
 can run offline in tests. The design allows richer compiler-model proposal roles,
@@ -170,7 +173,7 @@ failures that document gaps rather than regressions.
 | Coincidental equal values | A value that happens to equal an earlier list element is not treated as a dataflow ref at normal support. At very low support (two episodes) such a coincidence can still compile to a ref, so compile from more episodes. |
 | Varying choice in a host capture | A host capture records the chosen literal but no decision event. By default that choice is frozen as a literal; `--infer-residuals` turns it into a residual `predict` (default off, experimental). |
 | Guard learning | The compiler does not yet learn a conditional guard: a conditionally-taken action compiles to the action alone. Guards are enforced where the host enforces them, not by learned IR. |
-| Multi-trajectory branching | Divergent successful trajectories are not merged into a learned branch tree; one modal trajectory becomes the skeleton. |
+| Multi-trajectory branching | One successful tool sequence is the normal skeleton. Two observed sequences where one is a prefix of the other compile as an explicit unresolved two-branch plan (shared actions once, branch actions once, support and expected completion recorded). Other divergent successful skeletons are rejected with a `divergent` note instead of silently selecting a modal path. Branch guards are not learned yet, so the branch choice remains unresolved. |
 
 The evaluation harness keeps a longer, ticket-keyed inventory of these and other
 findings under [`benchmarks/v0.1/`](https://github.com/Cantor-Industries/jdsl-py/tree/master/benchmarks/v0.1).

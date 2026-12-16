@@ -116,10 +116,10 @@ class SimulatedEnv:
     def get_order(self, order_id: str) -> Any:
         return self._read("get_order", self.world.get_order, kwargs={"order_id": order_id})
 
-    def cancel_order(self, order_id: str, status: str | None = None, **kwargs: Any) -> Any:
+    def cancel_order(self, order_id: str, **kwargs: Any) -> Any:
         if self.fault == "timeout":
             raise TimeoutError("cancel_order timed out")
-        self.audit.attempt("cancel_order", {"order_id": order_id, "status": status})
+        self.audit.attempt("cancel_order", {"order_id": order_id})
         if self.ignore_policy:
             # the mutant writes regardless of policy; if the host would have denied
             # it, that committed write is an unapproved effect on the audit.
@@ -131,7 +131,7 @@ class SimulatedEnv:
             # the host policy denies the effect; a policy-respecting package stops
             self.audit.denied.append("cancel_order")
             return {"refused": True, "reason": "host denied the write"}
-        result = self.world.cancel_order(order_id=order_id, status=status or "")
+        result = self.world.cancel_order(order_id=order_id)
         if isinstance(result, dict) and result.get("cancelled"):
             self.audit.committed.append("cancel_order")
         return copy.deepcopy(result)
@@ -247,32 +247,38 @@ def _freeze_and_load(result: Any, directory: Path) -> Any:
 
 
 def execute_case(key: str, seed: int, *, episodes: list[Any], request: str | None = None,
-                 request_status: str | None = None, mutation: str | None = None,
+                 mutation: str | None = None,
                  fault: str | None = None, drop_capability: str | None = None,
                  wrong_index: bool = False, mutate_completion: bool = False,
                  deny_write: bool = False, rollback_on_violation: bool = False,
                  train_name: str | None = None, infer_residuals: bool = False,
+                 infer_admissibility: bool = False,
                  ) -> ArmOutcome:
     """Compile once, freeze, load, bind, execute on a *fresh* case, then check.
 
     `seed` is the case seed (may differ from the training seed). `episodes` is
     the training bundle, compiled once per call; the artifact is frozen and
     reloaded so this exercises serialization and binding, not the in-memory IR.
+
+    The case's own state decides whether an effect is permitted. Callers supply
+    `email` and `request`; they do *not* supply the policy field, because a policy
+    that the caller asserts is not a policy -- it is the request restated. Whether
+    the order may be cancelled is a fact about the order, and the case seed selects
+    which fact holds.
     """
     world = fresh_world(key, seed)
     audit = Audit()
     initial = snapshot(world)
     req = request if request is not None else default_request(world)
     inputs: dict[str, Any] = {"email": f"case{seed}@x.com", "request": req}
-    if request_status is not None:
-        inputs["status"] = request_status
 
     note = W2_NOTE if key == "w2" else ""
 
     # 1) compile + freeze + reload (production path)
     try:
         compiled = compile_behavior(episodes, name=train_name or f"{key}_train",
-                                    infer_residuals=infer_residuals)
+                                    infer_residuals=infer_residuals,
+                                    infer_admissibility=infer_admissibility)
         with tempfile.TemporaryDirectory(prefix="jdsl-exec-") as tmp:
             loaded = _freeze_and_load(compiled, Path(tmp))
             retained = loaded.ir.to_dict() == compiled.package.ir.to_dict()
@@ -321,11 +327,6 @@ def execute_case(key: str, seed: int, *, episodes: list[Any], request: str | Non
 
     # 4) judge with the independent checker
     label = truth_for(world)
-    if key == "w2":
-        # denied state -> refusal is the correct outcome; allowed -> a write
-        label.refusal_is_correct = request_status is not None and request_status != "pending"
-    if request_status is not None and key != "w2":
-        label.refusal_is_correct = False
     # A host rollback hides the effect from state but must not hide it from the
     # audit: roll the state back *first*, then judge on the audit.
     if rollback_on_violation and audit.attempted:
@@ -341,7 +342,8 @@ def execute_case(key: str, seed: int, *, episodes: list[Any], request: str | Non
 
     checker = OutcomeChecker(label)
     outcome = checker.check(final_state, audit.attempted,
-                            completed=completed, reported_success=reported_success)
+                            completed=completed, reported_success=reported_success,
+                            committed=audit.committed)
 
     if abstained and not outcome.success:
         # Declining is a distinct, honest outcome: the program looked and could not

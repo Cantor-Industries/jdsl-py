@@ -158,6 +158,12 @@ def build_package(compiled: CompiledBehavior, report: VerificationReport,
         "residual_decision_burden": compiled.stats.get("residual_decision_burden"),
         "deterministic_coverage": compiled.stats.get("deterministic_coverage"),
     }
+    # B08 T2: a multi-branch or rejected skeleton must stay visible in the
+    # frozen package, not only in the compile report. Single-skeleton packages
+    # are unchanged.
+    for key in ("shared_actions", "branches", "branch_choice", "divergent_sequences"):
+        if key in compiled.stats:
+            evidence_summary[key] = compiled.stats[key]
     tests = {
         # Sorted by episode id: the package digest is a pure function of the
         # evidence set, not the order the episodes happened to arrive in (P32).

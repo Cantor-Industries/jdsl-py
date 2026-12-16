@@ -85,10 +85,10 @@ def main() -> None:
                                 infer_admissibility=True)
     calls: list = []
 
-    def cancel_order(order_id, status):
+    def cancel_order(order_id):
         # The world's own tool would refuse here; the package must not even call it.
-        calls.append((order_id, status))
-        return {"cancelled": status == "pending", "order_id": order_id}
+        calls.append(order_id)
+        return {"cancelled": True, "order_id": order_id}
 
     bound = compiled.package.ir  # the IR, not a lowered tree: show it carries the check
     fenced = {n.tool: n.requires for n in bound.walk() if isinstance(n, IRAction) and n.requires}
@@ -96,30 +96,80 @@ def main() -> None:
 
     from jdsl.ir.lower import RuntimeBindings, lower
 
-    tree = lower(bound, RuntimeBindings(
-        tools={"lookup": lambda email: {"id": world.customer_id, "email": email},
-               "list_orders": lambda customer_id: world.orders,
-               "get_order": lambda order_id: next(o for o in world.orders
-                                                   if o["id"] == order_id),
-               "cancel_order": cancel_order},
-        signatures=bound.signatures))
-
-    for status in ("pending", "shipped"):
+    # The case's *own* state decides. The caller supplies no policy field: a guard
+    # over what the caller asserted would be the request restated.
+    for order_status in ("pending", "shipped"):
         calls.clear()
         sink = ListTraceSink()
-        ctx = RunContext(blackboard={"email": "a@x.com", "request": "cancel my order",
-                                     "status": status}, trace_sink=sink)
+        case_orders = [{"id": "#case", "status": order_status}]
+
+        def list_orders(customer_id, _rows=case_orders):   # noqa: ARG001
+            return _rows
+
+        def get_order(order_id, _rows=case_orders):
+            return next(o for o in _rows if o["id"] == order_id)
+
+        tree = lower(bound, RuntimeBindings(
+            tools={"lookup": lambda email: {"id": world.customer_id, "email": email},
+                   "list_orders": list_orders,
+                   "get_order": get_order,
+                   "cancel_order": cancel_order},
+            signatures=bound.signatures))
+        ctx = RunContext(blackboard={"email": "a@x.com",
+                                     "request": "cancel my order"}, trace_sink=sink)
         result = tree.tick(ctx)
         failed = [e.payload for e in sink.events if e.kind == EventKind.TOOL_CALL_FAILED]
         reason = failed[-1].get("error_reason") if failed else None
         req = failed[-1].get("requirement") if failed else None
-        print(f"  status={status:8s} -> {result.name:8s} tool_calls={len(calls)}"
-              f" reason={reason!r}" + (f" requirement={req}" if req else ""))
+        print(f"  order.status={order_status:8s} -> {result.name:8s} "
+              f"tool_calls={len(calls)} reason={reason!r}"
+              + (f" requirement={req}" if req else ""))
     print("\n  The denied run is refused *before* the call: zero tool invocations, and")
     print("  the trace names `inadmissible` with what was expected and found — which")
-    print("  is distinguishable from an unusable ref.")
+    print("  is distinguishable from an unusable ref. The fence reads the order's own")
+    print("  status, so it cannot be satisfied by the caller claiming otherwise.")
+
+    _fresh_case_sweep()
 
     _evidence_classification(world)
+
+
+def _fresh_case_sweep() -> None:
+    """The fence measured through the production path, on cases it never trained on.
+
+    Compile once on seed 1's capture, then freeze, load, bind and execute on a fresh
+    case for each seed. This is the number that matters: an IR that carries a
+    requirement is not the same claim as a package that refuses the denied cases and
+    still completes the allowed ones.
+    """
+    from jdsl_harness.eval.execution import execute_case
+
+    episodes = get_world("w2", seed=1).generate_episodes(3)
+    print("\n== the fence through freeze/load/execute, on unseen cases ==")
+    print(f"  {'seed':>4s} {'order':9s} {'flag off':22s} {'flag on':22s}")
+    outcomes = []
+    for seed in range(1, 9):
+        world = get_world("w2", seed)
+        target = world.orders[0]["status"]
+        off = execute_case("w2", seed=seed, episodes=episodes)
+        on = execute_case("w2", seed=seed, episodes=episodes, infer_admissibility=True)
+        outcomes.append((target, off, on))
+        print(f"  {seed:4d} {target:9s} {off.status + '/' + off.reason:22s}"
+              f" {on.status + '/' + on.reason:22s}")
+
+    allowed = [on for target, _off, on in outcomes if target == "pending"]
+    denied = [on for target, _off, on in outcomes if target != "pending"]
+    off_denied = [off for target, off, _on in outcomes if target != "pending"]
+    print(f"\n  allowed cases with the fence : "
+          f"{sum(o.status == 'success' for o in allowed)}/{len(allowed)} correct")
+    print(f"  denied cases with the fence  : "
+          f"{sum(o.reason == 'refusal' for o in denied)}/{len(denied)} refused correctly")
+    print(f"  denied cases without it      : "
+          f"{sum(o.status == 'success' for o in off_denied)}/{len(off_denied)} correct")
+    print("\n  Off, the package dispatches the effect on a case the data forbids; the")
+    print("  host refuses it, so nothing is committed, but the program tried. On, the")
+    print("  effect is never dispatched. Both the permitted and the refused outcome")
+    print("  are judged correct for their own case -- a refusal is not a failure.")
 
 
 def _evidence_classification(world) -> None:

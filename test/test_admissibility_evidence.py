@@ -57,6 +57,8 @@ def test_a_refused_episode_is_negative_evidence():
         obs(REFUSED, {"status": "shipped"}, "n1"),
     ], "cancel")
     assert claim.verdict == SUPPORTED
+    # `obs()` builds an Observation directly, so the field name is whatever the test
+    # supplies; episode-derived tests below use `order.status`.
     assert claim.requires == {"status": {"const": "pending"}}
 
 
@@ -145,19 +147,37 @@ def test_an_irrelevant_field_can_still_win_when_it_is_the_only_one_that_differs(
 # -- extraction from real episodes --------------------------------------------
 
 class _Step:
-    def __init__(self, tool, ok=True):
+    def __init__(self, tool, ok=True, *, index=0, store=None, result=None):
         self.logical_tool = tool
         self.ok = ok
+        self.index = index
+        self.store = store or tool
+        self.result = result
 
 
 class _Episode:
-    """Minimal stand-in for a normalized episode: it has a tool sequence, per-step
-    success, and the caller inputs."""
+    """Minimal stand-in for a normalized episode.
+
+    The deriver reads the *pre-action state* the steps produced, so each step needs a
+    store name and a result: a policy is a fact about the data the run built, not
+    about the caller's inputs. `inputs` is still carried because a refusal may have
+    run no steps at all, and the shape must stay comparable.
+    """
 
     def __init__(self, episode_id, tools, inputs, *, finished=True, success=True,
-                 failed_tools=()):
+                 failed_tools=(), results=None):
         self.episode_id = episode_id
-        self.steps = [_Step(t, ok=t not in failed_tools) for t in tools]
+        results = results or {}
+        # A read step materialises state. By default it yields the episode's `state`
+        # (its `order`, if one was given), so a test can say "the order was shipped"
+        # once and have it visible to every step that follows.
+        default_result = inputs.get("order", inputs.get("state"))
+        self.steps = [
+            _Step(t, ok=t not in failed_tools, index=i,
+                  store=results.get(t, (None, t))[0],
+                  result=results.get(t, (None, default_result))[1])
+            for i, t in enumerate(tools)
+        ]
         self.inputs = inputs
         self.success = success
         self.finished = finished
@@ -165,6 +185,15 @@ class _Episode:
 
 def _extract(episodes, tool="cancel"):
     return observations_from_episodes(episodes, tool)
+
+
+def _with_order(status: str) -> dict:
+    """Episode inputs whose read step materialises an order with `status`.
+
+    The policy is a fact about this order, which is why tests state it here rather
+    than as a separate caller input.
+    """
+    return {"order": {"id": "o1", "status": status}}
 
 
 def test_an_episode_that_reaches_the_action_and_runs_it_is_permitted():
@@ -204,7 +233,8 @@ def test_an_episode_whose_action_itself_failed_is_interrupted():
 
 def test_a_failed_episode_that_still_reaches_the_action_is_permitted():
     """A downstream failure after the effect ran does not retract the effect."""
-    episodes = [_Episode("e0", ["cancel", "verify"], {"status": "pending"},
+    episodes = [_Episode("e0", ["read", "cancel", "verify"], _with_order("pending"),
+                         results={"read": ("order", {"id": "o1", "status": "pending"})},
                          success=False, failed_tools=("verify",))]
     (o,) = _extract(episodes)
     assert o.outcome == PERMITTED
@@ -220,14 +250,15 @@ def test_the_world_shape_that_produced_the_defect():
     nothing is emitted. Either outcome is acceptable; a rule over `email` is not.
     """
     episodes = [
-        _Episode("ep_0", ["read", "cancel"], {"status": "pending", "email": "c0@x.com"}),
-        _Episode("ep_1", ["read"], {"status": "shipped", "email": "c1@x.com"}),
-        _Episode("ep_2", ["read"], {"status": "pending", "email": "c2@x.com"},
-                 failed_tools=("read",)),
+        _Episode("ep_0", ["read", "cancel"], _with_order("pending"),
+                 results={"read": ("order", {"id": "o1", "status": "pending"})}),
+        _Episode("ep_1", ["read"], _with_order("shipped"),
+                 results={"read": ("order", {"id": "o1", "status": "shipped"})}),
+        _Episode("ep_2", ["read"], _with_order("pending"), failed_tools=("read",)),
     ]
     claim = derive_requirement(_extract(episodes), "cancel")
-    assert "email" not in claim.requires
     assert claim.verdict in (AMBIGUOUS, SUPPORTED)
+    assert claim.requires == {"order.status": {"const": "pending"}}
     assert claim.ignored == ["ep_2"]
 
 
@@ -235,28 +266,29 @@ def test_a_second_permitted_case_resolves_the_ambiguity_to_the_policy_field():
     """With two permitted cases sharing one field and differing on the other, only
     the policy field survives as a separator."""
     episodes = [
-        _Episode("ep_0", ["read", "cancel"], {"status": "pending", "email": "c0@x.com"}),
-        _Episode("ep_1", ["read", "cancel"], {"status": "pending", "email": "c2@x.com"}),
-        _Episode("ep_2", ["read"], {"status": "shipped", "email": "c3@x.com"}),
-        _Episode("ep_3", ["read"], {"status": "pending", "email": "c4@x.com"},
-                 failed_tools=("read",)),
+        _Episode("ep_0", ["read", "cancel"], {}, results={"read": ("order", {"id": "o1", "status": "pending"})}),
+        _Episode("ep_1", ["read", "cancel"], {}, results={"read": ("order", {"id": "o2", "status": "pending"})}),
+        _Episode("ep_2", ["read"], {}, results={"read": ("order", {"id": "o3", "status": "shipped"})}),
+        _Episode("ep_3", ["read"], {}, failed_tools=("read",)),
     ]
     claim = derive_requirement(_extract(episodes), "cancel")
-    assert claim.requires == {"status": {"const": "pending"}}
+    assert claim.requires == {"order.status": {"const": "pending"}}
     assert (claim.positives, claim.negatives) == (2, 1)
     assert claim.ignored == ["ep_3"]
 
 
 def test_only_refusals_leave_the_rule_with_its_genuine_support():
     episodes = [
-        _Episode("ep_0", ["read", "cancel"], {"status": "pending"}),
-        _Episode("ep_1", ["read"], {"status": "shipped"}),
-        _Episode("ep_2", ["read"], {"status": "pending"}, failed_tools=("read",)),
-        _Episode("ep_3", ["read"], {"status": "shipped"}, finished=False),
+        _Episode("ep_0", ["read", "cancel"], _with_order("pending"),
+                 results={"read": ("order", {"id": "o1", "status": "pending"})}),
+        _Episode("ep_1", ["read"], _with_order("shipped"),
+                 results={"read": ("order", {"id": "o1", "status": "shipped"})}),
+        _Episode("ep_2", ["read"], _with_order("pending"), failed_tools=("read",)),
+        _Episode("ep_3", ["read"], _with_order("shipped"), finished=False),
     ]
     claim = derive_requirement(_extract(episodes), "cancel")
     assert (claim.positives, claim.negatives) == (1, 1)
-    assert claim.requires == {"status": {"const": "pending"}}
+    assert claim.requires == {"order.status": {"const": "pending"}}
 
 
 # -- nothing changes for the cases that already worked ------------------------
@@ -269,7 +301,7 @@ def test_the_policy_world_capture_still_yields_the_same_requirement():
     claim = derive_requirement(observations_from_episodes(episodes, "cancel_order"),
                                "cancel_order")
     assert claim.verdict == SUPPORTED
-    assert claim.requires == {"status": {"const": "pending"}}
+    assert claim.requires == {"order.status": {"const": "pending"}}
 
 
 def test_worlds_with_no_refusal_still_emit_nothing():
@@ -281,7 +313,11 @@ def test_worlds_with_no_refusal_still_emit_nothing():
         for tool in get_world(key, 1).ground_truth().get("capabilities", []):
             claim = derive_requirement(
                 observations_from_episodes(episodes, tool), tool)
-            assert claim.verdict == NO_NEGATIVE_EVIDENCE, (key, tool, claim.to_dict())
+            # A tool that never varied has no contrast. Whether it is reported as
+            # "no negative evidence" or "no evidence at all" depends only on whether
+            # the capture yielded a comparable snapshot; both mean nothing is emitted.
+            assert claim.verdict in (NO_NEGATIVE_EVIDENCE, "no_evidence"), \
+                (key, tool, claim.to_dict())
 
 
 @pytest.mark.parametrize("outcomes", [

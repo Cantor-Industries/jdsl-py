@@ -1,0 +1,30 @@
+Tier: offline. Deterministic. No model is called.
+
+== the original fixture shape: one unconditional call ==
+   tool sequences: [('lookup', 'cancel')]
+   stats: {'note': 'no successful episode to compile'}
+   -> every episode runs the same call: there is no conditional action
+      to learn a guard from, and no success verdict to compile against.
+      The xfail was measuring a dead fixture, not missing guard support.
+
+== repaired fixture: the effect's *presence* depends on the condition ==
+   tool sequences: [['lookup'], ['lookup', 'cancel']]
+   stats: {'meaningful_decisions': 2, 'model_dependent_decisions': 0, 'residual_decision_burden': 0.0, 'deterministic_coverage': 1.0, 'exact_dataflow_refs': 1, 'inputs': [], 'shared_actions': ['lookup'], 'branches': [{'tool_sequence': ['lookup'], 'support': 2, 'episodes': ['ep_1', 'ep_3'], 'shared_actions': ['lookup'], 'branch_actions': [], 'expected_completion': 'lookup', 'branch_input': None, 'guard': None}, {'tool_sequence': ['lookup', 'cancel'], 'support': 2, 'episodes': ['ep_0', 'ep_2'], 'shared_actions': ['lookup'], 'branch_actions': ['cancel'], 'expected_completion': 'cancel', 'branch_input': None, 'guard': None}], 'branch_choice': {'status': 'unresolved', 'distinguished_by': None, 'branch_input': None, 'guard': None, 'on_unseen_branch': 'escalate', 'reason': 'no evidence-backed predicate distinguishes the observed branches'}}
+   compiled actions: ['lookup', 'cancel']
+   compiled guards : []
+   verification.ok : True
+   -> the capture is real (both branches present, an effect compiled) and
+      a guard is still absent. D2 is reproduced: the effect is unfenced.
+
+== the consequence: what the unfenced package does on the refused branch ==
+   status=open   -> SUCCESS  effect_calls=[{'item_id': 'u1', 'status': 'open'}]
+   status=closed -> SUCCESS  effect_calls=[{'item_id': 'u1', 'status': 'open'}]
+
+   The refused run does not merely reach the tool: it reaches it with
+   `status='open'`, the value captured only on the allowed branch. A
+   hardcoded argument substitutes for the missing guard, so the effect
+   silently claims the precondition it was never checked against.
+
+CONCLUSION: D2 *is* reproduced once the fixture records a conditional
+action and a success verdict. The defect was real but unmeasured; the
+previous xfail could not distinguish it from an empty compile.

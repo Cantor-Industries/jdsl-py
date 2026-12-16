@@ -5,9 +5,10 @@ We follow the staticization ordering: constant? exact dataflow?
 deterministic predicate? fixed action? bounded recovery? classification? — and only
 what survives as genuine judgment stays a residual model leaf.
 
-The structural method is: build a control skeleton from the modal successful
-trajectory, replace instance values with refs, insert verified guards, wrap known
-recovery, and residualize the rest.
+The structural method is: build a control skeleton from explicitly successful
+trajectories (one sequence, or an explicit two-branch prefix plan), replace
+instance values with refs, insert verified guards, wrap known recovery, and
+residualize the rest.
 """
 
 from __future__ import annotations
@@ -65,10 +66,18 @@ def staticize(episodes: list[NormEpisode], candidates: list[Candidate], *,
               residual_flags: list[ResidualFlag] | None = None,
               infer_admissibility: bool = False) -> CompiledBehavior:
     model = model or HeuristicCompilerModel()
-    skeleton = _pick_skeleton(episodes)
-    if skeleton is None:
+    plan = _skeleton_plan(episodes)
+    if plan["kind"] == "empty":
         empty = BehaviorIR(root=IRSequence(type="sequence", id=f"{name}_flow", children_=[]))
         return CompiledBehavior(ir=empty, stats={"note": "no successful episode to compile"})
+    if plan["kind"] == "divergent":
+        empty = BehaviorIR(root=IRSequence(type="sequence", id=f"{name}_flow", children_=[]))
+        return CompiledBehavior(ir=empty, stats={
+            "note": "divergent successful skeletons; refusing to choose a modal path",
+            "divergent_sequences": plan["sequences"],
+        })
+    skeleton = plan["skeleton"]
+    steps = plan["steps"]
 
     dataflow = _index_dataflow(candidates)
     recovery = _index_recovery(candidates)
@@ -85,7 +94,7 @@ def staticize(episodes: list[NormEpisode], candidates: list[Candidate], *,
     signatures: dict[str, Signature] = {}
     provenance: list[NodeProvenance] = []
     caps: set[str] = set()
-    decisions_by_index = _decisions_by_index(skeleton)
+    decisions_by_index = plan["decisions"]
     # B07: a tool the oracle sometimes skipped has a policy the trace can show.
     # Default off, like residual inference: a wrong requirement silently refuses
     # legitimate work, so this is opt-in until the benchmark holds.
@@ -94,7 +103,7 @@ def staticize(episodes: list[NormEpisode], candidates: list[Candidate], *,
     n_deterministic = 0
     n_model = 0
 
-    for i, step in enumerate(skeleton.steps):
+    for i, step in enumerate(steps):
         # interleave residual decisions observed just before this step
         for decision in decisions_by_index.get(i, []):
             sig, leaf = residualize_decision(decision, model=model)
@@ -158,7 +167,7 @@ def staticize(episodes: list[NormEpisode], candidates: list[Candidate], *,
         n_deterministic += 1
 
     # any trailing decisions after the last step
-    for decision in decisions_by_index.get(len(skeleton.steps), []):
+    for decision in decisions_by_index.get(len(steps), []):
         sig, leaf = residualize_decision(decision, model=model)
         signatures[sig.id] = sig
         children.append(leaf)
@@ -178,9 +187,11 @@ def staticize(episodes: list[NormEpisode], candidates: list[Candidate], *,
         "model_dependent_decisions": n_model,
         "residual_decision_burden": round(n_model / total, 4) if total else 0.0,
         "deterministic_coverage": round(n_deterministic / total, 4) if total else 0.0,
-        "exact_dataflow_refs": sum(1 for s in skeleton.steps for v in s.arg_lineage.values() if v),
+        "exact_dataflow_refs": sum(1 for s in steps for v in s.arg_lineage.values() if v),
         "inputs": declared_inputs,
     }
+    if plan["kind"] == "branches":
+        stats.update(plan["branch_stats"])
     return CompiledBehavior(ir=ir, provenance=provenance, stats=stats,
                             required_capabilities=sorted(caps))
 
@@ -238,16 +249,108 @@ def _bind_selection_leaves(ir: BehaviorIR) -> None:
 _INDEXED_CONSUMER = re.compile(r"\[\$([A-Za-z_][\w]*)\]")
 
 
-def _pick_skeleton(episodes: list[NormEpisode]) -> NormEpisode | None:
-    """The representative trajectory: the modal successful tool sequence.
-    Only considers explicitly successful episodes; unlabeled or failed episodes
-    are not used as skeleton (P15 / D4)."""
+def _skeleton_plan(episodes: list[NormEpisode]) -> dict[str, Any]:
+    """Choose the control skeleton explicitly, independent of episode order.
+
+    Only explicitly successful episodes are considered (P15 / D4). One observed
+    tool sequence is the ordinary single-skeleton case. A prefix-extension capture
+    -- two sequences where the shorter is a prefix of the longer -- is kept as an
+    explicit two-branch plan: shared actions compile once, branch-specific actions
+    compile once, and the branch choice is reported as unresolved until there is
+    evidence-backed predicate support. Any other divergence is rejected with a note
+    rather than resolved by a modal guess.
+    """
     successful = [e for e in episodes if e.success is True]
     if not successful:
+        return {"kind": "empty"}
+    by_seq: dict[tuple[str, ...], list[NormEpisode]] = {}
+    for ep in successful:
+        by_seq.setdefault(tuple(ep.tool_sequence()), []).append(ep)
+    sequences = sorted(by_seq)
+    if len(sequences) == 1:
+        skeleton = _stable_episode(by_seq[sequences[0]])
+        return {"kind": "single", "skeleton": skeleton,
+                "steps": list(skeleton.steps),
+                "decisions": _decisions_by_index(skeleton)}
+    if len(sequences) == 2:
+        first, second = sequences
+        short, long = (first, second) if len(first) <= len(second) else (second, first)
+        if short == long[:len(short)]:
+            short_ep = _stable_episode(by_seq[short])
+            long_ep = _stable_episode(by_seq[long])
+            split = len(short)
+            decisions = _merge_decisions(short_ep, long_ep)
+            steps = list(short_ep.steps) + list(long_ep.steps[split:])
+            shared = list(short)
+            branches = []
+            for seq in (short, long):
+                branch_actions = list(seq[split:])
+                branches.append({
+                    "tool_sequence": list(seq),
+                    "support": len(by_seq[seq]),
+                    "episodes": sorted(ep.episode_id for ep in by_seq[seq]),
+                    "shared_actions": list(shared),
+                    "branch_actions": branch_actions,
+                    "expected_completion": seq[-1] if seq else None,
+                    "branch_input": None,
+                    "guard": None,
+                })
+            return {
+                "kind": "branches",
+                "skeleton": long_ep,
+                "steps": steps,
+                "decisions": decisions,
+                "branch_stats": {
+                    "shared_actions": shared,
+                    "branches": branches,
+                    "branch_choice": {
+                        "status": "unresolved",
+                        "distinguished_by": None,
+                        "branch_input": None,
+                        "guard": None,
+                        "on_unseen_branch": "escalate",
+                        "reason": "no evidence-backed predicate distinguishes the observed branches",
+                    },
+                },
+            }
+    return {"kind": "divergent",
+            "sequences": [list(seq) for seq in sequences]}
+
+
+def _stable_episode(episodes: list[NormEpisode]) -> NormEpisode:
+    """One representative for a tool sequence, chosen by stable identity rather
+    than by the order episodes happened to arrive in."""
+    return min(episodes, key=lambda ep: (ep.episode_id, ep.source_digest or ""))
+
+
+def _merge_decisions(*episodes: NormEpisode) -> dict[int, list]:
+    """All observed residual decisions, deduplicated and in a stable order.
+
+    For a two-branch plan the shared prefix may record a decision in either
+    representative, and a short branch may end with one after its last action. None
+    of them may be dropped merely because representative selection changed.
+    """
+    unique: dict[tuple, Any] = {}
+    for ep in episodes:
+        for decision in ep.decisions:
+            key = (decision.index, decision.node_id, decision.kind,
+                   tuple(decision.inputs), tuple(decision.outputs))
+            unique.setdefault(key, decision)
+    out: dict[int, list] = {}
+    for decision in sorted(unique.values(), key=lambda d: (
+            d.index, d.node_id or "", d.kind, d.inputs, d.outputs)):
+        out.setdefault(decision.index, []).append(decision)
+    return out
+
+
+def _pick_skeleton(episodes: list[NormEpisode]) -> NormEpisode | None:
+    """The representative episode for the single-skeleton case, or the longer
+    observed branch when the capture has two prefix-compatible branches. Returns
+    None when no successful episode exists or the divergence is rejected."""
+    plan = _skeleton_plan(episodes)
+    if plan["kind"] in ("empty", "divergent"):
         return None
-    seqs = Counter(tuple(e.tool_sequence()) for e in successful)
-    modal = seqs.most_common(1)[0][0]
-    return next(e for e in successful if tuple(e.tool_sequence()) == modal)
+    return plan["skeleton"]
 
 
 def _decisions_by_index(ep: NormEpisode) -> dict[int, list]:

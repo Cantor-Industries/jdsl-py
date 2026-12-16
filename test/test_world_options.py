@@ -93,7 +93,10 @@ def test_p29_guard_generates_action_and_refusal_episodes():
     acted = ["cancel_order" in _tool_names(ep) for ep in episodes]
     assert any(acted), "the allowed episode should call the guarded action"
     assert not all(acted), "the refused episode should not call the guarded action"
-    assert ground_truth(world)["guard"]["predicate"] == "status == 'pending'"
+    # The predicate is about the *order's* status, read from the data. A rule over
+    # what the caller asserted would be the request restated, not a policy.
+    assert ground_truth(world)["guard"]["predicate"] == "order.status == 'pending'"
+    assert "status" not in ground_truth(world)["inputs"]
 
 
 def test_p29_checker_rejects_policy_violation():
