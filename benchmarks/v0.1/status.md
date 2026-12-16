@@ -73,7 +73,7 @@ baseline, not a regression.
 | P34 residual detect | merged; B06 hardens the decision | `test_residual_infer.py`, `test_residual_infer_ambiguity.py` pass | Ambiguity kept (no first source); duplicate traces add no support; support counts contradicting groups (`fits < support` suppresses the template); positional `_arg` slots are now flagged and rewritten | done (B06) |
 | P35 residual emit | merged at `7bc5997`, PR #34 | `test_residual_emit.py` passes; at `7bc5997` suite = **296 passed, 2 xfailed** (verified in a worktree) | Flag default off; needs B07 hardening | P1 |
 | P36 dynamic-ref validity | **closed for v0.1** (B07 closeout) | Output type/range validated at the leaf, including a JSON `bool` or float against a numeric schema, enum membership by JSON kind rather than Python equality, and a declared `maximum` (`test_output_validation.py`, `test_prompt_schema.py`); the prompt states the declared type/enum/bounds and the concrete range when the collection is known, and offers abstention only when the leaf accepts it (`test_prompt_schema.py`); ref resolution rejects a negative list index instead of resolving it from the end; a compiled action refuses every invalid ref without invoking its tool, and the failure names its cause (`unresolved` / `invalid_selection` / `stale_selection`) in the trace (`test_ref_errors.py`); a selection records the fingerprint of the collection *up to the chosen row* and the consumer refuses it once the rows at or before the index change, while a tail append or removal is correctly not stale (`test_selection_binding.py`, `b07-selection-binding.txt`); a valid-but-wrong selection is rejected by the independent checker (`test_eval_checker.py`); a recovered run names the branch it recovered from (`test_trace_fallback.py`); a declared abstention returns `ABSTAINED`, writes nothing and never reaches a downstream effect (`test_leaf_abstention.py`, `b07-leaf-abstention.txt`); an action states and enforces its own admissibility precondition, checked inside the same tick so it cannot be reordered or stripped (`test_action_admissibility.py`, `b07-admissibility.txt`); inferred leaves receive the recorded user request (`test_residual_context.py`); the compile report tests the approved deterministic transforms against the residual and reports whether the fixture's prompt already names the answer (`test_transform_hypotheses.py`) | No `exists(...)` guard node is emitted for `$`-refs. Deliberate: measured as a cost, not skipped — a guard in W1 raises its structural spurious rate 0.0 → 0.167 because that world declares no guard truth (`b07-guard-cost.txt`), and the runtime already refuses the invalid cases; the requirement instead lives on the action. In-range *wrong* selection cannot be caught by type/range checks, only by the checker. Snapshot binding is a *version* check, not a correctness one: a caller-supplied index records no snapshot and is not checked. "Simple comparison" is not in the transform vocabulary because a threshold that singles out a row selects a min/max of that field — measured, and adding it would turn a clean verdict ambiguous (`test_transform_hypotheses.py`). Requirement *learning* is opt-in (`infer_admissibility`, default off, like `infer_residuals`) | done (B07) |
-| P37 guard contrast report | **not done**; blocked on T1/T2 | `GUARD` constant exists but `extract_facts` never produces one; report has no guard candidates. The evidence substrate it needs was corrected in the B07 closeout (`INTERRUPTED` episodes no longer count as refusals) | — | P1 (B08) |
+| P37 guard contrast report | **not done**; T1/T2 evidence substrate landed | `GUARD` constant exists but `extract_facts` never produces one; report has no guard candidates. The evidence substrate it needs was corrected in the B07 closeout (`INTERRUPTED` episodes no longer count as refusals) and extended by B08 T1/T2 (pre-action snapshots and explicit branch skeletons) | — | P1 (B08) |
 | P38 emit guards | **not done** | `guard_recovered=0.0`; the emission gate needs dev validation, which does not exist yet | — | P1 (B08) |
 | P39 flip defaults | **not done** | `infer_residuals` defaults `False` in `compile_behavior` and CLI | Blocked on gates | P1 |
 | P40 ingest negative tests | mostly done | `test_server_cli.py` (14 tests) passes: bad token, bad origin, oversized, malformed, non-loopback, rate limit | **No `Host` header test** | P2 (B09) |
@@ -236,11 +236,42 @@ existing numbers:
   dropped because the honest denominator now includes episodes that could not be
   replayed, not because anything regressed.
 
+### T2 — divergent successful trajectories are explicit, not a modal guess
+
+The staticizer used `Counter(...).most_common(1)` over successful tool sequences. Two
+defects followed from that:
+
+* a minority or tied observed branch silently disappeared from the package (a
+  majority-refused capture compiled no effect at all, and a tied capture chose
+  whichever branch happened to appear first);
+* because the tie was resolved by episode order, the same evidence compiled to
+  different IR and packages depending on input order.
+
+For v0.1 the staticizer now keeps one sequence as the ordinary single-skeleton case.
+A prefix-extension capture — two observed sequences where the shorter is a prefix of
+the longer — compiles as an explicit two-branch plan: shared actions compile once,
+branch-specific actions compile once in stable sequence order, and every branch
+records its tool sequence, episode ids, support, shared actions, branch actions,
+expected completion, and `branch_input`/`guard` (both `None` until predicate
+evidence exists). The branch choice is recorded as `unresolved` with
+`on_unseen_branch: "escalate"` and does not invent a guard. Any other divergence, or
+more than two observed branches, is rejected with a `divergent ...` note and an
+empty IR rather than compiled as a modal guess. Branch metadata is frozen into the
+package `evidence/summary.json` as well as the compile report.
+
+Measured (`raw/b08-branch-skeletons.txt`; tests in `test/test_branch_skeletons.py`):
+
+| Case | Before | Now |
+| --- | --- | --- |
+| two prefix-compatible branches (2 episodes each), forward vs reversed | picked one branch; order could flip | identical IR, stats, and package digest; both branches recorded with support; branch choice unresolved |
+| W2 n=4 tied capture (2 allowed / 2 refused) | forward compiled `cancel_order`, reversed compiled only the three reads | both orders compile the same IR with `cancel_order`, branch support `[2, 2]`, `verification.ok=True` |
+| majority short branch (4 short / 1 long) | dropped the minority action | both actions compiled with support `[4, 1]` in either order |
+| non-prefix divergence or a third sequence | silently modal | rejected with `divergent_sequences` in stats, empty IR, `verification.ok=False` |
+
 ### Open findings carried into the remaining B08 tickets
 
 | Finding | Evidence | Ticket |
 | --- | --- | --- |
-| A divergent skeleton is resolved by a silent modal choice, and the result depends on episode order | Same two episodes compile `cancel` present or absent depending on input order; both report `verification.ok=True` and no `note`. Also why W2's capture must start on the allowed branch: a majority-refused capture compiles no effect at all | T2 |
 | One permitted run cannot identify the policy field | `test_admissibility_evidence.py` (B07 closeout) | T4 |
 
 ## Audit findings E01–E12

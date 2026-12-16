@@ -1,0 +1,28 @@
+Tier: offline. Deterministic. No model is called.
+
+== two observed prefix-compatible branches (2 episodes each) ==
+   actions fwd/rev : ['observe', 'apply'] / ['observe', 'apply']
+   ir identical    : True
+   stats identical : True
+   digest identical: True
+   shared actions  : ['observe']
+   branch ['observe']: support=2 branch_actions=[] completion=observe
+   branch ['observe', 'apply']: support=2 branch_actions=['apply'] completion=apply
+   branch_choice   : {'status': 'unresolved', 'distinguished_by': None, 'branch_input': None, 'guard': None, 'on_unseen_branch': 'escalate', 'reason': 'no evidence-backed predicate distinguishes the observed branches'}
+   guards emitted  : 0 (T2 does not invent a predicate)
+
+== W2 n=4: tied capture, previously compiled by whichever episode came first ==
+   forward  actions=['lookup', 'list_orders', 'get_order', 'cancel_order'] support=[2, 2] choice=unresolved ok=True
+   reversed actions=['lookup', 'list_orders', 'get_order', 'cancel_order'] support=[2, 2] choice=unresolved ok=True
+   ir identical: True
+
+== majority short branch no longer drops the observed branch action ==
+   forward  actions=['observe', 'apply'] support=[4, 1]
+   reversed actions=['observe', 'apply'] support=[4, 1]
+
+== non-prefix divergence is rejected rather than modal-guessed ==
+   forward  actions=[] note='divergent successful skeletons; refusing to choose a modal path'
+            divergent_sequences=[['observe', 'apply'], ['observe', 'audit']] verification_ok=False admission=rejected
+   reversed actions=[] note='divergent successful skeletons; refusing to choose a modal path'
+            divergent_sequences=[['observe', 'apply'], ['observe', 'audit']] verification_ok=False admission=rejected
+

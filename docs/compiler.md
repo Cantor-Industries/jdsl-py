@@ -82,7 +82,7 @@ The main candidate families are:
 
 ## Staticize
 
-`staticize` chooses the modal successful tool sequence and emits Behavior IR.
+`staticize` chooses the control skeleton and emits Behavior IR. A single observed successful tool sequence is used as-is. Two observed sequences where the shorter is a prefix of the longer are kept as an explicit two-branch plan: shared actions compile once, branch-specific actions compile once in a stable order, and the branch choice remains unresolved until an evidence-backed guard exists. Any other divergence is rejected with a `divergent` note rather than resolved by a modal guess.
 
 For every action argument it chooses one representation:
 

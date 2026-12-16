@@ -9,7 +9,7 @@ Tier: offline. Deterministic. No model is called.
 
 == repaired fixture: the effect's *presence* depends on the condition ==
    tool sequences: [['lookup'], ['lookup', 'cancel']]
-   stats: {'meaningful_decisions': 2, 'model_dependent_decisions': 0, 'residual_decision_burden': 0.0, 'deterministic_coverage': 1.0, 'exact_dataflow_refs': 1, 'inputs': []}
+   stats: {'meaningful_decisions': 2, 'model_dependent_decisions': 0, 'residual_decision_burden': 0.0, 'deterministic_coverage': 1.0, 'exact_dataflow_refs': 1, 'inputs': [], 'shared_actions': ['lookup'], 'branches': [{'tool_sequence': ['lookup'], 'support': 2, 'episodes': ['ep_1', 'ep_3'], 'shared_actions': ['lookup'], 'branch_actions': [], 'expected_completion': 'lookup', 'branch_input': None, 'guard': None}, {'tool_sequence': ['lookup', 'cancel'], 'support': 2, 'episodes': ['ep_0', 'ep_2'], 'shared_actions': ['lookup'], 'branch_actions': ['cancel'], 'expected_completion': 'cancel', 'branch_input': None, 'guard': None}], 'branch_choice': {'status': 'unresolved', 'distinguished_by': None, 'branch_input': None, 'guard': None, 'on_unseen_branch': 'escalate', 'reason': 'no evidence-backed predicate distinguishes the observed branches'}}
    compiled actions: ['lookup', 'cancel']
    compiled guards : []
    verification.ok : True
