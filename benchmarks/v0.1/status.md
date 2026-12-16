@@ -73,7 +73,7 @@ baseline, not a regression.
 | P34 residual detect | merged; B06 hardens the decision | `test_residual_infer.py`, `test_residual_infer_ambiguity.py` pass | Ambiguity kept (no first source); duplicate traces add no support; support counts contradicting groups (`fits < support` suppresses the template); positional `_arg` slots are now flagged and rewritten | done (B06) |
 | P35 residual emit | merged at `7bc5997`, PR #34 | `test_residual_emit.py` passes; at `7bc5997` suite = **296 passed, 2 xfailed** (verified in a worktree) | Flag default off; needs B07 hardening | P1 |
 | P36 dynamic-ref validity | **closed for v0.1** (B07 closeout) | Output type/range validated at the leaf, including a JSON `bool` or float against a numeric schema, enum membership by JSON kind rather than Python equality, and a declared `maximum` (`test_output_validation.py`, `test_prompt_schema.py`); the prompt states the declared type/enum/bounds and the concrete range when the collection is known, and offers abstention only when the leaf accepts it (`test_prompt_schema.py`); ref resolution rejects a negative list index instead of resolving it from the end; a compiled action refuses every invalid ref without invoking its tool, and the failure names its cause (`unresolved` / `invalid_selection` / `stale_selection`) in the trace (`test_ref_errors.py`); a selection records the fingerprint of the collection *up to the chosen row* and the consumer refuses it once the rows at or before the index change, while a tail append or removal is correctly not stale (`test_selection_binding.py`, `b07-selection-binding.txt`); a valid-but-wrong selection is rejected by the independent checker (`test_eval_checker.py`); a recovered run names the branch it recovered from (`test_trace_fallback.py`); a declared abstention returns `ABSTAINED`, writes nothing and never reaches a downstream effect (`test_leaf_abstention.py`, `b07-leaf-abstention.txt`); an action states and enforces its own admissibility precondition, checked inside the same tick so it cannot be reordered or stripped (`test_action_admissibility.py`, `b07-admissibility.txt`); inferred leaves receive the recorded user request (`test_residual_context.py`); the compile report tests the approved deterministic transforms against the residual and reports whether the fixture's prompt already names the answer (`test_transform_hypotheses.py`) | No `exists(...)` guard node is emitted for `$`-refs. Deliberate: measured as a cost, not skipped — a guard in W1 raises its structural spurious rate 0.0 → 0.167 because that world declares no guard truth (`b07-guard-cost.txt`), and the runtime already refuses the invalid cases; the requirement instead lives on the action. In-range *wrong* selection cannot be caught by type/range checks, only by the checker. Snapshot binding is a *version* check, not a correctness one: a caller-supplied index records no snapshot and is not checked. "Simple comparison" is not in the transform vocabulary because a threshold that singles out a row selects a min/max of that field — measured, and adding it would turn a clean verdict ambiguous (`test_transform_hypotheses.py`). Requirement *learning* is opt-in (`infer_admissibility`, default off, like `infer_residuals`) | done (B07) |
-| P37 guard contrast report | **not done**; T1/T2 evidence substrate landed | `GUARD` constant exists but `extract_facts` never produces one; report has no guard candidates. The evidence substrate it needs was corrected in the B07 closeout (`INTERRUPTED` episodes no longer count as refusals) and extended by B08 T1/T2 (pre-action snapshots and explicit branch skeletons) | — | P1 (B08) |
+| P37 guard contrast report | **done in B08 T3** (report-only) | `guard_contrast.py` extracts report-only candidates from comparable pre-action snapshots aligned by logical action occurrence. Faults (timeout/tool error/missing trace/task failure) are distinct from business denial and excluded from the contrast; alternative successful branches get their own channel. Candidate grammar covers equality, membership, numeric comparison, existence and conjunction using the safe expression language; each candidate records origin, positive/negative support, counterexamples, ambiguity set and observed domain scope; correlated features stay ambiguous unless resolved by one-feature contrastive probes in a simulated development world; missing/one-sided evidence is `unknown`. Supplied authoritative policy is checked separately (conflict flagged, malformed policy fails closed) and never widened. Exposed in `CompileResult.report()["guard_candidates"]`; no guard is emitted and `infer_admissibility` stays off. Evidence: `test/test_guard_contrast.py`, `raw/b08-guard-contrast.txt` | Emission gate and dev validation belong to T4/P38; an authoritative Track P policy supplier does not exist yet in code, so policy comparison is exercised with caller-supplied policy mappings | P1 (B08) |
 | P38 emit guards | **not done** | `guard_recovered=0.0`; the emission gate needs dev validation, which does not exist yet | — | P1 (B08) |
 | P39 flip defaults | **not done** | `infer_residuals` defaults `False` in `compile_behavior` and CLI | Blocked on gates | P1 |
 | P40 ingest negative tests | mostly done | `test_server_cli.py` (14 tests) passes: bad token, bad origin, oversized, malformed, non-loopback, rate limit | **No `Host` header test** | P2 (B09) |
@@ -268,11 +268,55 @@ Measured (`raw/b08-branch-skeletons.txt`; tests in `test/test_branch_skeletons.p
 | majority short branch (4 short / 1 long) | dropped the minority action | both actions compiled with support `[4, 1]` in either order |
 | non-prefix divergence or a third sequence | silently modal | rejected with `divergent_sequences` in stats, empty IR, `verification.ok=False` |
 
+### T3 — report-only guard contrast candidates
+
+P37 asks for candidates, not emission. A new report-only extractor
+(`jdsl_harness/compiler/guard_contrast.py`) aligns observations by logical action
+occurrence rather than raw step index and keeps fault classes distinct from a
+genuine business denial:
+
+| Observation class | `outcome` / `cause` | Enters the contrast? |
+| --- | --- | --- |
+| action ran, call succeeded | `permitted` | yes, positive |
+| clean successful run stopped before the action | `refused` / `business_denial` | yes, negative |
+| clean successful run took another action outside the allowed behavior | `refused` / `alternative_success` | recorded in its own channel; branch-only state dropped |
+| call timed out | `interrupted` / `timeout` | no |
+| call or earlier step errored | `interrupted` / `tool_error` | no |
+| truncated/missing trace | `interrupted` / `missing_trace` | no |
+| overall task failed | `interrupted` / `task_failure` | no |
+
+Candidate predicates use only the safe expression vocabulary: equality,
+membership, numeric comparison (`lte`/`gte`), existence (`exists`/`not exists`)
+and conjunction. Every candidate carries origin, positive and negative support,
+counterexamples, ambiguity set, observed domain scope and excluded episodes;
+one-sided or non-separating evidence is `unknown`, and confounded features are
+`ambiguous` rather than resolved arbitrarily. A simulated development world can
+resolve an ambiguous contrast by one-feature probes that vary one field while
+holding the others fixed; resolved candidates record `origin.kind =
+"contrastive_probe"` with the probe evidence. Supplied authoritative Track P
+policy is compared alongside candidates: an inferred predicate that would widen
+the supplied policy is flagged `policy_conflict`, malformed policy fails closed
+as `policy_unverifiable`, and the candidate is never emitted.
+
+Measured (`raw/b08-guard-contrast.txt`; tests in `test/test_guard_contrast.py`):
+
+* all five grammar forms produce validated expressions on neutral fixtures;
+* faults alone produce no contrast (`status=unknown`, `reason=no_negative_support`)
+  and are listed under their own excluded causes;
+* correlated features give two equal candidates in the ambiguity set; one-feature
+  probes isolate `read.mode` (`probe_evidence` records both outcomes);
+* a supplied policy with an extra unobserved conjunct flags the candidate as
+  `policy_conflict` (relation `expands`); a malformed policy is `unverifiable`;
+* the W2 compile report lists `cancel_order` as a `candidate` with
+  `order.status == 'pending'`, positive/negative support 2/2, while IR guards and
+  `action.requires` remain at 0 and `infer_admissibility` stays off.
+
 ### Open findings carried into the remaining B08 tickets
 
 | Finding | Evidence | Ticket |
 | --- | --- | --- |
 | One permitted run cannot identify the policy field | `test_admissibility_evidence.py` (B07 closeout) | T4 |
+| No authoritative Track P policy supplier exists in code yet | `guard_contrast.extract_guard_candidate(..., authoritative_policy=...)` is exercised via caller-supplied mappings | T4 / B09 |
 
 ## Audit findings E01–E12
 

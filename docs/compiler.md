@@ -105,6 +105,24 @@ trace such as `bash("git status")`, then `bash("git diff")`, then
 a runtime input only when that specific slot varies across episodes and no exact
 dataflow source explains it.
 
+## Guard contrast report (report-only)
+
+`guard_contrast.py` extracts report-only guard candidates from comparable
+pre-action snapshots of explicit allowed/refused behavior. It aligns observations
+by logical action occurrence (not raw step index), keeps timeouts, tool errors,
+missing traces and task failures distinct from genuine business denial, and
+records successful alternative branches separately. Candidate predicates use only
+the safe expression grammar: equality, membership, numeric comparison, existence
+and conjunction. Each candidate records its origin, positive/negative support,
+counterexamples, ambiguity set and observed domain scope; insufficient evidence
+is `unknown` and confounded features are `ambiguous`. For correlated features,
+one-feature contrastive probes can be evaluated against a simulated development
+world, with the probe origin recorded. Supplied Track P authoritative policy is
+checked separately and never widened by an inferred predicate (conflicts are
+flagged, malformed policy fails closed). Candidates are exposed in
+`CompileResult.report()["guard_candidates"]` and are never emitted into IR; the
+learned-guard flag remains off.
+
 ## Verify
 
 Verification checks two things:

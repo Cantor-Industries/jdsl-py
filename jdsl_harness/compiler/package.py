@@ -15,6 +15,10 @@ from jdsl.package.export import BehaviorPackage
 from jdsl.package.manifest import Manifest, ToolContract, ToolEffects
 from jdsl.trace.replay import Episode
 from jdsl_harness.compiler.consolidate import Candidate, consolidate
+from jdsl_harness.compiler.guard_contrast import (
+    GuardCandidate,
+    extract_guard_candidates,
+)
 from jdsl_harness.compiler.model import CompilerModel
 from jdsl_harness.compiler.normalize import NormEpisode, normalize_all
 from jdsl_harness.compiler.residual_infer import (
@@ -45,7 +49,8 @@ def compile_behavior(episodes: list[Episode], *, name: str = "behavior",
                      capture_fidelity: str = "F3", version: str = "0.1.0",
                      held_out_fraction: float | None = None,
                      infer_residuals: bool = False,
-                     infer_admissibility: bool = False) -> CompileResult:
+                     infer_admissibility: bool = False,
+                     authoritative_policy: dict[str, Any] | None = None) -> CompileResult:
     """Run the whole compiler pipeline over canonical trace episodes.
 
     P33: with `held_out_fraction` set (e.g. 0.33), episodes are split by a
@@ -79,13 +84,20 @@ def compile_behavior(episodes: list[Episode], *, name: str = "behavior",
     held_report = (verify(compiled, held_out, required_capabilities=set(compiled.required_capabilities))
                    if held_out else None)
     promote_replay_verified(compiled, report)
+    # B08 T3: report-only guard contrast candidates. Track P authoritative policy,
+    # when supplied, is carried separately and never widens an inferred predicate;
+    # nothing here is emitted into the IR or package (T4 owns emission).
+    guard_candidates = extract_guard_candidates(
+        train, authoritative_policy=authoritative_policy)
     pkg = build_package(compiled, report, candidates, train, name=name, task_family=task_family,
                         effects=effects, compiler_model_id=compiler_model_id,
                         capture_fidelity=capture_fidelity, version=version)
     return CompileResult(package=pkg, compiled=compiled, candidates=candidates,
                          verification=report, normalized=train,
                          held_out=held_out, held_out_verification=held_report,
-                         residual_flags=residual_flags, hypotheses=hypotheses)
+                         residual_flags=residual_flags, hypotheses=hypotheses,
+                         guard_candidates=guard_candidates,
+                         authoritative_policy=authoritative_policy)
 
 
 class CompileResult:
@@ -97,7 +109,9 @@ class CompileResult:
                  held_out: list[NormEpisode] | None = None,
                  held_out_verification: VerificationReport | None = None,
                  residual_flags: list[ResidualFlag] | None = None,
-                 hypotheses: dict[str, Any] | None = None) -> None:
+                 hypotheses: dict[str, Any] | None = None,
+                 guard_candidates: list[GuardCandidate] | None = None,
+                 authoritative_policy: dict[str, Any] | None = None) -> None:
         self.package = package
         self.compiled = compiled
         self.candidates = candidates
@@ -111,6 +125,10 @@ class CompileResult:
         # B07: deterministic-transform comparison for those residuals, or None
         # when the compile had no residual decisions to compare.
         self.hypotheses = hypotheses
+        # B08 T3: report-only guard contrast candidates (never emitted into IR).
+        self.guard_candidates = guard_candidates if guard_candidates is not None else []
+        # Track P authoritative policy, kept separate from inferred predicates.
+        self.authoritative_policy = authoritative_policy
 
     def report(self) -> dict[str, Any]:
         out = {
@@ -121,6 +139,12 @@ class CompileResult:
             "required_capabilities": self.package.manifest.required_capabilities,
             # P34: candidate residual selections found by analysis (not yet emitted).
             "residual_candidates": [f.to_dict() for f in self.residual_flags],
+            # B08 T3: report-only guard contrast candidates (not emitted into IR).
+            "guard_candidates": [c.to_dict() for c in self.guard_candidates],
+            "authoritative_policy": {
+                "supplied": self.authoritative_policy is not None,
+                "tool_count": len(self.authoritative_policy or {}),
+            },
         }
         if self.hypotheses is not None:
             # B07: whether a deterministic transform could replace the model leaf,

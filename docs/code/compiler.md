@@ -147,6 +147,23 @@ For a two-branch plan the branch metadata is also copied into the package
 `evidence/summary.json`, so a frozen artifact records whether its branch choice
 is unresolved or its skeletons were rejected.
 
+## 5a. Guard Contrast Candidates (Report-Only)
+
+[`guard_contrast.py`](https://github.com/Cantor-Industries/jdsl-py/blob/harness/jdsl_harness/compiler/guard_contrast.py)
+reports guard candidates from aligned pre-action snapshots without emitting IR.
+Observations align by logical action occurrence, keep timeout / tool error /
+missing trace / task failure distinct from business denial, and record
+alternative successful branches in their own channel. Candidates use the safe
+expression vocabulary (equality, membership, numeric comparison, existence,
+conjunction) and carry origin, support, counterexamples, ambiguity set and
+observed domain scope. Correlated features become `ambiguous`; a simulated
+development world can resolve them with one-feature contrastive probes. Unknown
+or under-supported evidence never invents a predicate. Supplied authoritative
+policy (Track P) is checked alongside candidates and never widened by them; a
+conflicting predicate is flagged and malformed policy fails closed. The results
+appear in `CompileResult.report()["guard_candidates"]` and package emission is
+left to a separate gated step.
+
 ## 6. Residual Signatures
 
 [`residualize.py`](https://github.com/Cantor-Industries/jdsl-py/blob/harness/jdsl_harness/compiler/residualize.py)
