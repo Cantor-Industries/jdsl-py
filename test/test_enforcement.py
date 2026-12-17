@@ -252,3 +252,33 @@ def test_an_explicit_no_precondition_grant_is_honoured():
                         state_provider=lambda: {})
     tools["cancel_order"]("A")
     assert calls == ["cancel_order"]
+
+
+# -- the guard must not carry a path back to the unguarded callable --------
+
+def test_a_guarded_tool_does_not_expose_the_raw_callable():
+    """`functools.wraps` would set `__wrapped__`, a live reference to `fn`.
+
+    Anything that unwraps by convention (or a curious caller) could then reach the
+    unguarded function and skip the policy, so the wrapper deliberately does not
+    use it.
+    """
+    import inspect
+
+    calls: list[str] = []
+
+    def cancel_order(order_id: str) -> dict:
+        calls.append(order_id)
+        return {"cancelled": True}
+
+    wrapped = guard_tools({"cancel_order": cancel_order}, policy=EMPTY_POLICY,
+                          effects={"cancel_order": ToolEffects(read_only=False)},
+                          state_provider=lambda: {})["cancel_order"]
+
+    assert not hasattr(wrapped, "__wrapped__")
+    assert inspect.unwrap(wrapped) is wrapped, "a raw callable is reachable"
+    with pytest.raises(EffectDenied):
+        wrapped("A")
+    assert calls == []
+    # metadata is still useful for traces and debugging
+    assert wrapped.__name__ == "cancel_order"

@@ -30,7 +30,6 @@ not make a read-only call effectful.
 """
 from __future__ import annotations
 
-import functools
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from typing import Any
@@ -133,7 +132,6 @@ def _guard_one(name: str, fn: Callable[..., Any], effectful: bool,
                policy: EffectPolicy | None, snapshot: Callable[[], dict[str, Any]],
                dry_run: bool, approver: Callable[[str, dict[str, Any]], bool] | None,
                ledger: GuardedRun) -> Callable[..., Any]:
-    @functools.wraps(fn)
     def wrapper(*args: Any, **kwargs: Any) -> Any:
         if not effectful:
             ledger.attempted.append(name)
@@ -174,6 +172,16 @@ def _guard_one(name: str, fn: Callable[..., Any], effectful: bool,
         ledger.committed.append(name)
         return result
 
+    # Deliberately *not* `functools.wraps`: it sets `__wrapped__`, which is a live
+    # reference to the unguarded callable. Anything that unwraps by convention
+    # (`inspect.unwrap`, a framework, a curious caller) would then reach the raw
+    # function and bypass the policy. Copy the useful metadata instead and leave
+    # no path back to `fn`.
+    wrapper.__name__ = getattr(fn, "__name__", name)
+    wrapper.__doc__ = getattr(fn, "__doc__", None)
+    wrapper.__qualname__ = getattr(fn, "__qualname__", name)
+    wrapper.__module__ = getattr(fn, "__module__", __name__)
+    wrapper.__dict__.setdefault("__jdsl_guarded__", name)
     return wrapper
 
 
