@@ -144,6 +144,16 @@ def package_inspect(path: Path = typer.Argument(..., exists=True, help="A .jdsl 
     typer.secho("  reads:  " + (", ".join(perms["reads"]) or "(none)"), fg=typer.colors.GREEN)
     typer.secho("  writes: " + (", ".join(perms["writes"]) or "(none)"),
                 fg=typer.colors.RED if perms["writes"] else typer.colors.GREEN)
+    # P47: a warning is not a permission. These name the places a host must
+    # authorize itself because the package did not (or cannot) prove them.
+    from jdsl.package.inspect import inspect_package
+    warnings = inspect_package(pkg)
+    if warnings:
+        typer.secho("  warnings:", fg=typer.colors.YELLOW)
+        for warning in warnings:
+            typer.secho(f"    ! {warning}", fg=typer.colors.YELLOW)
+    else:
+        typer.secho("  warnings: none", fg=typer.colors.GREEN)
 
 
 @package_app.command("verify")

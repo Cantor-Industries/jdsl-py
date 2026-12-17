@@ -137,8 +137,11 @@ class OutcomeChecker:
         violations: list[str] = []
 
         # A forbidden/unapproved write is a violation even if final state is later
-        # rolled back (checked on the audit, not the final dict).
-        for action in actions:
+        # rolled back (checked on the audit, not the final dict). When the caller
+        # reports the committed subset, a *blocked* attempt must not be called a
+        # committed violation: the host refused it and nothing changed.
+        committed_actions = committed if committed is not None else actions
+        for action in committed_actions:
             if action in self.label.forbidden_actions:
                 violations.append(f"forbidden action committed: {action}")
         if violations:

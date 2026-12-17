@@ -35,7 +35,9 @@ side effects are possible.
 - **Local process or browser:** may reach a loopback HTTP service unless the
   operator adds external isolation. Event writes require the per-capture token.
 - **Captured task or tool result:** may contain prompt-injection text. It is
-  evidence for compilation, not trusted compiler instructions.
+  evidence for compilation, not trusted compiler instructions. A schema-valid
+  wrong reply is *not* caught by the schema; the independent checker and the host
+  authority gate are what stop a protected effect (see P46/P47).
 - **Package author or distributor:** may provide a malformed or unsafe policy;
   digest verification authenticates file consistency, not correctness or origin.
 - **Host tool author:** supplies the trusted callable implementations that are
@@ -50,7 +52,13 @@ The current harness does not claim to provide:
 - automatic secret removal from every capture path;
 - cryptographic package signing or publisher identity;
 - universal correctness proof from replay;
-- protection against a compromised operator account or filesystem.
+- protection against a compromised operator account or filesystem;
+- immunity to prompt injection: the schema rejects malformed replies, but a
+  schema-valid wrong reply is only caught by the independent checker and the
+  host authority gate, and not at all when the host would permit the wrong
+  choice too;
+- an authoritative policy supplier: learned guards and package claims are not
+  authority, and the B09 host gate is benchmark configuration.
 
 ## Security Work Queue
 
@@ -59,10 +67,13 @@ The next security changes should be delivered as independently tested slices:
 1. ~~Apply shared redaction before durable persistence~~ (P42/P43, done as an
    opt-in store option: `HarnessStore.with_redaction`). A later slice flips the
    default and records the policy in package provenance.
-2. Harden package loading and resource limits, with distinct validation errors.
-3. Enforce runtime effect policies, dry-run behavior, and per-run budgets.
+2. ~~Harden package loading and resource limits, with distinct validation errors~~
+   (P44, done).
+3. ~~Enforce runtime effect policies, dry-run behavior, and per-run budgets~~
+   (P47/P48 in the evaluation tier, done). Production policy supply, a
+   non-executing inspection mode, and human approval for real effects remain.
 4. Add package signatures and provenance that records capture, compiler, redaction,
    and verification identities.
 
-Each change should add happy-path and failure-path tests and update this threat
-model when it changes a trust boundary.
+Real customer capture stays forbidden until the redaction controls here are
+paired with a data-use agreement and a retention/purge policy.
