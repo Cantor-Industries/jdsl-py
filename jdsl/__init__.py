@@ -1,7 +1,16 @@
 """jdsl — behavior-tree agents with DSPy-style signatures, run by a tree-walking
 interpreter. Authoring surface: tool, root, seq, sel, repeat, act, check, predict, ref, store."""
 
-from jdsl.context import Blackboard, ContextWindow, ModelTurn, Ref, RunContext, ToolCall, Write
+from jdsl.context import (
+    Blackboard,
+    ContextWindow,
+    ModelTurn,
+    Ref,
+    RunBudget,
+    RunContext,
+    ToolCall,
+    Write,
+)
 from jdsl.dsl import (
     act,
     check,
@@ -23,6 +32,7 @@ from jdsl.dsl import (
 )
 from jdsl.provider import LanguageModel
 from jdsl.render import render
+from jdsl.retry import AmbiguousEffectError, BudgetExceeded, RetryPolicy, call_with_retry
 from jdsl.trace import (
     BlobStore,
     EventKind,
@@ -95,7 +105,12 @@ __all__ = [
     "OneShot",
     "Root",
     "LanguageModel",
+    "AmbiguousEffectError",
+    "BudgetExceeded",
+    "RetryPolicy",
+    "call_with_retry",
     "RunContext",
+    "RunBudget",
     "Blackboard",
     "ContextWindow",
     "ToolCall",

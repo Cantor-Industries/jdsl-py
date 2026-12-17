@@ -9,9 +9,12 @@ execution, never silently at run time.
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from jdsl.context import Ref
+
+if TYPE_CHECKING:
+    from jdsl.package.manifest import ToolEffects
 from jdsl.ir.schema import (
     BehaviorIR,
     IRAction,
@@ -56,6 +59,7 @@ class RuntimeBindings:
     tools: dict[str, Any] = field(default_factory=dict)
     predicates: dict[str, Any] = field(default_factory=dict)
     signatures: dict[str, Signature] = field(default_factory=dict)
+    effects: dict[str, ToolEffects] = field(default_factory=dict)
 
     def tool(self, logical_id: str) -> Any:
         if logical_id not in self.tools:
@@ -77,7 +81,8 @@ def lower(ir: BehaviorIR, bindings: RuntimeBindings) -> Node:
     """Lower a whole behavior IR to a runnable tree. Signatures come from
     `bindings` if present, else from the IR's own signature table."""
     merged = RuntimeBindings(tools=bindings.tools, predicates=bindings.predicates,
-                             signatures={**ir.signatures, **bindings.signatures})
+                             signatures={**ir.signatures, **bindings.signatures},
+                             effects=bindings.effects)
     return lower_node(ir.root, merged)
 
 
@@ -116,7 +121,8 @@ def _lower_dispatch(node: IRNode, b: RuntimeBindings) -> Node:
         args_tuple = tuple(positional[i] for i in sorted(positional)) if positional else ()
         act = Action(fn=b.tool(node.tool), args=args_tuple, kwargs=keyword,
                      store_as=node.store, raise_ref_error=False,
-                     requires=_requirement_specs(node.requires))
+                     requires=_requirement_specs(node.requires),
+                     effects=b.effects.get(node.tool))
         return act
     if isinstance(node, IRGuard):
         return Guard(expression=node.expression)

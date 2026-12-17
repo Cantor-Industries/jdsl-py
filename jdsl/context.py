@@ -4,6 +4,8 @@ the window as the tree is walked."""
 
 from __future__ import annotations
 
+import json
+import time
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Any
@@ -95,6 +97,36 @@ class ContextWindow:
 
 
 @dataclass
+class RunBudget:
+    """Per-run dispatch ceilings (P48).
+
+    Every limit is checked *before* a model or tool call is dispatched. A limit
+    of ``None`` means unlimited. Exceeding a limit fails the current node closed
+    and records the category; it never lets a call through and records it after
+    the fact. A wall-clock timeout on a worker thread abandons rather than
+    cancels that thread, so uncertain effects are tracked separately via
+    ``RunContext.uncertain_effects``.
+    """
+    max_tool_calls: int | None = None
+    max_model_calls: int | None = None
+    max_effect_calls: int | None = None
+    max_wall_seconds: float | None = None
+    max_output_chars: int | None = None
+    max_retries: int = 0
+
+    def __post_init__(self) -> None:
+        for name in ("max_tool_calls", "max_model_calls", "max_effect_calls",
+                     "max_output_chars", "max_retries"):
+            value = getattr(self, name)
+            if value is not None and (not isinstance(value, int) or isinstance(value, bool)
+                                      or value < 0):
+                raise ValueError(f"{name} must be a non-negative integer or None")
+        if self.max_wall_seconds is not None:
+            if isinstance(self.max_wall_seconds, bool) or self.max_wall_seconds <= 0:
+                raise ValueError("max_wall_seconds must be positive or None")
+
+
+@dataclass
 class RunContext:
     blackboard: Blackboard = field(default_factory=Blackboard)
     window: ContextWindow = field(default_factory=ContextWindow)
@@ -114,6 +146,16 @@ class RunContext:
     episode_id: str = "ep_local"
     trace_source: EventSource | None = None
     _event_tail: str | None = field(default=None, repr=False)
+
+    # -- budgets and effect uncertainty (P48) ---------------------------------
+    budget: RunBudget = field(default_factory=RunBudget)
+    tool_calls: int = 0
+    model_calls: int = 0
+    effect_calls: int = 0
+    started_at: float = field(default_factory=time.monotonic)
+    budget_exceeded: str | None = None
+    uncertain_effects: list[dict[str, Any]] = field(default_factory=list)
+    status: Any = None
 
     def __post_init__(self) -> None:
         # accept a plain dict for convenience; upgrade it to a tracked Blackboard.
@@ -155,8 +197,101 @@ class RunContext:
                                parent_event_id=parent_event_id, blob_refs=blob_refs)
         return self.trace_sink.emit(event)
 
+    # -- budget enforcement (P48) ---------------------------------------------
+
+    def reserve_call(self, category: str, *, effect: bool = False,
+                     node_id: str | None = None) -> bool:
+        """Check and consume one model/tool/effect allowance before dispatch.
+
+        Returns False (and emits one ``budget.exhausted`` event) when a ceiling
+        is already exhausted. On False the caller must not dispatch the call.
+        """
+        if self.budget_exceeded is not None:
+            return False
+        if self.budget.max_wall_seconds is not None:
+            elapsed = time.monotonic() - self.started_at
+            if elapsed > self.budget.max_wall_seconds:
+                self._exhaust("wall_time", "wall_time", None, elapsed, node_id)
+                return False
+        if category == "model":
+            limit = self.budget.max_model_calls
+            used = self.model_calls
+        elif category == "tool":
+            limit = self.budget.max_tool_calls
+            used = self.tool_calls
+        else:
+            raise ValueError(f"unknown budget category {category!r}")
+        if limit is not None and used >= limit:
+            name = "max_model_calls" if category == "model" else "max_tool_calls"
+            self._exhaust(name, category, limit, used, node_id)
+            return False
+        if effect:
+            limit = self.budget.max_effect_calls
+            used = self.effect_calls
+            if limit is not None and used >= limit:
+                self._exhaust("max_effect_calls", "effect", limit, used, node_id)
+                return False
+        if category == "model":
+            self.model_calls += 1
+        else:
+            self.tool_calls += 1
+            if effect:
+                self.effect_calls += 1
+        return True
+
+    def check_output(self, value: Any, *, category: str, node_id: str | None = None) -> bool:
+        """Reject an oversized model/tool observation before it is trusted."""
+        limit = self.budget.max_output_chars
+        if limit is None:
+            return True
+        size = _output_size(value)
+        if size <= limit:
+            return True
+        self._exhaust("max_output_chars", category, limit, size, node_id)
+        return False
+
+    def _exhaust(self, reason: str, category: str, limit: Any, used: Any,
+                 node_id: str | None) -> None:
+        if self.budget_exceeded is not None:
+            return
+        self.budget_exceeded = reason
+        from jdsl.trace.events import EventKind
+        self.emit(EventKind.BUDGET_EXHAUSTED, payload={
+            "category": category, "reason": reason, "limit": limit,
+            "used": used, "node_id": node_id,
+        })
+
+    def record_uncertain_effect(self, *, node_id: str | None, tool: str | None,
+                                reason: str = "timeout_abandoned_worker",
+                                detail: str | None = None) -> None:
+        """Record that an abandoned worker may still commit an effect.
+
+        Python cannot kill a running thread, so a timeout is not cancellation.
+        The caller must treat any effectful action inside the overrun subtree as
+        possibly committed until reconciled against external state.
+        """
+        entry = {"node_id": node_id, "tool": tool, "reason": reason}
+        if detail:
+            entry["detail"] = detail
+        self.uncertain_effects.append(entry)
+        from jdsl.trace.events import EventKind
+        self.emit(EventKind.EFFECT_UNCERTAIN, payload=dict(entry))
+
     def require_model(self) -> LanguageModel:
         if self.model is None:
             raise RuntimeError("This skill uses an LLM leaf (predict) but no model is attached. "
                                "Give the root a model, e.g. root(...).model('claude-opus-4-8').")
         return self.model
+
+
+def _output_size(value: Any) -> int:
+    if isinstance(value, str):
+        return len(value)
+    try:
+        return len(json.dumps(value, default=str, separators=(",", ":")))
+    except (TypeError, ValueError):
+        return len(repr(value))
+
+
+__all__ = ["Blackboard", "ContextWindow", "ModelTurn", "Ref", "RunBudget", "RunContext",
+           "ToolCall", "Write"]

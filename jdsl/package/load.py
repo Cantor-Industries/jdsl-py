@@ -76,7 +76,9 @@ class LoadedPackage:
         missing = [c for c in self.manifest.required_capabilities if c not in tools]
         if missing:
             raise PackageError(f"required capabilities not bound: {missing}")
-        bindings = RuntimeBindings(tools=tools, predicates=predicates or {}, signatures=self.ir.signatures)
+        bindings = RuntimeBindings(
+            tools=tools, predicates=predicates or {}, signatures=self.ir.signatures,
+            effects={contract.logical_id: contract.effects for contract in self.tools})
         return lower(self.ir, bindings)
 
     def as_root(self, tools: dict[str, Any], predicates: dict[str, Any] | None = None,

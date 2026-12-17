@@ -68,6 +68,11 @@ class EventKind:
     REACT_STARTED = "react.started"
     REACT_FINISHED = "react.finished"
 
+    # P48: a dispatch ceiling was reached before a model/tool call was made.
+    BUDGET_EXHAUSTED = "budget.exhausted"
+    # P48: an abandoned timeout worker may still commit an effectful call.
+    EFFECT_UNCERTAIN = "effect.uncertain"
+
 
 # kinds that legitimately carry no host-observed side effect payload
 _CONTROL_KINDS = frozenset({
