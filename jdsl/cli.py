@@ -247,6 +247,50 @@ def capture_inspect(capture_id: str = typer.Argument(..., help="Capture id.")) -
     typer.echo(json.dumps(coord.lineage_report(capture_id), indent=2, default=str))
 
 
+@capture_app.command("purge")
+def capture_purge(
+    capture_ids: list[str] = typer.Argument(None, help="Capture ids to delete."),
+    all_captures: bool = typer.Option(False, "--all", help="Purge every capture."),
+    older_than_days: float = typer.Option(
+        None, "--older-than-days", help="Purge captures older than this."),
+    reason: str = typer.Option("explicit", help="Recorded in the tombstone."),
+    yes: bool = typer.Option(False, "--yes", "-y", help="Skip the confirmation prompt."),
+) -> None:
+    """Delete captured data, leaving a tombstone that records only the deletion.
+
+    Purge works per capture because the event spool is append-only and hash-chained:
+    removing individual events would invalidate every chain after them. Blobs are
+    removed only when no surviving capture still references them.
+    """
+    from jdsl_harness.store import HarnessStore
+    store = HarnessStore(_store_root())
+    if older_than_days is not None:
+        _report_purge(store.purge_expired(older_than_days=older_than_days, reason=reason))
+        return
+    targets = ([c["capture_id"] for c in store.list_captures()] if all_captures
+               else list(capture_ids or []))
+    if not targets:
+        typer.secho("nothing to purge; name a capture, --all, or --older-than-days.",
+                    fg=typer.colors.YELLOW)
+        raise typer.Exit(code=1)
+    if not yes:
+        listed = ", ".join(targets[:10]) + ("..." if len(targets) > 10 else "")
+        typer.confirm(f"Permanently delete {len(targets)} capture(s) ({listed})?",
+                      abort=True)
+    _report_purge(store.purge_captures(targets, reason=reason))
+
+
+def _report_purge(reports: list[dict]) -> None:
+    for report in reports:
+        typer.echo(f"{report['capture_id']}  {report['status']}  "
+                   f"events={report['events_indexed']}  "
+                   f"blobs={report['blobs_removed']}  "
+                   f"spool_bytes={report['spool_bytes']}")
+    total = sum(r["events_indexed"] for r in reports)
+    typer.secho(f"purged {len(reports)} capture(s), {total} indexed event(s).",
+                fg=typer.colors.GREEN)
+
+
 @app.command("compile")
 def compile_cmd(
     capture_id: str = typer.Argument(..., help="Capture id to compile."),

@@ -32,6 +32,7 @@ import secrets
 import sqlite3
 import threading
 from collections.abc import Iterable, Iterator
+from datetime import UTC
 from pathlib import Path
 from typing import Any
 
@@ -76,6 +77,14 @@ CREATE TABLE IF NOT EXISTS packages (
     created_at   TEXT,
     path         TEXT,
     PRIMARY KEY (name, version)
+);
+CREATE TABLE IF NOT EXISTS purge_log (
+    capture_id   TEXT PRIMARY KEY,
+    purged_at    TEXT,
+    reason       TEXT,
+    spool_bytes  INTEGER DEFAULT 0,
+    blobs_removed INTEGER DEFAULT 0,
+    events_indexed INTEGER DEFAULT 0
 );
 CREATE INDEX IF NOT EXISTS ix_events_capture ON event_index(capture_id);
 CREATE INDEX IF NOT EXISTS ix_episodes_capture ON episodes(capture_id);
@@ -309,6 +318,117 @@ class HarnessStore:
         return [dict(r) for r in self._conn().execute(
             "SELECT * FROM packages ORDER BY created_at").fetchall()]
 
+    # -- retention and purge ---------------------------------------------------
+    #
+    # The spool is append-only: an event's hash covers its own body and the one
+    # before it, so rewriting or deleting individual events would break every
+    # chain that follows. Purge therefore works at *capture* granularity, which is
+    # also the unit a data-use agreement and a retention window are about. A
+    # purged capture leaves a tombstone in `purge_log` -- enough to answer "was
+    # this deleted, and when" without keeping the content -- and the blob store is
+    # swept for digests no surviving capture still references.
+
+    def purge_capture(self, capture_id: str, *, reason: str = "retention") -> dict[str, Any]:
+        """Delete one capture's spool, index rows and now-unreferenced blobs.
+
+        Returns a report. Purging an already-purged capture is a no-op that reports
+        `already_purged`, so a scheduled purge is idempotent.
+        """
+        from jdsl.trace.events import _now_iso
+        conn = self._conn()
+        existing = conn.execute(
+            "SELECT 1 FROM purge_log WHERE capture_id=?", (capture_id,)).fetchone()
+        if existing:
+            return {"capture_id": capture_id, "status": "already_purged",
+                    "spool_bytes": 0, "blobs_removed": 0, "events_indexed": 0}
+        spool = self.spool_path(capture_id)
+        events_indexed = conn.execute(
+            "SELECT COUNT(*) AS n FROM event_index WHERE capture_id=?",
+            (capture_id,)).fetchone()["n"]
+        # Blobs this capture referenced, collected *before* the index is dropped.
+        blob_refs = self._capture_blob_refs(capture_id)
+        spool_bytes = spool.stat().st_size if spool.exists() else 0
+        if spool.exists():
+            spool.unlink()
+        conn.execute("DELETE FROM event_index WHERE capture_id=?", (capture_id,))
+        conn.execute("DELETE FROM episodes WHERE capture_id=?", (capture_id,))
+        conn.execute("DELETE FROM captures WHERE capture_id=?", (capture_id,))
+        removed = self._sweep_blobs(blob_refs)
+        conn.execute(
+            "INSERT OR REPLACE INTO purge_log(capture_id, purged_at, reason, "
+            "spool_bytes, blobs_removed, events_indexed) VALUES(?,?,?,?,?,?)",
+            (capture_id, _now_iso(), self.redact_text(reason), spool_bytes,
+             removed, events_indexed))
+        conn.commit()
+        # A purged capture must not keep a live hash chain in memory.
+        with self._lock:
+            self._chainers.pop(capture_id, None)
+        return {"capture_id": capture_id, "status": "purged",
+                "spool_bytes": spool_bytes, "blobs_removed": removed,
+                "events_indexed": events_indexed, "reason": reason}
+
+    def purge_expired(self, *, older_than_days: float = 30.0,
+                      reason: str = "retention") -> list[dict[str, Any]]:
+        """Purge every capture created earlier than the retention window.
+
+        The window is measured from `created_at`, not from the last event: a
+        capture that is still growing is still old data, and a retention policy
+        that a writer can extend indefinitely is not a retention policy.
+        `older_than_days=0` purges every finished-or-not capture, which is what a
+        test or an explicit wipe wants.
+        """
+        from datetime import datetime, timedelta
+        if older_than_days < 0:
+            raise ValueError("older_than_days must not be negative")
+        cutoff = datetime.now(UTC) - timedelta(days=older_than_days)
+        expired: list[str] = []
+        for row in self._conn().execute(
+                "SELECT capture_id, created_at FROM captures").fetchall():
+            created = _parse_iso(row["created_at"])
+            if created is None or created <= cutoff:
+                expired.append(row["capture_id"])
+        return [self.purge_capture(cid, reason=reason) for cid in sorted(expired)]
+
+    def purge_captures(self, capture_ids: Iterable[str], *,
+                       reason: str = "explicit") -> list[dict[str, Any]]:
+        """Purge an explicit set of captures (an operator or agreement request)."""
+        return [self.purge_capture(cid, reason=reason) for cid in sorted(set(capture_ids))]
+
+    def _capture_blob_refs(self, capture_id: str) -> set[str]:
+        refs: set[str] = set()
+        for event in self.iter_capture(capture_id):
+            refs.update(event.blob_refs)
+            for field_name in ("state_before_ref", "state_after_ref"):
+                value = getattr(event, field_name)
+                if isinstance(value, str) and value.startswith("sha256:"):
+                    refs.add(value)
+        return refs
+
+    def _sweep_blobs(self, candidates: set[str]) -> int:
+        """Delete candidate blobs that no surviving capture still references."""
+        if not candidates:
+            return 0
+        still_used: set[str] = set()
+        for row in self._conn().execute("SELECT DISTINCT capture_id FROM captures"):
+            still_used |= self._capture_blob_refs(row["capture_id"])
+        removed = 0
+        for ref in sorted(candidates - still_used):
+            if self.blobs.remove(ref):
+                removed += 1
+        return removed
+
+    def purge_log(self) -> list[dict[str, Any]]:
+        """Tombstones for purged captures: id, time, reason, size -- no content."""
+        return [dict(r) for r in self._conn().execute(
+            "SELECT * FROM purge_log ORDER BY purged_at").fetchall()]
+
+    def orphaned_blobs(self) -> list[str]:
+        """Blob digests no surviving capture references (post-crash garbage)."""
+        used: set[str] = set()
+        for row in self._conn().execute("SELECT DISTINCT capture_id FROM captures"):
+            used |= self._capture_blob_refs(row["capture_id"])
+        return sorted(ref for ref in self.blobs.digests() if ref not in used)
+
 
 class _IndexingSink:
     """Wraps the JSONL sink to also index each event in SQLite."""
@@ -343,6 +463,21 @@ def _load_or_create_key(root: Path) -> bytes:
 
 
 __all__ = ["HarnessStore"]
+
+
+def _parse_iso(value: str | None) -> Any:
+    """Parse a stored UTC timestamp (``...Z``) into an aware datetime, or None."""
+    if not value:
+        return None
+    from datetime import datetime
+    text = value.strip()
+    if text.endswith("Z"):
+        text = text[:-1] + "+00:00"
+    try:
+        parsed = datetime.fromisoformat(text)
+    except ValueError:
+        return None
+    return parsed if parsed.tzinfo else parsed.replace(tzinfo=UTC)
 
 
 def _token_hash(token: str) -> str:

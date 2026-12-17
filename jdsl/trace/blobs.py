@@ -65,6 +65,24 @@ class BlobStore:
     def has(self, ref: str) -> bool:
         return self._path(ref).exists()
 
+    def remove(self, ref: str) -> bool:
+        """Delete one blob. Returns whether a file was actually removed.
+
+        Only the content-addressed file is deleted here; deciding that a blob is
+        unreferenced is the caller's job (see `HarnessStore.purge_capture`).
+        """
+        path = self._path(ref)
+        if not path.exists():
+            return False
+        path.unlink()
+        return True
+
+    def digests(self) -> list[str]:
+        """Every stored digest as a `sha256:<hex>` ref, in sorted order."""
+        if not self._dir.exists():
+            return []
+        return [f"sha256:{p.name}" for p in sorted(self._dir.iterdir()) if p.is_file()]
+
     def _redact_bytes(self, data: bytes) -> bytes:
         """Redact a byte blob without corrupting it.
 
