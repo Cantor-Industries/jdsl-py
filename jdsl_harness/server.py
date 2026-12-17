@@ -111,6 +111,22 @@ class IngestServer:
                 q = parse_qs(urlparse(self.path).query)
                 return header or (q.get("token") or [None])[0]
 
+            def _check_host(self) -> None:
+                """Reject DNS-rebinding / hostile Host headers (P41).
+
+                Loopback binding alone does not stop a browser from resolving an
+                attacker domain to 127.0.0.1; the Host header must name loopback
+                and the actual listening port.
+                """
+                host = self.headers.get("Host")
+                if not host:
+                    raise _HTTPError(403, "host header is not allowed")
+                allowed = {f"{name}:{server.port}" for name in
+                           ("127.0.0.1", "localhost", "::1")}
+                allowed |= {f"[::1]:{server.port}"}
+                if host not in allowed:
+                    raise _HTTPError(403, "host header is not allowed")
+
             def _check_origin(self) -> None:
                 origin = self.headers.get("Origin")
                 if origin and origin not in {"null", f"http://{server.host}",
@@ -131,35 +147,44 @@ class IngestServer:
                     requests.append(now)
 
             def do_POST(self) -> None:  # noqa: N802
+                capture_id: str | None = None
                 try:
+                    self._check_host()
                     self._check_origin()
                     path = self.path.split("?", 1)[0]
+                    if path.startswith("/hook/"):
+                        capture_id = self._cap()
                     payload = self._json()
                     if path == "/ingest":
                         event = TraceEvent.from_dict(payload)
+                        capture_id = event.capture_id
                         self._authorize(event.capture_id)
                         server.store.ingest(event)
                     elif path == "/hook/claude":
-                        self._authorize(self._cap())
-                        for e in claude_code.to_events(payload, capture_id=self._cap(),
+                        self._authorize(capture_id or self._cap())
+                        for e in claude_code.to_events(payload, capture_id=capture_id or self._cap(),
                                                        correlator=server._claude_correlator):
                             server.store.ingest(e)
                     elif path == "/hook/gemini":
-                        self._authorize(self._cap())
-                        for e in gemini_cli.to_events(payload, capture_id=self._cap(),
+                        self._authorize(capture_id or self._cap())
+                        for e in gemini_cli.to_events(payload, capture_id=capture_id or self._cap(),
                                                       correlator=server._gemini_correlator):
                             server.store.ingest(e)
                     elif path == "/hook/opencode":
-                        self._authorize(self._cap())
-                        for e in opencode.to_events(payload, capture_id=self._cap(),
+                        self._authorize(capture_id or self._cap())
+                        for e in opencode.to_events(payload, capture_id=capture_id or self._cap(),
                                                     correlator=server._opencode_correlator):
                             server.store.ingest(e)
                     else:
                         return self._reply(404, {"error": "unknown endpoint"})
                     self._reply(200, {"ok": True})
                 except _HTTPError as error:
+                    if capture_id and error.status in (400, 401, 403, 413, 429):
+                        server.store.record_drop(capture_id, error.message)
                     self._reply(error.status, {"ok": False, "error": error.message})
                 except Exception as err:  # noqa: BLE001 — fail open
+                    if capture_id:
+                        server.store.record_drop(capture_id, str(err))
                     self._reply(200, {"ok": False, "error": str(err)})
 
             def do_GET(self) -> None:  # noqa: N802

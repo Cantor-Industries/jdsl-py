@@ -61,11 +61,16 @@ class CaptureCoordinator:
         events = self.store.capture_events(capture_id)
         episodes = self.store.capture_episodes(capture_id)
         real = [e for e in episodes if not e.episode_id.startswith("_")]
+        dropped = self.store.dropped_events(capture_id)
+        fidelity = "unknown" if dropped and events else _fidelity(events)
+        if dropped and not events:
+            fidelity = "unknown"
         return {
             "capture_id": capture_id,
             "events": len(events),
             "episodes": len(real),
-            "fidelity": _fidelity(events),
+            "fidelity": fidelity,
+            "dropped_events": dropped,
             "outcomes": {e.episode_id: e.succeeded() for e in real},
         }
 

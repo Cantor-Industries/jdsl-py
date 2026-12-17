@@ -37,7 +37,8 @@ CREATE TABLE IF NOT EXISTS captures (
     created_at   TEXT,
     finished_at  TEXT,
     note         TEXT,
-    token_hash   TEXT
+    token_hash   TEXT,
+    dropped_events INTEGER DEFAULT 0
 );
 CREATE TABLE IF NOT EXISTS episodes (
     episode_id   TEXT PRIMARY KEY,
@@ -98,6 +99,8 @@ class HarnessStore:
         columns = {row[1] for row in conn.execute("PRAGMA table_info(captures)")}
         if "token_hash" not in columns:
             conn.execute("ALTER TABLE captures ADD COLUMN token_hash TEXT")
+        if "dropped_events" not in columns:
+            conn.execute("ALTER TABLE captures ADD COLUMN dropped_events INTEGER DEFAULT 0")
         conn.commit()
 
     # -- captures -------------------------------------------------------------
@@ -123,6 +126,23 @@ class HarnessStore:
             "SELECT token_hash FROM captures WHERE capture_id=?", (capture_id,)).fetchone()
         stored = row["token_hash"] if row else None
         return bool(stored and hmac.compare_digest(stored, _token_hash(token)))
+
+    def record_drop(self, capture_id: str, reason: str = "rejected") -> None:
+        """Count an event the ingest boundary rejected.
+
+        A dropped observation is not evidence that nothing happened: it makes
+        capture fidelity unknown rather than silently complete.
+        """
+        from jdsl.trace.events import _now_iso
+        conn = self._conn()
+        conn.execute(
+            "INSERT OR IGNORE INTO captures(capture_id, host, adapter, status, created_at, dropped_events) "
+            "VALUES(?,?,?,?,?,0)",
+            (capture_id, "jdsl", "runtime", "recording", _now_iso()))
+        conn.execute(
+            "UPDATE captures SET dropped_events = COALESCE(dropped_events, 0) + 1 "
+            "WHERE capture_id=?", (capture_id,))
+        conn.commit()
 
     def finish_capture(self, capture_id: str) -> None:
         from jdsl.trace.events import _now_iso
@@ -168,6 +188,11 @@ class HarnessStore:
         conn.commit()
 
     # -- reads ----------------------------------------------------------------
+
+    def dropped_events(self, capture_id: str) -> int:
+        row = self._conn().execute(
+            "SELECT dropped_events FROM captures WHERE capture_id=?", (capture_id,)).fetchone()
+        return int(row["dropped_events"] or 0) if row else 0
 
     def list_captures(self) -> list[dict[str, Any]]:
         rows = self._conn().execute(
