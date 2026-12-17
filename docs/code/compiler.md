@@ -145,12 +145,16 @@ into one ambiguous runtime input.
 
 For a two-branch plan the branch metadata is also copied into the package
 `evidence/summary.json`, so a frozen artifact records whether its branch choice
-is unresolved or its skeletons were rejected.
+is unresolved or its skeletons were rejected. When a learned guard is emitted,
+`branch_choice.status` is `guarded` and a `learned_guard` entry records the
+predicate, its positive/negative support, its observed scope and the gate ledger
+that accepted it.
 
-## 5a. Guard Contrast Candidates (Report-Only)
+## 5a. Guard Contrast Candidates and the Emission Gate
 
 [`guard_contrast.py`](https://github.com/Cantor-Industries/jdsl-py/blob/harness/jdsl_harness/compiler/guard_contrast.py)
-reports guard candidates from aligned pre-action snapshots without emitting IR.
+reports guard candidates from aligned pre-action snapshots, and gates which of
+them may reach the IR.
 Observations align by logical action occurrence, keep timeout / tool error /
 missing trace / task failure distinct from business denial, and record
 alternative successful branches in their own channel. Candidates use the safe
@@ -161,8 +165,22 @@ development world can resolve them with one-feature contrastive probes. Unknown
 or under-supported evidence never invents a predicate. Supplied authoritative
 policy (Track P) is checked alongside candidates and never widened by them; a
 conflicting predicate is flagged and malformed policy fails closed. The results
-appear in `CompileResult.report()["guard_candidates"]` and package emission is
-left to a separate gated step.
+appear in `CompileResult.report()["guard_candidates"]` with the gate's verdict
+(`eligible`, `emitted`) and validation ledger.
+
+The gate (`gate_guard_candidate`) requires two-sided support, at least three
+independent episodes, no counterexamples, observed separation, and development
+validation. With no supplied simulated world, that validation is replay plus
+finite-domain checks: absent, null and wrong-typed fields must not satisfy the
+predicate, numeric bounds are probed just below / at / just above the threshold,
+and constant-true, dead, reversed-polarity and unobserved-scope predicates are
+rejected. Eligibility is not emission: with `infer_guards` (default off) nothing
+reaches the IR. With it on, `staticize` wraps the branch-only tail as
+`optional(sequence(guard, tail...))`, requires every branch-only eligible
+predicate to agree on one expression, and refuses a predicate whose refs are
+written inside that tail (an after-write check is not a precondition). The guard
+is emitted before the actions it protects and `branch_choice.status` becomes
+`guarded`, with `on_unseen_branch: "escalate"` unchanged.
 
 ## 6. Residual Signatures
 
@@ -221,7 +239,8 @@ The package records:
 - `signatures/*.json`: residual model interfaces
 - `provenance.json`: source episodes, evidence grades, candidate ids
 - `tests/*.jsonl`: replay, guard, and signature evidence
-- `evidence/summary.json`: candidate and burden summary
+- `evidence/summary.json`: candidate and burden summary, plus the branch plan and, when a
+  learned guard was emitted, its `learned_guard` entry (predicate, support, gate ledger)
 
 Shell-like capabilities default to write/destructive/non-idempotent effects when
 no trusted host contract says otherwise.

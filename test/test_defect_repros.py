@@ -329,36 +329,38 @@ def test_the_conditional_capture_compiles_the_conditional_action():
     assert "cancel" in tools
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason="D2 [suspected]: episodes with a conditional effect compile without a "
-           "guard, so the effect runs on the branch where it was refused")
-def test_d2_no_learned_guards():
+def test_d2_a_learned_guard_controls_the_conditional_effect():
+    """D2 closed on the opt-in path: a semantically correct predicate fences it.
+
+    The learned-guard flag is off by default (P39 decides that separately), so this
+    asserts the flag-on path explicitly. What the directive requires is a guard that
+    controls the target effect -- not merely some guard node -- so the expression is
+    checked as well as its presence.
+    """
     from jdsl.ir.schema import IRGuard
     from jdsl_harness.compiler import compile_behavior
 
-    result = compile_behavior(_conditional_capture(), name="d2-guard")
+    result = compile_behavior(_conditional_capture(), name="d2-guard",
+                              infer_guards=True)
     guards = [n for n in result.compiled.ir.walk() if isinstance(n, IRGuard)]
     assert guards, "no guard compiled for a conditional effect (D2)"
+    assert guards[0].expression == {"eq": [{"ref": "status"}, {"const": "open"}]}
+    assert result.compiled.stats["branch_choice"]["status"] == "guarded"
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason="D2 [suspected]: the effect is not fenced, so a run on the refused "
-           "branch still calls the tool")
-def test_d2_the_conditional_effect_runs_on_the_refused_branch():
-    """The consequence, not just the shape: whatever `status` the caller supplies,
-    the compiled package calls the effect.
+def test_d2_the_conditional_effect_is_refused_on_the_refused_branch():
+    """The consequence, not just the shape: the effect must not be reachable.
 
-    The captured argument is pinned to the value seen in the allowed episodes, so
-    the refused run does not merely *reach* the tool -- it reaches it with a state
-    that was only ever valid on the other branch.
+    Both sides are asserted in one test because a guard that refuses *everything*
+    would pass the refused half on its own. On the refused branch the tool is never
+    called; on the allowed branch it is, with the arguments the capture recorded.
     """
     from jdsl.context import RunContext
     from jdsl.ir.lower import RuntimeBindings, lower
     from jdsl_harness.compiler import compile_behavior
 
-    result = compile_behavior(_conditional_capture(), name="d2-guard")
+    result = compile_behavior(_conditional_capture(), name="d2-guard",
+                              infer_guards=True)
     calls: list = []
     tree = lower(result.compiled.ir, RuntimeBindings(
         tools={"lookup": lambda email: {"id": "u1"},
@@ -368,6 +370,12 @@ def test_d2_the_conditional_effect_runs_on_the_refused_branch():
     status = tree.tick(RunContext(blackboard={"email": "a@x.com", "status": "closed"}))
     assert status.name == "SUCCESS"
     assert calls == [], "the effect ran on the refused branch (D2)"
+
+    calls.clear()
+    allowed = tree.tick(RunContext(blackboard={"email": "a@x.com", "status": "open"}))
+    assert allowed.name == "SUCCESS"
+    assert calls == [{"item_id": "u1", "status": "open"}], \
+        "the effect did not run on the allowed branch (an over-refusing guard)"
 
 
 # ---------------------------------------------------------------------------

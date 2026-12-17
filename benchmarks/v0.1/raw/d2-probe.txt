@@ -25,6 +25,23 @@ Tier: offline. Deterministic. No model is called.
    hardcoded argument substitutes for the missing guard, so the effect
    silently claims the precondition it was never checked against.
 
-CONCLUSION: D2 *is* reproduced once the fixture records a conditional
-action and a success verdict. The defect was real but unmeasured; the
-previous xfail could not distinguish it from an empty compile.
+CONCLUSION (T0): D2 *is* reproduced once the fixture records a
+conditional action and a success verdict. The defect was real but
+unmeasured; the previous xfail could not distinguish it from an empty
+compile.
+
+== T4: the same capture with the learned-guard flag ==
+   infer_guards=False guards=[] actions=['lookup', 'cancel'] branch_choice=unresolved
+      status=open   -> SUCCESS  effect_calls=[{'item_id': 'u1', 'status': 'open'}]
+      status=closed -> SUCCESS  effect_calls=[{'item_id': 'u1', 'status': 'open'}]
+   infer_guards=True  guards=[{'eq': [{'ref': 'status'}, {'const': 'open'}]}] actions=['lookup', 'cancel'] branch_choice=guarded
+      status=open   -> SUCCESS  effect_calls=[{'item_id': 'u1', 'status': 'open'}]
+      status=closed -> SUCCESS  effect_calls=[]
+
+   With the flag on, the captured condition (`status == 'open'`) fences
+   the effect: the refused run completes without calling it, and the
+   allowed run still calls it. The flag stays off by default; the entry
+   is opt-in until the P39 gates.
+
+CONCLUSION (T4): the guard is emitted only on the opt-in path, and it
+controls the intended effect rather than merely existing.

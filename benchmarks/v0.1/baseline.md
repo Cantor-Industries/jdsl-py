@@ -64,6 +64,11 @@ resolves the same interpreter offline.
 | `test/test_defect_repros.py::test_d16_constant_chosen_index_repro` | `D16 [suspected]: compiler test relies on fixed chosen index; randomizing should reveal weakness` |
 | `test/test_defect_repros.py::test_d2_no_learned_guards` | `D2 [suspected]: episodes with conditional action compile without guard expression` |
 
+> Historical baseline: D2's repro was repaired in B08 T0 and closed on the opt-in
+> `infer_guards` path in T4; the test is now
+> `test_d2_a_learned_guard_controls_the_conditional_effect` and passes. See
+> `status.md` §B08.
+
 Running them with `--runxfail` shows *why* they fail:
 
 * **D2** fails on its real assertion (`assert 0 > 0`, no guard) — a valid repro.
@@ -402,9 +407,11 @@ structure only** — it is not evidence of small-model competence.
 
 ### W2 caveat
 
-Do not claim full W2 success. The guard is enforced by the **host** (simulated
-policy); the compiler still learns no guard (D2). Every W2 outcome carries that
-note, and guard learning stays 0.0.
+Do not claim full W2 success on the default path. The guard is enforced by the
+**host** (simulated policy); with the learned-guard flag off the compiler still
+emits no guard (D2) and guard recall stays 0.0. B08 T4 measures the opt-in path
+separately: `infer_guards` gives recall 1.0 on W2, and every W2 outcome still
+carries the `W2_NOTE` that the world enforces the policy itself.
 
 ### Failure report (honest)
 

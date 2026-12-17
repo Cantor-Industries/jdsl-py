@@ -18,6 +18,7 @@ from jdsl_harness.compiler.consolidate import Candidate, consolidate
 from jdsl_harness.compiler.guard_contrast import (
     GuardCandidate,
     extract_guard_candidates,
+    gate_guard_candidates,
 )
 from jdsl_harness.compiler.model import CompilerModel
 from jdsl_harness.compiler.normalize import NormEpisode, normalize_all
@@ -50,6 +51,8 @@ def compile_behavior(episodes: list[Episode], *, name: str = "behavior",
                      held_out_fraction: float | None = None,
                      infer_residuals: bool = False,
                      infer_admissibility: bool = False,
+                     infer_guards: bool = False,
+                     dev_world: Any = None,
                      authoritative_policy: dict[str, Any] | None = None) -> CompileResult:
     """Run the whole compiler pipeline over canonical trace episodes.
 
@@ -62,6 +65,11 @@ def compile_behavior(episodes: list[Episode], *, name: str = "behavior",
     P35: with `infer_residuals` (default off), argument slots flagged by P34 as a
     varying list selection and unexplained by lineage become a residual `predict`
     plus a dynamic `$`-index ref. Off by default until the benchmark holds.
+
+    B08/P38: with `infer_guards` (default off), guard candidates that pass the
+    pre-registered evidence floor and the finite-domain/dev validation gate fence
+    the branch-only actions they were learned from. Candidates are always extracted
+    and reported; only a gated candidate changes the IR.
     """
     norm = normalize_all(episodes, canonical=canonical)
     train, held_out = (split_episodes(norm, held_out_fraction)
@@ -77,18 +85,21 @@ def compile_behavior(episodes: list[Episode], *, name: str = "behavior",
     if observations:
         hypotheses = summarise(evaluate_hypotheses(observations))
         hypotheses["evidence_quality"] = fixture_leaks_answer(observations)
+    # B08 T3/T4: contrastive candidates are always extracted for the report. The
+    # emission gate runs on them too, so the report says what *would* be emitted;
+    # only `infer_guards` lets that decision reach the IR.
+    guard_candidates = extract_guard_candidates(
+        train, authoritative_policy=authoritative_policy)
+    guard_candidates = gate_guard_candidates(train, guard_candidates,
+                                             dev_world=dev_world)
     compiled = staticize(train, candidates, name=name, model=model, compiler_model_id=compiler_model_id,
                          infer_residuals=infer_residuals, residual_flags=residual_flags,
-                         infer_admissibility=infer_admissibility)
+                         infer_admissibility=infer_admissibility,
+                         guard_candidates=guard_candidates if infer_guards else None)
     report = verify(compiled, train, required_capabilities=set(compiled.required_capabilities))
     held_report = (verify(compiled, held_out, required_capabilities=set(compiled.required_capabilities))
                    if held_out else None)
     promote_replay_verified(compiled, report)
-    # B08 T3: report-only guard contrast candidates. Track P authoritative policy,
-    # when supplied, is carried separately and never widens an inferred predicate;
-    # nothing here is emitted into the IR or package (T4 owns emission).
-    guard_candidates = extract_guard_candidates(
-        train, authoritative_policy=authoritative_policy)
     pkg = build_package(compiled, report, candidates, train, name=name, task_family=task_family,
                         effects=effects, compiler_model_id=compiler_model_id,
                         capture_fidelity=capture_fidelity, version=version)
@@ -97,6 +108,7 @@ def compile_behavior(episodes: list[Episode], *, name: str = "behavior",
                          held_out=held_out, held_out_verification=held_report,
                          residual_flags=residual_flags, hypotheses=hypotheses,
                          guard_candidates=guard_candidates,
+                         infer_guards=infer_guards,
                          authoritative_policy=authoritative_policy)
 
 
@@ -111,6 +123,7 @@ class CompileResult:
                  residual_flags: list[ResidualFlag] | None = None,
                  hypotheses: dict[str, Any] | None = None,
                  guard_candidates: list[GuardCandidate] | None = None,
+                 infer_guards: bool = False,
                  authoritative_policy: dict[str, Any] | None = None) -> None:
         self.package = package
         self.compiled = compiled
@@ -125,8 +138,11 @@ class CompileResult:
         # B07: deterministic-transform comparison for those residuals, or None
         # when the compile had no residual decisions to compare.
         self.hypotheses = hypotheses
-        # B08 T3: report-only guard contrast candidates (never emitted into IR).
+        # B08 T3/T4: guard candidates plus the gate ledger; ``emitted`` on a
+        # candidate is true only when its predicate actually reached the IR.
         self.guard_candidates = guard_candidates if guard_candidates is not None else []
+        # B08 T4: whether the learned-guard flag let a gated candidate into the IR.
+        self.infer_guards = infer_guards
         # Track P authoritative policy, kept separate from inferred predicates.
         self.authoritative_policy = authoritative_policy
 
@@ -139,8 +155,15 @@ class CompileResult:
             "required_capabilities": self.package.manifest.required_capabilities,
             # P34: candidate residual selections found by analysis (not yet emitted).
             "residual_candidates": [f.to_dict() for f in self.residual_flags],
-            # B08 T3: report-only guard contrast candidates (not emitted into IR).
+            # B08 T3/T4: guard contrast candidates and the P38 gate ledger. A
+            # candidate is emitted into the IR only when `infer_guards` is on; the
+            # report always states what the gate decided.
             "guard_candidates": [c.to_dict() for c in self.guard_candidates],
+            "learned_guards": {
+                "enabled": self.infer_guards,
+                "emitted": [c.to_dict() for c in self.guard_candidates if c.emitted]
+                if self.infer_guards else [],
+            },
             "authoritative_policy": {
                 "supplied": self.authoritative_policy is not None,
                 "tool_count": len(self.authoritative_policy or {}),
@@ -185,7 +208,8 @@ def build_package(compiled: CompiledBehavior, report: VerificationReport,
     # B08 T2: a multi-branch or rejected skeleton must stay visible in the
     # frozen package, not only in the compile report. Single-skeleton packages
     # are unchanged.
-    for key in ("shared_actions", "branches", "branch_choice", "divergent_sequences"):
+    for key in ("shared_actions", "branches", "branch_choice", "divergent_sequences",
+                "learned_guard"):
         if key in compiled.stats:
             evidence_summary[key] = compiled.stats[key]
     tests = {

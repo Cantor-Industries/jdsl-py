@@ -337,8 +337,17 @@ class Guard(Node):
     context_system: str | None = None
 
     def _tick(self, ctx: RunContext) -> Status:
+        # A guard decides whether a protected effect may run, so an expression the
+        # runtime cannot evaluate must refuse the branch rather than escape as an
+        # exception or be read as permission. A malformed node, a type-broken
+        # comparison and an unexpected operand all fail closed here; `evaluate`
+        # already returns False for an *absent* field (see `ir.expr._compare`).
         from jdsl.ir.expr import evaluate
-        return Status.SUCCESS if evaluate(self.expression, ctx.blackboard) else Status.FAILURE
+        try:
+            held = bool(evaluate(self.expression, ctx.blackboard))
+        except Exception:  # noqa: BLE001 - an unevaluable precondition refuses
+            return Status.FAILURE
+        return Status.SUCCESS if held else Status.FAILURE
 
     def label(self) -> str:
         op = next(iter(self.expression), "?") if isinstance(self.expression, dict) else "?"

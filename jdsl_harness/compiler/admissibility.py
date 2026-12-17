@@ -35,11 +35,12 @@ The output is a plain `{path: {"const": value}}` mapping suitable for
 `IRAction.requires`, plus a record of the evidence so a compile report can show
 why an action was or was not fenced, and which episodes were set aside and why.
 
-This is report-only in the sense that `compile_behavior` does not yet call it: the
-policy world's oracle already encodes its rule in how it behaves, and wiring an
-inferred requirement into the shipped package is a B08 decision (learned guards
-stay off). What this module establishes is that the *mechanism* is reachable from
-evidence, and the cases where it must stay silent.
+The requirement it returns can be enforced by the runtime, but setting
+`IRAction.requires` from it is a separate, opt-in decision (`infer_admissibility`,
+default off in `staticize`). B08 adds a second, independent route to the same
+obligation -- a learned branch guard (`guard_contrast`), likewise default off -- and
+the two are not meant to fire together for one obligation: the compiler should put
+it in exactly one place so it is not counted twice.
 """
 from __future__ import annotations
 

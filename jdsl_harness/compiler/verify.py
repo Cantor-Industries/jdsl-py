@@ -40,7 +40,7 @@ from typing import Any
 
 from jdsl.ir.expr import _MISSING as EXPR_MISSING
 from jdsl.ir.expr import evaluate, resolve_path
-from jdsl.ir.schema import IRAction, IRGuard
+from jdsl.ir.schema import IRAction, IRGuard, IROptional, IRSequence
 from jdsl.ir.validate import validate_ir
 from jdsl_harness.compiler.normalize import NormEpisode
 from jdsl_harness.compiler.staticize import CompiledBehavior
@@ -231,6 +231,12 @@ def _replay(compiled: CompiledBehavior, episodes: list[NormEpisode],
         (node, _next_action_id(nodes, i))
         for i, node in enumerate(nodes) if isinstance(node, IRGuard)
     ]
+    # A learned guard fences a whole tail rather than one action, so a correct
+    # refusal has to excuse every action it protects. The scope is derived from the
+    # IR shape (first child of the sequence inside an `optional`), never from an
+    # episode, so a learned guard cannot broaden or narrow its own scope by
+    # appearing in a convenient capture.
+    scopes = _guard_scopes(nodes)
     # roots a compiled action can produce (its store) and declared caller inputs
     produced = {n.store for n in actions.values() if getattr(n, "store", None)}
     inputs = set(compiled.stats.get("inputs", []))
@@ -241,12 +247,47 @@ def _replay(compiled: CompiledBehavior, episodes: list[NormEpisode],
 
     for ep in episodes:
         _replay_refs(ep, actions, produced, inputs, model_indices, report, phase)
-        excused = _replay_guards(ep, guards, report, phase)
+        excused = _replay_guards(ep, guards, report, phase, scopes=scopes)
         _record_absent_actions(ep, actions, excused, report, phase)
 
 
 def _next_action_id(nodes: list, index: int) -> str | None:
     return next((n.id for n in nodes[index + 1:] if isinstance(n, IRAction)), None)
+
+
+def _guard_scopes(nodes: list) -> dict[str, list[str]]:
+    """Guard id -> the action ids it fences, when it fences a tail.
+
+    Only the learned-guard shape is widened: a `guard` that is the first child of
+    the `sequence` inside an `optional`. That sequence is the fenced subtree, so
+    every action in it is protected by that guard. A guard elsewhere keeps the
+    single-next-action semantics used by placement scoring.
+    """
+    by_id = {n.id: n for n in nodes if n.id}
+    scopes: dict[str, list[str]] = {}
+    for parent in nodes:
+        if not isinstance(parent, IROptional):
+            continue
+        inner = parent.child
+        if not isinstance(inner, IRSequence) or not inner.children_:
+            continue
+        head = inner.children_[0]
+        if not isinstance(head, IRGuard) or not head.id:
+            continue
+        scopes[head.id] = _actions_under(inner, by_id)
+    return scopes
+
+
+def _actions_under(node: Any, by_id: dict[str, Any]) -> list[str]:
+    """Action ids in source order beneath ``node`` (nodes carry their own walk)."""
+    out: list[str] = []
+    stack = [node]
+    while stack:
+        current = stack.pop()
+        if isinstance(current, IRAction) and current.id in by_id:
+            out.append(current.id)
+        stack.extend(reversed(current.children()))
+    return out
 
 
 def _replay_refs(ep: NormEpisode, actions: dict[str, IRAction],
@@ -341,8 +382,24 @@ def _record_absent_actions(ep: NormEpisode, actions: dict[str, IRAction],
             criticality="coverage"))
 
 
+def _guard_state(ep: NormEpisode, state: dict[str, Any]) -> dict[str, Any]:
+    """The state a guard is judged against: caller inputs, then recorded writes.
+
+    A guard learned from a caller-chosen branch reads an episode input (`status`),
+    which `NormStep.state_before` does not carry — it starts from the store results
+    only. The runtime blackboard starts with the run inputs, so the same layering
+    must be used here or a correct guard looks false at replay time. Store results
+    win over inputs, matching runtime write precedence.
+    """
+    if not ep.inputs:
+        return state
+    return {**ep.inputs, **state}
+
+
 def _replay_guards(ep: NormEpisode, guards: list[tuple[IRGuard, str | None]],
-                   report: VerificationReport, phase: str) -> set[str | None]:
+                   report: VerificationReport, phase: str,
+                   *, scopes: dict[str, list[str]] | None = None,
+                   ) -> set[str | None]:
     """A guard is judged where its protected action runs (E06).
 
     * the guarded action ran in this episode -> evaluate on the state *before* it;
@@ -354,11 +411,11 @@ def _replay_guards(ep: NormEpisode, guards: list[tuple[IRGuard, str | None]],
     if not guards:
         return excused
     nodes = ep.steps
-    final_state = nodes[-1].state_before if nodes else {}
+    final_state = _guard_state(ep, nodes[-1].state_before if nodes else {})
     for guard, controlled in guards:
         action_step = _find_step(ep, controlled)
         if action_step is not None:
-            state = action_step.state_before
+            state = _guard_state(ep, action_step.state_before)
             result, observed = _judge_guard(guard, state)
             report.obligations.append(_guard_obligation(
                 ep, guard, controlled, result, observed, phase=phase))
@@ -384,11 +441,14 @@ def _replay_guards(ep: NormEpisode, guards: list[tuple[IRGuard, str | None]],
                 ep, guard, controlled, UNKNOWN, None,
                 reason="guarded action absent although guard holds", phase=phase))
         elif held == FAIL and ep.success:
-            # refusal on a denied state: the obligation did not apply
+            # refusal on a denied state: the obligation did not apply, and every
+            # action the guard fences is excused with it.
             report.obligations.append(_guard_obligation(
                 ep, guard, controlled, NA, None,
                 reason="correct refusal; action not reached", phase=phase))
             excused.add(controlled)
+            if guard.id:
+                excused.update((scopes or {}).get(guard.id, []))
         else:
             report.obligations.append(_guard_obligation(
                 ep, guard, controlled, UNKNOWN, None,
