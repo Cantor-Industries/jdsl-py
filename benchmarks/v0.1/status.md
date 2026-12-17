@@ -376,6 +376,7 @@ Measured (`raw/b08-guard-contrast.txt`; tests in `test/test_learned_guards.py`):
 | Learned guards are not a policy authority | They reproduce an observed contrast in a finite domain; they cannot override a supplied policy and do not replace the runtime trusted-policy gate. B09's host gate is separate and does not read package claims | B09/B11 |
 | Real-data capture remains forbidden | Redaction is opt-in and complete on the store/prompt/package/display surfaces, but there is no data-use agreement, retention policy, purge command, or cross-tenant test | owner decision |
 | The 1,000-case adversarial target is not run | B09's matrix is 66 offline rows, explicitly separate from it; the larger run needs its own branch/fault diversity and one-sided interval report | B09 follow-up |
+| Six B01-pinned raw files are stale | `raw/b09-stale-raw-drift.txt` re-runs each probe and diffs it against the recorded bytes; all six drift for B03/B08 reasons. Decision: **superseded, not rewritten** — `baseline.md` and `docs/p30_baselines.md` quote them as the B01 record. Current claims need a fresh measurement | B12 decides whether to regenerate as new files |
 
 ## B09 acceptance status
 

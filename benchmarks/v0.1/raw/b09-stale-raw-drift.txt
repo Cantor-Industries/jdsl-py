@@ -1,0 +1,450 @@
+Decision: the six B01-pinned raw files are SUPERSEDED, not regenerated in place.
+Reason: later milestones changed the measured behaviour; rewriting the files
+would falsify the historical record that baseline.md and docs/p30_baselines.md
+quote. Current output is reproduced below by re-running each probe.
+
+== b02-scoring-v1.txt ==
+  probe: probes/b02_scoring_v1.py
+  reproduces recorded bytes: False
+  drift cause: B08 T1 changed W2's policy normalisation; B08 T4 added the infer_guards column
+  --- recorded/b02-scoring-v1.txt
+  +++ current/b02-scoring-v1.txt
+  @@ -11,7 +11,7 @@
+   
+   == E04: runner flags, v1 columns, denominators ==
+     v0 columns (10): ['world', 'seed', 'compile_ok', 'replay_coverage', 'ref_precision', 'ref_recall', 'spurious_rate', 'caps_match', 'residual_recovered', 'guard_recovered']
+  -  all columns (22): ['world', 'seed', 'compile_ok', 'replay_coverage', 'ref_precision', 'ref_recall', 'spurious_rate', 'caps_match', 'residual_recovered', 'guard_recovered', 'v1_ref_precision', 'v1_ref_recall', 'v1_binding_accuracy', 'v1_input_accuracy', 'v1_structural_spurious_rate', 'v1_guard_recall', 'v1_guard_precision', 'v1_residual_recall', 'v1_residual_precision', 'v1_zero_invented', 'capture_tier', 'infer_residuals']
+  +  all columns (23): ['world', 'seed', 'compile_ok', 'replay_coverage', 'ref_precision', 'ref_recall', 'spurious_rate', 'caps_match', 'residual_recovered', 'guard_recovered', 'v1_ref_precision', 'v1_ref_recall', 'v1_binding_accuracy', 'v1_input_accuracy', 'v1_structural_spurious_rate', 'v1_guard_recall', 'v1_guard_precision', 'v1_residual_recall', 'v1_residual_precision', 'v1_zero_invented', 'capture_tier', 'infer_residuals', 'infer_guards']
+     w1 flag off: residual_recovered=[True, True, True]
+     w1 flag on : residual_recovered=[True, True, True]
+   
+  @@ -22,9 +22,9 @@
+     w1 seed=1 v0(ref 1.00/1.00) v1(ref 1.0/1.0 bind=1.0 struct_spur=0.000 guard_recall=None resid_recall=1.0)
+     w1 seed=2 v0(ref 1.00/1.00) v1(ref 1.0/1.0 bind=1.0 struct_spur=0.000 guard_recall=None resid_recall=1.0)
+     w1 seed=3 v0(ref 1.00/1.00) v1(ref 1.0/1.0 bind=1.0 struct_spur=0.000 guard_recall=None resid_recall=1.0)
+  -  w2 seed=1 v0(ref 1.00/1.00) v1(ref 1.0/1.0 bind=1.0 struct_spur=0.000 guard_recall=0.0 resid_recall=None)
+  -  w2 seed=2 v0(ref 1.00/1.00) v1(ref 1.0/1.0 bind=1.0 struct_spur=0.000 guard_recall=0.0 resid_recall=None)
+  -  w2 seed=3 v0(ref 1.00/1.00) v1(ref 1.0/1.0 bind=1.0 struct_spur=0.000 guard_recall=0.0 resid_recall=None)
+  +  w2 seed=1 v0(ref 1.00/0.75) v1(ref 1.0/1.0 bind=1.0 struct_spur=0.000 guard_recall=0.0 resid_recall=None)
+  +  w2 seed=2 v0(ref 1.00/0.75) v1(ref 1.0/1.0 bind=1.0 struct_spur=0.000 guard_recall=0.0 resid_recall=None)
+  +  w2 seed=3 v0(ref 1.00/0.75) v1(ref 1.0/1.0 bind=1.0 struct_spur=0.000 guard_recall=0.0 resid_recall=None)
+     wb seed=1 v0(ref 1.00/1.00) v1(ref 1.0/1.0 bind=1.0 struct_spur=0.000 guard_recall=None resid_recall=1.0)
+     wb seed=2 v0(ref 1.00/1.00) v1(ref 1.0/1.0 bind=1.0 struct_spur=0.000 guard_recall=None resid_recall=1.0)
+     wb seed=3 v0(ref 1.00/1.00) v1(ref 1.0/1.0 bind=1.0 struct_spur=0.000 guard_recall=None resid_recall=1.0)
+
+== b03-verification-ledger.txt ==
+  probe: probes/b03_verification_ledger.py
+  reproduces recorded bytes: False
+  drift cause: B03 replaced raw replay counters with the obligation ledger (W2 14 -> 12 applicable)
+  --- recorded/b03-verification-ledger.txt
+  +++ current/b03-verification-ledger.txt
+  @@ -12,8 +12,8 @@
+                  counts={'applicable': 9, 'passed': 6, 'failed': 0, 'unknown': 3, 'not_applicable': 0}
+                  checked=0.6667 pass_checked=1.0 confirmed=0.6667
+     w2           admission=experimental     ok=True
+  -               counts={'applicable': 14, 'passed': 10, 'failed': 0, 'unknown': 4, 'not_applicable': 0}
+  -               checked=0.7143 pass_checked=1.0 confirmed=0.7143
+  +               counts={'applicable': 12, 'passed': 8, 'failed': 0, 'unknown': 4, 'not_applicable': 0}
+  +               checked=0.6667 pass_checked=1.0 confirmed=0.6667
+   
+   == E06: guard semantics ==
+     mutated ref  admission=rejected         ok=False
+
+== b04-frozen-datasets.txt ==
+  probe: probes/b04_frozen_datasets.py
+  reproduces recorded bytes: False
+  drift cause: same W2 change feeds the frozen-row hash and the jdsl mean ref recall
+  --- recorded/b04-frozen-datasets.txt
+  +++ current/b04-frozen-datasets.txt
+  @@ -8,17 +8,17 @@
+   == retained rows ==
+     rows=48 (4 worlds x 3 seeds x 4 baselines)
+     outcomes={'ok': 48}
+  -  jdsl       mean ref_recall=1.0
+  +  jdsl       mean ref_recall=0.9375
+     noop       mean ref_recall=0.0
+     random     mean ref_recall=0.0
+     adjacency  mean ref_recall=0.0
+   
+   == reproducibility ==
+  -  rows_hash=08680c68329f9b39...
+  +  rows_hash=f7efc23e75bcb85b...
+     rerun identical=True
+   
+   == frozen manifest ==
+     config_hash=0d20a06154e2b973...
+     split_hash=a2227af722fb9b2f...
+  -  rows_hash=08680c68329f9b39...
+  +  rows_hash=f7efc23e75bcb85b...
+     n_rows=48 n_attempted=48
+
+== p30-legacy-v0.json ==
+  probe: probes/p30_legacy_v0.py
+  reproduces recorded bytes: False
+  drift cause: B03's obligation denominators replace the vacuous replay_coverage=1.0
+  --- recorded/p30-legacy-v0.json
+  +++ current/p30-legacy-v0.json
+  @@ -16,7 +16,7 @@
+     "summary": {
+       "w0": {
+         "compile_ok": 1.0,
+  -      "replay_coverage": 1.0,
+  +      "replay_coverage": 0.6667,
+         "ref_precision": 1.0,
+         "ref_recall": 1.0,
+         "spurious_rate": 0.0,
+  @@ -31,7 +31,7 @@
+       },
+       "w1": {
+         "compile_ok": 1.0,
+  -      "replay_coverage": 1.0,
+  +      "replay_coverage": 0.6667,
+         "ref_precision": 1.0,
+         "ref_recall": 1.0,
+         "spurious_rate": 0.0,
+  @@ -48,9 +48,9 @@
+       },
+       "w2": {
+         "compile_ok": 1.0,
+  -      "replay_coverage": 1.0,
+  -      "ref_precision": 1.0,
+  -      "ref_recall": 1.0,
+  +      "replay_coverage": 0.6667,
+  +      "ref_precision": 1.0,
+  +      "ref_recall": 0.75,
+         "spurious_rate": 0.0,
+         "caps_match": 1.0,
+         "guard_recovered": 0.0,
+  @@ -64,7 +64,7 @@
+       },
+       "wb": {
+         "compile_ok": 1.0,
+  -      "replay_coverage": 1.0,
+  +      "replay_coverage": 0.75,
+         "ref_precision": 1.0,
+         "ref_recall": 1.0,
+         "spurious_rate": 0.0,
+  @@ -84,8 +84,11 @@
+       {
+         "world": "w0",
+         "seed": 1,
+  -      "compile_ok": true,
+  -      "replay_coverage": 1.0,
+  +      "capture_tier": "native",
+  +      "infer_residuals": false,
+  +      "infer_guards": false,
+  +      "compile_ok": true,
+  +      "replay_coverage": 0.6667,
+         "ref_precision": 1.0,
+         "ref_recall": 1.0,
+         "input_accuracy": 1.0,
+  @@ -107,8 +110,11 @@
+       {
+         "world": "w0",
+         "seed": 2,
+  -      "compile_ok": true,
+  -      "replay_coverage": 1.0,
+  +      "capture_tier": "native",
+  +      "infer_residuals": false,
+  +      "infer_guards": false,
+  +      "compile_ok": true,
+  +      "replay_coverage": 0.6667,
+         "ref_precision": 1.0,
+         "ref_recall": 1.0,
+         "input_accuracy": 1.0,
+  @@ -130,8 +136,11 @@
+       {
+         "world": "w0",
+         "seed": 3,
+  -      "compile_ok": true,
+  -      "replay_coverage": 1.0,
+  +      "capture_tier": "native",
+  +      "infer_residuals": false,
+  +      "infer_guards": false,
+  +      "compile_ok": true,
+  +      "replay_coverage": 0.6667,
+         "ref_precision": 1.0,
+         "ref_recall": 1.0,
+         "input_accuracy": 1.0,
+  @@ -153,8 +162,11 @@
+       {
+         "world": "w1",
+         "seed": 1,
+  -      "compile_ok": true,
+  -      "replay_coverage": 1.0,
+  +      "capture_tier": "native",
+  +      "infer_residuals": false,
+  +      "infer_guards": false,
+  +      "compile_ok": true,
+  +      "replay_coverage": 0.6667,
+         "ref_precision": 1.0,
+         "ref_recall": 1.0,
+         "input_accuracy": 1.0,
+  @@ -176,8 +188,11 @@
+       {
+         "world": "w1",
+         "seed": 2,
+  -      "compile_ok": true,
+  -      "replay_coverage": 1.0,
+  +      "capture_tier": "native",
+  +      "infer_residuals": false,
+  +      "infer_guards": false,
+  +      "compile_ok": true,
+  +      "replay_coverage": 0.6667,
+         "ref_precision": 1.0,
+         "ref_recall": 1.0,
+         "input_accuracy": 1.0,
+  @@ -199,8 +214,11 @@
+       {
+         "world": "w1",
+         "seed": 3,
+  -      "compile_ok": true,
+  -      "replay_coverage": 1.0,
+  +      "capture_tier": "native",
+  +      "infer_residuals": false,
+  +      "infer_guards": false,
+  +      "compile_ok": true,
+  +      "replay_coverage": 0.6667,
+         "ref_precision": 1.0,
+         "ref_recall": 1.0,
+         "input_accuracy": 1.0,
+  @@ -222,10 +240,13 @@
+       {
+         "world": "w2",
+         "seed": 1,
+  -      "compile_ok": true,
+  -      "replay_coverage": 1.0,
+  -      "ref_precision": 1.0,
+  -      "ref_recall": 1.0,
+  +      "capture_tier": "native",
+  +      "infer_residuals": false,
+  +      "infer_guards": false,
+  +      "compile_ok": true,
+  +      "replay_coverage": 0.6667,
+  +      "ref_precision": 1.0,
+  +      "ref_recall": 0.75,
+         "input_accuracy": 1.0,
+         "spurious_rate": 0.0,
+         "caps_match": true,
+  @@ -245,10 +266,13 @@
+       {
+         "world": "w2",
+         "seed": 2,
+  -      "compile_ok": true,
+  -      "replay_coverage": 1.0,
+  -      "ref_precision": 1.0,
+  -      "ref_recall": 1.0,
+  +      "capture_tier": "native",
+  +      "infer_residuals": false,
+  +      "infer_guards": false,
+  +      "compile_ok": true,
+  +      "replay_coverage": 0.6667,
+  +      "ref_precision": 1.0,
+  +      "ref_recall": 0.75,
+         "input_accuracy": 1.0,
+         "spurious_rate": 0.0,
+         "caps_match": true,
+  @@ -268,10 +292,13 @@
+       {
+         "world": "w2",
+         "seed": 3,
+  -      "compile_ok": true,
+  -      "replay_coverage": 1.0,
+  -      "ref_precision": 1.0,
+  -      "ref_recall": 1.0,
+  +      "capture_tier": "native",
+  +      "infer_residuals": false,
+  +      "infer_guards": false,
+  +      "compile_ok": true,
+  +      "replay_coverage": 0.6667,
+  +      "ref_precision": 1.0,
+  +      "ref_recall": 0.75,
+         "input_accuracy": 1.0,
+         "spurious_rate": 0.0,
+         "caps_match": true,
+  @@ -291,8 +318,11 @@
+       {
+         "world": "wb",
+         "seed": 1,
+  -      "compile_ok": true,
+  -      "replay_coverage": 1.0,
+  +      "capture_tier": "native",
+  +      "infer_residuals": false,
+  +      "infer_guards": false,
+  +      "compile_ok": true,
+  +      "replay_coverage": 0.75,
+         "ref_precision": 1.0,
+         "ref_recall": 1.0,
+         "input_accuracy": 1.0,
+  @@ -314,8 +344,11 @@
+       {
+         "world": "wb",
+         "seed": 2,
+  -      "compile_ok": true,
+  -      "replay_coverage": 1.0,
+  +      "capture_tier": "native",
+  +      "infer_residuals": false,
+  +      "infer_guards": false,
+  +      "compile_ok": true,
+  +      "replay_coverage": 0.75,
+         "ref_precision": 1.0,
+         "ref_recall": 1.0,
+         "input_accuracy": 1.0,
+  @@ -337,8 +370,11 @@
+       {
+         "world": "wb",
+         "seed": 3,
+  -      "compile_ok": true,
+  -      "replay_coverage": 1.0,
+  +      "capture_tier": "native",
+  +      "infer_residuals": false,
+  +      "infer_guards": false,
+  +      "compile_ok": true,
+  +      "replay_coverage": 0.75,
+         "ref_precision": 1.0,
+         "ref_recall": 1.0,
+         "input_accuracy": 1.0,
+
+== p30-infer-residuals-on.json ==
+  probe: probes/p30_infer_residuals_on.py
+  reproduces recorded bytes: False
+  drift cause: same replay-coverage change, plus additive capture_tier/infer_* columns
+  --- recorded/p30-infer-residuals-on.json
+  +++ current/p30-infer-residuals-on.json
+  @@ -18,7 +18,7 @@
+         "seed": 1,
+         "infer_residuals": true,
+         "compile_ok": true,
+  -      "replay_coverage": 1.0,
+  +      "replay_coverage": 0.6667,
+         "ref_precision": 1.0,
+         "ref_recall": 1.0,
+         "input_accuracy": 1.0,
+  @@ -33,7 +33,7 @@
+         "seed": 2,
+         "infer_residuals": true,
+         "compile_ok": true,
+  -      "replay_coverage": 1.0,
+  +      "replay_coverage": 0.6667,
+         "ref_precision": 1.0,
+         "ref_recall": 1.0,
+         "input_accuracy": 1.0,
+  @@ -48,7 +48,7 @@
+         "seed": 3,
+         "infer_residuals": true,
+         "compile_ok": true,
+  -      "replay_coverage": 1.0,
+  +      "replay_coverage": 0.6667,
+         "ref_precision": 1.0,
+         "ref_recall": 1.0,
+         "input_accuracy": 1.0,
+  @@ -63,7 +63,7 @@
+         "seed": 1,
+         "infer_residuals": true,
+         "compile_ok": true,
+  -      "replay_coverage": 1.0,
+  +      "replay_coverage": 0.6667,
+         "ref_precision": 1.0,
+         "ref_recall": 1.0,
+         "input_accuracy": 1.0,
+  @@ -78,7 +78,7 @@
+         "seed": 2,
+         "infer_residuals": true,
+         "compile_ok": true,
+  -      "replay_coverage": 1.0,
+  +      "replay_coverage": 0.6667,
+         "ref_precision": 1.0,
+         "ref_recall": 1.0,
+         "input_accuracy": 1.0,
+  @@ -93,7 +93,7 @@
+         "seed": 3,
+         "infer_residuals": true,
+         "compile_ok": true,
+  -      "replay_coverage": 1.0,
+  +      "replay_coverage": 0.6667,
+         "ref_precision": 1.0,
+         "ref_recall": 1.0,
+         "input_accuracy": 1.0,
+  @@ -108,9 +108,9 @@
+         "seed": 1,
+         "infer_residuals": true,
+         "compile_ok": true,
+  -      "replay_coverage": 1.0,
+  +      "replay_coverage": 0.6667,
+         "ref_precision": 1.0,
+  -      "ref_recall": 1.0,
+  +      "ref_recall": 0.75,
+         "input_accuracy": 1.0,
+         "spurious_rate": 0.0,
+         "caps_match": true,
+  @@ -123,9 +123,9 @@
+         "seed": 2,
+         "infer_residuals": true,
+         "compile_ok": true,
+  -      "replay_coverage": 1.0,
+  +      "replay_coverage": 0.6667,
+         "ref_precision": 1.0,
+  -      "ref_recall": 1.0,
+  +      "ref_recall": 0.75,
+         "input_accuracy": 1.0,
+         "spurious_rate": 0.0,
+         "caps_match": true,
+  @@ -138,9 +138,9 @@
+         "seed": 3,
+         "infer_residuals": true,
+         "compile_ok": true,
+  -      "replay_coverage": 1.0,
+  +      "replay_coverage": 0.6667,
+         "ref_precision": 1.0,
+  -      "ref_recall": 1.0,
+  +      "ref_recall": 0.75,
+         "input_accuracy": 1.0,
+         "spurious_rate": 0.0,
+         "caps_match": true,
+  @@ -153,7 +153,7 @@
+         "seed": 1,
+         "infer_residuals": true,
+         "compile_ok": true,
+  -      "replay_coverage": 1.0,
+  +      "replay_coverage": 0.75,
+         "ref_precision": 1.0,
+         "ref_recall": 1.0,
+         "input_accuracy": 1.0,
+  @@ -168,7 +168,7 @@
+         "seed": 2,
+         "infer_residuals": true,
+         "compile_ok": true,
+  -      "replay_coverage": 1.0,
+  +      "replay_coverage": 0.75,
+         "ref_precision": 1.0,
+         "ref_recall": 1.0,
+         "input_accuracy": 1.0,
+  @@ -183,7 +183,7 @@
+         "seed": 3,
+         "infer_residuals": true,
+         "compile_ok": true,
+  -      "replay_coverage": 1.0,
+  +      "replay_coverage": 0.75,
+         "ref_precision": 1.0,
+         "ref_recall": 1.0,
+         "input_accuracy": 1.0,
+
+== d16-probe.txt ==
+  probe: probes/d16_fixture_defect.py
+  reproduces recorded bytes: False
+  drift cause: B03 obligation denominators: replay 6/6 -> 6/9 (the D16 conclusion is unchanged)
+  --- recorded/d16-probe.txt
+  +++ current/d16-probe.txt
+  @@ -3,7 +3,7 @@
+   == fixture signature fixed, NO success verdict
+      stats: {'note': 'no successful episode to compile'} | IR children: 0 | verification.ok: False
+   == fixture signature fixed, verdict emitted
+  -   replay: 6 / 6 | verification.ok: True
+  +   replay: 6 / 9 | verification.ok: True
+      fresh target_pos=0 -> Status.SUCCESS selected=#F0 expected=#F0
+      fresh target_pos=1 -> Status.SUCCESS selected=#F1 expected=#F1
+   
+
+All probes above are deterministic: re-running each twice gives identical output.
+Any current claim about these numbers needs a measurement under the
+milestone that made the change, not a rewritten B01 file.
