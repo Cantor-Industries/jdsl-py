@@ -898,3 +898,33 @@ def test_a_dev_world_is_consulted_by_the_real_compile_path():
     entry = next(c for c in disagreeing.report()["guard_candidates"]
                  if c["tool"] == "cancel_order")
     assert "dev_world_disagrees_with_observations" in entry["validation"]["problems"]
+
+
+# -- B09: one obligation must not be double-counted ----------------------------
+
+def test_guard_and_equivalent_action_requires_count_once_per_obligation():
+    """`infer_admissibility` and `infer_guards` can both fence the same effect.
+    If scoring counts the guard node AND the action's `requires` separately, one
+    obligation yields two true positives, which corrupts precision/recall for
+    B10/P39. An equivalent fence for the same controlled action is one obligation."""
+    from jdsl.ir.schema import BehaviorIR, IRSequence
+
+    expression = {"eq": [{"ref": "order.status"}, {"const": "pending"}]}
+    action = IRAction(type="action", id="a0", tool="lookup",
+                      arguments={"email": {"ref": "email"}}, store="customer")
+    cancel = IRAction(type="action", id="a3", tool="cancel_order",
+                      arguments={"order_id": {"ref": "order.id"}},
+                      store="cancellation",
+                      requires={"order.status": {"const": "pending"}})
+    root = IRSequence(type="sequence", id="root", children_=[
+        action,
+        IRGuard(type="guard", id="g", expression=expression),
+        cancel,
+    ])
+    world = get_world("w2", 1)
+    truth = ground_truth_v1(world)
+    scored = score_ir_v1(BehaviorIR(root=root), truth)
+    assert scored["guard_tp"] == 1
+    assert scored["guard_fp"] == 0
+    assert scored["guard_recall"] == 1.0
+    assert scored["guard_precision"] == 1.0

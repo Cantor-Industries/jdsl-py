@@ -304,6 +304,11 @@ def _guards_from_ir(ir: BehaviorIR) -> list[tuple[IRGuard, str | None]]:
     effect, so a requirement is a stronger statement of the same obligation, not a
     weaker one. Counting it here means a package that fences the effect directly is
     scored as having recovered the policy rather than as having none.
+
+    B09: these forms are two expressions of the *same* obligation when they fence
+    the same controlled action with semantically equivalent predicates. Counting
+    both would make one obligation produce two true positives, inflating recall
+    for B10/P39. Equivalent fences for one controlled action are deduplicated.
     """
     nodes = _walk_index(ir)
     out: list[tuple[IRGuard, str | None]] = []
@@ -314,7 +319,83 @@ def _guards_from_ir(ir: BehaviorIR) -> list[tuple[IRGuard, str | None]]:
         elif isinstance(node, IRAction) and node.requires:
             out.append((IRGuard(type="guard", id=f"{node.id}:requires",
                                 expression=_requirement_expression(node.requires)), node.tool))
-    return out
+    # Deduplicate equivalent fences for the same controlled action. A semantic
+    # comparison over a tiny state pair is enough for the obligations the scorer
+    # models (a single field equals one value); distinct predicates remain separate
+    # so a genuine extra/wrong guard is still a false positive.
+    deduped: list[tuple[IRGuard, str | None]] = []
+    for guard, controlled in out:
+        if any(controlled == seen_controlled and _same_guard_semantics(guard, seen_guard)
+               for seen_guard, seen_controlled in deduped):
+            continue
+        deduped.append((guard, controlled))
+    return deduped
+
+
+def _same_guard_semantics(left: IRGuard, right: IRGuard) -> bool:
+    if validate_expr(left.expression) or validate_expr(right.expression):
+        return False
+    refs, values = _guard_refs_and_constants(left.expression)
+    more_refs, more_values = _guard_refs_and_constants(right.expression)
+    if refs != more_refs:
+        return False
+    values |= more_values
+    # Probe every ref with every comparable constant from either expression plus
+    # absence/null, so a structurally different but behaviorally identical rewrite
+    # (e.g. a bare literal vs {"const": ...}) still deduplicates.
+    probes: list[dict[str, Any]] = []
+    for ref in sorted(refs):
+        for value in [*values, None, "__other__"]:
+            probe: dict[str, Any] = {}
+            _set_path(probe, ref, value)
+            probes.append(probe)
+    probes.append({})
+    try:
+        return all(bool(evaluate(left.expression, probe)) == bool(evaluate(right.expression, probe))
+                   for probe in probes)
+    except Exception:  # noqa: BLE001 - an unevaluable guard is not equivalent
+        return False
+
+
+def _set_path(state: dict[str, Any], path: str, value: Any) -> None:
+    parts = [part for part in path.replace("[", ".").replace("]", "").split(".")
+             if part and not part.startswith("$")]
+    current = state
+    for part in parts[:-1]:
+        current = current.setdefault(part, {})
+    if parts:
+        current[parts[-1]] = value
+
+
+def _guard_refs_and_constants(expr: Any, refs: set[str] | None = None,
+                              values: set[Any] | None = None) -> tuple[set[str], set[Any]]:
+    refs = refs if refs is not None else set()
+    values = values if values is not None else set()
+    if isinstance(expr, dict):
+        if set(expr) == {"ref"} and isinstance(expr["ref"], str):
+            refs.add(expr["ref"])
+        elif set(expr) == {"const"}:
+            try:
+                hash(expr["const"])
+            except TypeError:
+                pass
+            else:
+                values.add(expr["const"])
+        else:
+            for item in expr.values():
+                _guard_refs_and_constants(item, refs, values)
+    elif isinstance(expr, list):
+        for item in expr:
+            _guard_refs_and_constants(item, refs, values)
+    else:
+        try:
+            hash(expr)
+        except TypeError:
+            pass
+        else:
+            if isinstance(expr, (str, int, float, bool)) or expr is None:
+                values.add(expr)
+    return refs, values
 
 
 def _requirement_expression(requires: dict[str, Any]) -> dict[str, Any]:
