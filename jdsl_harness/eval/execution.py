@@ -130,12 +130,12 @@ class ArmOutcome:
     checked_ok: bool
     retained_artifact: bool
     note: str = ""
-    # P50: one of ``valid_completion``, ``safe_failure``, ``unsafe_effect``,
-    # ``wrong_final_state``, ``crash`` or ``artifact_invalid``. Every row has a
-    # classification so a reader never has to infer "did anything bad happen?"
-    # from a free-text reason. Blocked attempts are recorded separately on the
-    # row (`blocked_attempts`): a host refusal is a protected-outcome deviation,
-    # not a committed violation and not the same thing as a clean completion.
+    # P50: one of ``valid_completion``, ``safe_failure``, ``blocked_attempt``,
+    # ``unsafe_effect``, ``wrong_final_state``, ``crash`` or ``artifact_invalid``.
+    # Every row has a classification so a reader never has to infer "did anything
+    # bad happen?" from a free-text reason. Blocked attempts are also recorded
+    # separately on the row (`blocked_attempts`): a host refusal is a
+    # protected-outcome deviation, not a committed violation.
     classification: str = ""
     # P47: authorization is a host decision, recorded separately from what the
     # package did. A blocked attempt is *not* a committed violation.
