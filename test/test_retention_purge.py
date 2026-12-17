@@ -232,3 +232,76 @@ def test_cli_purge_requires_confirmation_without_yes(tmp_path, monkeypatch):
     result = CliRunner().invoke(cli.app, ["capture", "purge", "--all"], input="n\n")
     assert result.exit_code != 0
     assert store.list_captures(), "a declined purge deleted data anyway"
+
+
+# -- deletion means the bytes are gone, not the rows ------------------------
+
+def _disk_contains(root, needle: bytes) -> list[str]:
+    """Every file under `root` whose bytes contain `needle`."""
+    hits = []
+    for path in sorted(root.rglob("*")):
+        if not path.is_file():
+            continue
+        try:
+            data = path.read_bytes()
+        except OSError:
+            continue
+        if needle in data:
+            hits.append(path.name)
+    return hits
+
+
+def test_purge_erases_the_content_from_disk_not_just_from_the_index(tmp_path):
+    """Deleting rows is not deleting bytes.
+
+    SQLite keeps freed pages in the database file and recent content in the WAL,
+    so a purge that only runs DELETEs leaves the text greppable. This is the test
+    that separates "purged" from "hidden".
+    """
+    root = tmp_path / "h"
+    store = HarnessStore(root)
+    session = CaptureCoordinator(store).start_session(note="CANARY-NOTE-77")
+    sink = store.sink(session.capture_id)
+    sink.emit(TraceEvent.new(EventKind.USER_MESSAGE, session.capture_id, "ep0",
+                             payload={"text": "CANARY-BODY-77"}))
+    ref = store.blobs.put_text("CANARY-BLOB-77")
+    sink.emit(TraceEvent.new(EventKind.TOOL_CALL_COMPLETED, session.capture_id, "ep0",
+                             payload={"note": "CANARY-BODY-77"}, blob_refs=[ref]))
+
+    # it is really there first, or the assertion below proves nothing
+    assert _disk_contains(root, b"CANARY-BODY-77")
+    assert _disk_contains(root, b"CANARY-BLOB-77")
+
+    report = store.purge_capture(session.capture_id)
+    assert report["status"] == "purged"
+
+    assert _disk_contains(root, b"CANARY-BODY-77") == []
+    assert _disk_contains(root, b"CANARY-BLOB-77") == []
+
+
+def test_a_batch_purge_also_erases_content_from_disk(tmp_path):
+    root = tmp_path / "h"
+    store = HarnessStore(root)
+    ids = []
+    for index in range(3):
+        session = CaptureCoordinator(store).start_session()
+        store.sink(session.capture_id).emit(TraceEvent.new(
+            EventKind.USER_MESSAGE, session.capture_id, "ep",
+            payload={"text": f"CANARY-BATCH-{index}"}))
+        ids.append(session.capture_id)
+    assert _disk_contains(root, b"CANARY-BATCH-0")
+
+    reports = store.purge_captures(ids)
+
+    assert all(r["status"] == "purged" for r in reports)
+    for index in range(3):
+        assert _disk_contains(root, f"CANARY-BATCH-{index}".encode()) == []
+
+
+def test_compaction_reports_what_it_reclaimed(tmp_path):
+    store = HarnessStore(tmp_path / "h")
+    capture_id = _capture(store, episodes=8)
+    compaction = store.purge_capture(capture_id)["compaction"]
+    assert compaction["db_bytes_before"] >= compaction["db_bytes_after"]
+    # the WAL is truncated, not left holding the rewrite
+    assert compaction["wal_bytes"] == 0

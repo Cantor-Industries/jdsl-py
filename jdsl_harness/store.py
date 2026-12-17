@@ -328,11 +328,18 @@ class HarnessStore:
     # this deleted, and when" without keeping the content -- and the blob store is
     # swept for digests no surviving capture still references.
 
-    def purge_capture(self, capture_id: str, *, reason: str = "retention") -> dict[str, Any]:
+    def purge_capture(self, capture_id: str, *, reason: str = "retention",
+                      compact: bool = True) -> dict[str, Any]:
         """Delete one capture's spool, index rows and now-unreferenced blobs.
 
         Returns a report. Purging an already-purged capture is a no-op that reports
         `already_purged`, so a scheduled purge is idempotent.
+
+        `compact=True` reclaims the freed pages and wipes them from the WAL. Deleting
+        rows does not delete the bytes: SQLite keeps old pages in the database file
+        and the WAL holds recent content, so without compaction purged text is still
+        greppable. A batch caller may pass `compact=False` per capture and call
+        `compact()` once at the end.
         """
         from jdsl.trace.events import _now_iso
         conn = self._conn()
@@ -363,9 +370,12 @@ class HarnessStore:
         # A purged capture must not keep a live hash chain in memory.
         with self._lock:
             self._chainers.pop(capture_id, None)
-        return {"capture_id": capture_id, "status": "purged",
-                "spool_bytes": spool_bytes, "blobs_removed": removed,
-                "events_indexed": events_indexed, "reason": reason}
+        report = {"capture_id": capture_id, "status": "purged",
+                  "spool_bytes": spool_bytes, "blobs_removed": removed,
+                  "events_indexed": events_indexed, "reason": reason}
+        if compact:
+            report["compaction"] = self.compact()
+        return report
 
     def purge_expired(self, *, older_than_days: float = 30.0,
                       reason: str = "retention") -> list[dict[str, Any]]:
@@ -387,12 +397,27 @@ class HarnessStore:
             created = _parse_iso(row["created_at"])
             if created is None or created <= cutoff:
                 expired.append(row["capture_id"])
-        return [self.purge_capture(cid, reason=reason) for cid in sorted(expired)]
+        return self._purge_batch(sorted(expired), reason)
 
     def purge_captures(self, capture_ids: Iterable[str], *,
                        reason: str = "explicit") -> list[dict[str, Any]]:
         """Purge an explicit set of captures (an operator or agreement request)."""
-        return [self.purge_capture(cid, reason=reason) for cid in sorted(set(capture_ids))]
+        return self._purge_batch(sorted(set(capture_ids)), reason)
+
+    def _purge_batch(self, capture_ids: list[str], reason: str) -> list[dict[str, Any]]:
+        """Purge several captures, compacting once at the end.
+
+        Compacting after every capture would rewrite the database N times; doing it
+        once still guarantees the freed bytes are gone before the call returns.
+        """
+        reports = [self.purge_capture(cid, reason=reason, compact=False)
+                   for cid in capture_ids]
+        if any(r["status"] == "purged" for r in reports):
+            compaction = self.compact()
+            for report in reports:
+                if report["status"] == "purged":
+                    report["compaction"] = compaction
+        return reports
 
     def _capture_blob_refs(self, capture_id: str) -> set[str]:
         refs: set[str] = set()
@@ -416,6 +441,34 @@ class HarnessStore:
             if self.blobs.remove(ref):
                 removed += 1
         return removed
+
+    def compact(self) -> dict[str, Any]:
+        """Reclaim the space a purge freed, and wipe it from the write-ahead log.
+
+        Deleting rows is not deleting bytes. SQLite keeps the old pages in the
+        database file, and in WAL mode the recently written content also sits in
+        `harness.db-wal`; without this, purged text is still greppable on disk.
+        So: checkpoint the WAL, `VACUUM` to rewrite the file without the freed
+        pages, then checkpoint again so the rewrite itself does not linger.
+
+        WAL mode is left on throughout. Switching to `journal_mode=DELETE` would
+        truncate the WAL more directly, but it fails with "database is locked"
+        whenever another connection (another thread, or a concurrent CLI call) is
+        attached -- and a compaction that throws is worse than one that takes an
+        extra checkpoint.
+        """
+        conn = self._conn()
+        # Measure after the first checkpoint: before it, recent rows still live in
+        # the WAL and the main file looks artificially small.
+        conn.execute("PRAGMA wal_checkpoint(TRUNCATE)")
+        before = self._db_path.stat().st_size if self._db_path.exists() else 0
+        conn.execute("VACUUM")
+        conn.execute("PRAGMA wal_checkpoint(TRUNCATE)")
+        conn.commit()
+        after = self._db_path.stat().st_size if self._db_path.exists() else 0
+        wal = self._db_path.with_suffix(".db-wal")
+        return {"db_bytes_before": before, "db_bytes_after": after,
+                "wal_bytes": wal.stat().st_size if wal.exists() else 0}
 
     def purge_log(self) -> list[dict[str, Any]]:
         """Tombstones for purged captures: id, time, reason, size -- no content."""

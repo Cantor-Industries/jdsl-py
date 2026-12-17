@@ -164,6 +164,12 @@ so "was this deleted, and when" is answerable without keeping content. Purging
 twice is a no-op. The retention window counts from `created_at`, and a capture
 whose timestamp cannot be parsed is treated as expired rather than kept forever.
 
+Deleting rows is not deleting bytes. SQLite keeps freed pages in the database file
+and recent content in the write-ahead log, so purge also checkpoints and `VACUUM`s
+the database (`compact()`); a batch compacts once at the end. The test suite scans
+every file under the store for a canary after a purge, because "the row is gone"
+and "the text is gone" are different claims and only the second one matters.
+
 Reasons a purge is per capture rather than per event: the spool is append-only and
 each event's hash covers the one before it, so removing a single event would
 invalidate every chain after it -- and a capture is the unit a retention window or
