@@ -27,6 +27,7 @@ from jdsl.ir.schema import (
 from jdsl.ir.validate import validate_ir
 from jdsl.package.export import BehaviorPackage
 from jdsl.package.manifest import Manifest, ToolContract
+from jdsl.trace.redaction import Redactor
 from jdsl.tree import (
     Action,
     Check,
@@ -52,11 +53,18 @@ def package_from_root(
     tool_contracts: Mapping[str, ToolContract] | None = None,
     task_family: str = "",
     version: str = "0.1.0",
+    redactor: Redactor | None = None,
 ) -> BehaviorPackage:
     """Build a package from a runtime tree without embedding Python callables.
 
     Contracts are keyed by the exposed host tool name (the function name, or the
     name assigned by ``@tool``). Package IR refers to each contract's logical id.
+
+    `redactor` (P42) scrubs author-supplied signature text — instruction, examples
+    and context — before it becomes part of the package. Examples are the easiest
+    way for a captured identifier to ship inside a ``.jdsl``, so a redacting
+    package build is opt-in at the call site rather than silently trusting the
+    author.
     """
     if root.child is None:
         raise ValueError(f"Root {root.name!r} has no child to package")
@@ -103,6 +111,11 @@ def package_from_root(
             if isinstance(node, Predict) else {"type": "string"}
         )
         instruction = node.instructions or ""
+        examples = list(node.examples)
+        context_system = _scrub_text(context_system, redactor)
+        if redactor is not None:
+            instruction = redactor.redact_text(instruction)
+            examples = redactor.redact(examples)
         signatures[signature_id] = Signature(
             id=signature_id,
             kind=kind,
@@ -112,7 +125,7 @@ def package_from_root(
             },
             output=SignatureOutput(name=output, schema=output_schema),
             instruction=instruction,
-            examples=list(node.examples),
+            examples=examples,
             tools=tool_ids or [],
             context_policy={"system": context_system} if context_system else {},
         )
@@ -244,6 +257,12 @@ def _tool_identity(tool: Any) -> tuple[str, Any]:
     if not isinstance(name, str) or not name:
         raise ValueError(f"tool {tool!r} has no stable exposed name")
     return name, function
+
+
+def _scrub_text(text: str | None, redactor: Any) -> str | None:
+    if text is None or redactor is None:
+        return text
+    return redactor.redact_text(text)
 
 
 __all__ = ["package_from_root"]

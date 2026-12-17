@@ -133,6 +133,16 @@ It verifies:
 
 Only after this does binding happen.
 
+## Redaction Before Packaging
+
+A package is distributable, so captured identifiers must not ship inside it.
+`package_from_root(..., redactor=...)` and `package_from_proposal(...,
+redactor=...)` scrub author- or model-supplied signature text — instruction,
+examples, and context policy — before the files are written. With a keyed
+`Redactor` the same value maps to the same pseudonym inside one build, so a
+package still expresses consistent lineage without containing the raw value.
+This is opt-in: without a redactor, examples are copied verbatim.
+
 Digest verification is based on `manifest.files`. The manifest records the hash
 of every other package file; `load_package` recomputes each digest before parsing
 the behavior. The manifest itself is not included in that digest table because

@@ -62,8 +62,13 @@ class RunPanel(Vertical):
         self.query_one("#run-log", RichLog).write(message)
 
     def show_blackboard(self, blackboard: dict) -> None:
+        # P42: the panel claims secrets are redacted, so it must redact here too.
+        # The caller may pass a raw blackboard; this is the last line of defence
+        # before it is written to the screen and any captured terminal log.
+        from jdsl.trace.redaction import Redactor
         self.query_one("#run-log", RichLog).write("Final blackboard (secret values redacted):")
-        self.query_one("#run-log", RichLog).write(json.dumps(blackboard, indent=2, sort_keys=True, default=str))
+        self.query_one("#run-log", RichLog).write(
+            json.dumps(Redactor().redact(blackboard), indent=2, sort_keys=True, default=str))
 
 
 __all__ = ["RunPanel", "RunTraceUpdate"]

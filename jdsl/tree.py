@@ -101,6 +101,13 @@ class Action(Node):
     context_system: str | None = None
     raise_ref_error: bool = True
     requires: dict[str, Any] = field(default_factory=dict)
+    effects: Any = None
+
+    def _is_effectful(self) -> bool:
+        effects = self.effects
+        if effects is None:
+            return False
+        return not bool(getattr(effects, "read_only", True))
 
     def _tick(self, ctx: RunContext) -> Status:
         def body() -> Status:
@@ -123,6 +130,14 @@ class Action(Node):
                     self._emit_result(ctx, error=unmet[0], error_reason="inadmissible",
                                       requirement=unmet[1])
                     return Status.FAILURE
+            # P48: check and consume the call/effect allowance *before* dispatch.
+            # Exhaustion is a controlled failure, never a late correction.
+            effectful = self._is_effectful()
+            if not ctx.reserve_call("tool", effect=effectful,
+                                    node_id=self.effective_id()):
+                self._emit_result(ctx, error="budget exceeded",
+                                  error_reason="budget_exceeded")
+                return Status.FAILURE
             # Tier-A gateway capture: record the *resolved* tool arguments so
             # the compiler can mine exact dataflow. Without this an Action calls fn
             # directly and its arguments never appear in the trace.
@@ -132,6 +147,11 @@ class Action(Node):
             except Exception as err:  # noqa: BLE001 — record the failure, then re-raise
                 self._emit_result(ctx, error=err)
                 raise
+            if not isinstance(result, Status) and not ctx.check_output(
+                    result, category="tool", node_id=self.effective_id()):
+                self._emit_result(ctx, error="budget exceeded: output too large",
+                                  error_reason="budget_exceeded")
+                return Status.FAILURE
             self._emit_result(ctx, result=result)
             if isinstance(result, Status): return result
             if self.store_as is not None: ctx.blackboard.set(self.store_as, result, writer=self.label())
@@ -406,6 +426,11 @@ class Predict(Node):
             request = self._emit_model_request(ctx, prompt)
             parent = request.event_id if request is not None else None
             t0 = time.monotonic()
+            if not ctx.reserve_call("model", node_id=self.effective_id()):
+                self._emit_model_response(ctx, parent_event_id=parent, elapsed_ms=_ms_float(t0),
+                                          status=Status.FAILURE,
+                                          error="budget exceeded: model call")
+                return Status.FAILURE
             try:
                 text = model.generate(system=ctx.window.system,
                                       messages=[{"role": "user", "content": prompt}],
@@ -414,6 +439,12 @@ class Predict(Node):
                 self._emit_model_response(ctx, parent_event_id=parent, elapsed_ms=_ms_float(t0),
                                           status=Status.FAILURE, error=str(err))
                 raise
+            if not ctx.check_output(text, category="model", node_id=self.effective_id()):
+                self._emit_model_response(ctx, parent_event_id=parent, elapsed_ms=_ms_float(t0),
+                                          raw_output=text, parsed_output=None,
+                                          status=Status.FAILURE,
+                                          error="budget exceeded: output too large")
+                return Status.FAILURE
             # single free-text output: store the reply verbatim (no JSON envelope,
             # which otherwise makes the model reason about the wrapper, not the task).
             if len(self.outputs) == 1:
@@ -594,13 +625,18 @@ class Predict(Node):
             if collection is not _MISSING and isinstance(collection, (list, tuple)):
                 for out in self.outputs:
                     bound_values[out] = len(collection)
-        return render_signature_prompt(
+        prompt = render_signature_prompt(
             self.instructions, self.inputs, self.outputs, self.examples,
             values=self._input_values(ctx),
             schemas=self.output_schemas,
             allow_abstain=self.allow_abstain,
             bound_values=bound_values,
         )
+        # P42: the prompt is the outbound surface, so authored instruction text and
+        # examples are scrubbed too — not only the values interpolated from state.
+        if ctx.redactor is not None:
+            prompt = ctx.redactor.redact_text(prompt)
+        return prompt
 
     def _input_values(self, ctx: RunContext) -> dict[str, Any]:
         return _resolve_signature_inputs(self.inputs, self.input_sources, ctx)
@@ -703,7 +739,9 @@ def _resolve_signature_inputs(
     for name in names:
         source = (sources or {}).get(name, name).removeprefix("blackboard.")
         value = resolve_path(source, ctx.blackboard)
-        values[name] = None if value is _MISSING else value
+        # P42: the prompt is an outbound surface. A redacting run sends the
+        # pseudonymized form while the blackboard and tool arguments stay raw.
+        values[name] = None if value is _MISSING else ctx.prompt_value(value)
     return values
 
 
@@ -892,6 +930,10 @@ class React(Node):
             for _ in range(self.max_steps):
                 ctx.emit(EventKind.MODEL_REQUESTED, actor="model",
                          payload={"node_id": self.effective_id(), "tools": [t.name for t in self.tools]})
+                if not ctx.reserve_call("model", node_id=self.effective_id()):
+                    ctx.emit(EventKind.REACT_FINISHED, payload={
+                        "node_id": self.effective_id(), "status": Status.FAILURE.value})
+                    return Status.FAILURE
                 turn = model.converse(system=ctx.window.system, messages=history,
                                       tools=specs, model_id=ctx.model_id)
                 ctx.emit(EventKind.MODEL_RESPONDED, actor="model", payload={
@@ -915,10 +957,22 @@ class React(Node):
                         "tool": {"host_name": call.name, "logical_id": None},
                         "arguments": call.arguments})
                     parent = started.event_id if started is not None else None
+                    effects = getattr(tool, "effects", None) if tool else None
+                    effectful = effects is not None and not bool(getattr(effects, "read_only", True))
+                    if not ctx.reserve_call("tool", effect=effectful,
+                                            node_id=self.effective_id()):
+                        ctx.emit(EventKind.REACT_FINISHED, payload={
+                            "node_id": self.effective_id(), "status": Status.FAILURE.value})
+                        return Status.FAILURE
                     try:
                         result = tool(**call.arguments) if tool else f"error: no tool named {call.name!r}"
                     except Exception as err:  # noqa: BLE001 — surface tool errors to the model, don't crash
                         result = f"error: {err}"
+                    if not ctx.check_output(result, category="tool",
+                                            node_id=self.effective_id()):
+                        ctx.emit(EventKind.REACT_FINISHED, payload={
+                            "node_id": self.effective_id(), "status": Status.FAILURE.value})
+                        return Status.FAILURE
                     if _looks_like_error(result) or tool is None:
                         ctx.emit(EventKind.TOOL_CALL_FAILED, actor="tool", parent_event_id=parent,
                                  payload={"node_id": self.effective_id(),
@@ -928,18 +982,26 @@ class React(Node):
                                  payload={"node_id": self.effective_id(),
                                           "tool": {"host_name": call.name}, "result": result})
                     history.append({"role": "tool", "tool_call_id": call.id,
-                                    "name": call.name, "content": str(result)})
+                                    "name": call.name,
+                                    "content": (ctx.redactor.redact_text(str(result))
+                                                if ctx.redactor is not None else str(result))})
             ctx.emit(EventKind.REACT_FINISHED, payload={"node_id": self.effective_id(),
                      "status": Status.FAILURE.value})
             return Status.FAILURE  # ran out of steps without a final answer
         return self._run_with_context(ctx, body)
 
     def _build_prompt(self, ctx: RunContext) -> str:
-        return render_signature_prompt(
+        prompt = render_signature_prompt(
             self.instructions, self.inputs, self.outputs, self.examples,
             values=_resolve_signature_inputs(self.inputs, self.input_sources, ctx),
             react=True,
         )
+        # P42: the react leaf builds a history and forwards tool results verbatim,
+        # so the prompt is scrubbed here as well as the tool observations it starts
+        # from. The raw values stay on the blackboard.
+        if ctx.redactor is not None:
+            prompt = ctx.redactor.redact_text(prompt)
+        return prompt
 
     def label(self) -> str:
         names = ", ".join(t.name for t in self.tools)
@@ -991,11 +1053,41 @@ class Timeout(Decorator):
     def _tick(self, ctx: RunContext) -> Status:
         import concurrent.futures
         def body() -> Status:
-            with concurrent.futures.ThreadPoolExecutor(max_workers=1) as pool:
-                future = pool.submit(self.child.tick, ctx)
-                try: return future.result(timeout=self.seconds)
-                except concurrent.futures.TimeoutError: return Status.FAILURE
+            # Do not use a context manager: its shutdown waits for the worker,
+            # which would turn an abandoned timeout into a blocking call. The
+            # thread cannot be killed in Python, so we abandon it explicitly and
+            # record any effect it may still commit as uncertain.
+            pool = concurrent.futures.ThreadPoolExecutor(max_workers=1)
+            future = pool.submit(self.child.tick, ctx)
+            try:
+                return future.result(timeout=self.seconds)
+            except concurrent.futures.TimeoutError:
+                pool.shutdown(wait=False)
+                effectful = self._effectful_descendants()
+                for node in effectful:
+                    ctx.record_uncertain_effect(
+                        node_id=node.effective_id(), tool=node._tool_name()
+                        if isinstance(node, Action) else node.effective_id(),
+                        reason="timeout_abandoned_worker",
+                        detail=f"timeout({self.seconds}s) abandoned a worker; "
+                               "the thread cannot be cancelled")
+                return Status.FAILURE
+            finally:
+                # For a completed/failed future this releases the worker; for a
+                # timed-out one wait=False was already set above.
+                if future.done():
+                    pool.shutdown(wait=False)
         return self._run_with_context(ctx, body)
+
+    def _effectful_descendants(self) -> list[Node]:
+        out: list[Node] = []
+        stack = [self.child]
+        while stack:
+            current = stack.pop()
+            if isinstance(current, Action) and current._is_effectful():
+                out.append(current)
+            stack.extend(child for _edge, child in current._children())
+        return out
 
     def label(self) -> str: return f"timeout({self.seconds}s)"
 
@@ -1027,7 +1119,8 @@ class Root(Node):
     def do(self, child: Node) -> Root: self.child = child; return self
 
     def to_package(self, *, tool_contracts: dict[str, ToolContract] | None = None,
-                   task_family: str = "", version: str = "0.1.0") -> BehaviorPackage:
+                   task_family: str = "", version: str = "0.1.0",
+                   redactor: Any = None) -> BehaviorPackage:
         """Build a portable package from this tree without changing direct run().
 
         `tool_contracts` maps each callable's exposed name to its portable
@@ -1035,7 +1128,8 @@ class Root(Node):
         """
         from jdsl.package.authoring import package_from_root
         return package_from_root(self, tool_contracts=tool_contracts,
-                                 task_family=task_family, version=version)
+                                 task_family=task_family, version=version,
+                                 redactor=redactor)
 
     def _tick(self, ctx: RunContext) -> Status:
         if self.child is None: raise RuntimeError(f"Root {self.name!r} has no child; call .do(...) on it.")
@@ -1049,25 +1143,37 @@ class Root(Node):
         return [(None, self.child)] if self.child is not None else []
 
     def run(self, *, model: Any = None, trace_sink: Any = None, capture_id: str = "cap_local",
-            episode_id: str = "ep_local", trace_source: Any = None, **inputs: Any) -> RunContext:
+            episode_id: str = "ep_local", trace_source: Any = None,
+            budget: Any = None, max_tool_calls: int | None = None,
+            max_model_calls: int | None = None, max_effect_calls: int | None = None,
+            max_wall_seconds: float | None = None, max_output_chars: int | None = None,
+            max_retries: int = 0, redactor: Any = None, **inputs: Any) -> RunContext:
         """Execute the skill and return the final RunContext (read ctx.blackboard).
 
         Pass a `trace_sink` to capture a canonical event stream for this run
         (episode `episode_id` under `capture_id`); omit it and the run is
-        untraced and behaves exactly as before."""
+        untraced and behaves exactly as before.
+
+        Pass a `redactor` to send redacted values to the model and to the model
+        events while the blackboard keeps the raw values (P42)."""
         from jdsl.context import Blackboard
         if model is None and self.model_id is not None:
             from jdsl.provider import LanguageModel
             model = LanguageModel.from_config()
         if trace_sink is not None:
             assign_runtime_ids(self)
+        from jdsl.context import RunBudget
+        run_budget = budget if budget is not None else RunBudget(
+            max_tool_calls=max_tool_calls, max_model_calls=max_model_calls,
+            max_effect_calls=max_effect_calls, max_wall_seconds=max_wall_seconds,
+            max_output_chars=max_output_chars, max_retries=max_retries)
         ctx = RunContext(blackboard=Blackboard(inputs), model=model, model_id=self.model_id,
                          trace_sink=trace_sink, capture_id=capture_id, episode_id=episode_id,
-                         trace_source=trace_source)
+                         trace_source=trace_source, budget=run_budget, redactor=redactor)
         if trace_sink is not None:
             from jdsl.trace.events import EventKind
             ctx.emit(EventKind.EPISODE_STARTED, payload={"skill": self.name, "inputs": dict(inputs)})
-        self.tick(ctx)
+        ctx.status = self.tick(ctx)
         if trace_sink is not None:
             from jdsl.trace.events import EventKind
             ctx.emit(EventKind.EPISODE_FINISHED, payload={"skill": self.name})

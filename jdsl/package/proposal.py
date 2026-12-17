@@ -25,6 +25,7 @@ from jdsl.ir.schema import (
 from jdsl.ir.validate import validate_ir
 from jdsl.package.export import BehaviorPackage
 from jdsl.package.manifest import Manifest, ToolContract
+from jdsl.trace.redaction import Redactor
 
 _NODE_FIELDS = {
     "sequence": {"type", "id", "children"},
@@ -54,6 +55,16 @@ _SIGNATURE_FIELDS = {
     "format", "id", "kind", "inputs", "output", "instruction", "examples",
     "tools", "context_policy", "validator",
 }
+
+
+def _redacted_signature(signature: Signature, redactor: Redactor | None) -> Signature:
+    """Scrub model-authored signature text before it becomes package content."""
+    if redactor is None:
+        return signature
+    signature.instruction = redactor.redact_text(signature.instruction)
+    signature.examples = redactor.redact(signature.examples)
+    signature.context_policy = redactor.redact(signature.context_policy)
+    return signature
 
 
 def behavior_ir_authoring_guide() -> str:
@@ -136,8 +147,15 @@ def package_from_proposal(
     task_family: str = "",
     model_id: str | None = None,
     initial_inputs: set[str] | None = None,
+    redactor: Redactor | None = None,
 ) -> BehaviorPackage:
-    """Parse model-proposed IR, bind only listed contracts, and validate it."""
+    """Parse model-proposed IR, bind only listed contracts, and validate it.
+
+    `redactor` (P42) scrubs model-authored signature text — instruction, examples
+    and context policy — before it is stored in the package. A proposal is model
+    output derived from captured evidence, so it can echo a value that was never
+    meant to ship inside a distributable ``.jdsl``.
+    """
     package_name = _slug(name)
     try:
         proposal = json.loads(proposal_json)
@@ -191,7 +209,7 @@ def package_from_proposal(
             raise ValueError(f"signature {signature_id!r} tools must be a list of capability ids")
         if not isinstance(signature.get("context_policy", {}), dict):
             raise ValueError(f"signature {signature_id!r} context_policy must be an object")
-        signatures[signature_id] = Signature.from_dict(signature)
+        signatures[signature_id] = _redacted_signature(Signature.from_dict(signature), redactor)
 
     ir = BehaviorIR.from_dict(behavior, signatures=signatures)
     used_signature_ids = {

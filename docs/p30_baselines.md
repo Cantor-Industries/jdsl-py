@@ -60,8 +60,12 @@ prove a residual or a guard was learned.
 ## Historical caveat: these are legacy-v0 rows
 
 Everything above is retained as the historical **legacy-v0** record; it is not
-retracted and not overwritten. On re-run it reproduces exactly (seeds 1,2,3,
-n=3; raw rows in `benchmarks/v0.1/raw/p30-legacy-v0.json`). Read it with these
+retracted and not overwritten. On the B01 checkout it reproduces exactly (seeds
+1,2,3, n=3; raw rows in `benchmarks/v0.1/raw/p30-legacy-v0.json`). On later
+milestones the recorded bytes drift for documented reasons (B03 replay-coverage
+obligations, B08 W2 policy ordering and the `infer_guards` column); the file is
+kept as the B01 record and `benchmarks/v0.1/raw/b09-stale-raw-drift.txt` shows the
+exact diff rather than a rewritten history. Read it with these
 limits, established in `benchmarks/v0.1/baseline.md` and
 `benchmarks/v0.1/status.md`:
 

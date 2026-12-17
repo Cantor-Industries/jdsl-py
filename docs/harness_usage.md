@@ -46,6 +46,47 @@ export JDSL_HARNESS_HOME=/tmp/jdsl-harness
 
 If unset, the default is `~/.local/share/jdsl-harness`.
 
+## Redaction Policy
+
+Captures can contain secrets, customer identifiers, and attacker-controlled text.
+Redaction is **opt-in** on the store and off by default, so choosing to store raw
+values is an explicit decision:
+
+```python
+from jdsl_harness.store import HarnessStore
+
+store = HarnessStore.with_redaction(
+    "/tmp/jdsl-harness",
+    json_paths=("customer.email", "customer_id", "order_id"),
+)
+```
+
+`with_redaction` installs one `Redactor` on every durable write the store owns:
+
+| Surface | What is redacted |
+| --- | --- |
+| JSONL spool | Event payloads and state refs, before the hash chain is sealed |
+| SQLite | Capture note, episode outcome text, and a recorded `redaction_policy` |
+| Blobs | JSON redacted structurally, text scanned as text |
+
+It also creates `redaction.key` (mode 0600) on first use. Matched values become
+keyed pseudonyms such as `«redacted:9f2c1e4a7b8d0c31»`: the same value in the
+same store maps to the same pseudonym, so exact-value lineage still finds flows
+across a redacted capture, while a different store key makes the same value
+unrelated so two captures cannot be correlated. The key is an HMAC secret, not a
+hash of the value, so a low-entropy identifier cannot be recovered by hashing a
+candidate list.
+
+A plain `HarnessStore(root)` keeps raw values. Do not enable redaction and then
+treat the store as complete evidence of raw values: pseudonyms are one-way.
+
+The runtime, CLI and TUI display paths redact by default without touching what
+the run reasons over: a skill still reads the raw blackboard, while
+`jdsl run`/`jdsl package run` output, the TUI run panel, model prompts and model
+events carry redacted values (`Root.run(..., redactor=...)`). Package builders
+accept a `redactor` too, so a captured identifier cannot ship inside a `.jdsl`
+through signature examples, instructions, or a model-authored proposal.
+
 ## 1. Capture
 
 Choose one capture tier. Tier A is the highest-fidelity path when the execution

@@ -104,7 +104,9 @@ path and SHA-256 digest. Approval is remembered for that path and exact content;
 changing the file requires a new approval. Runs execute in a worker thread so
 the UI remains responsive. The run panel shows progress, node status, and trace
 summaries, but does not log tool arguments or results. The final blackboard is
-shown with common secret patterns redacted.
+redacted — secret patterns, email/card-like values and secret-named keys — before
+it is written to the run log. Redaction here is display-only: the skill itself
+runs against the raw blackboard.
 
 Enable **Dry run** to report intended tool calls without invoking the tools.
 The approved module is still imported, so dry run is not a sandbox and the

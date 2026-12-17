@@ -218,3 +218,73 @@ def test_negative_index_never_reaches_a_tool(tmp_path):
     })
     assert bound.tick(ctx) is Status.FAILURE
     assert calls == []          # the protected action was never invoked
+
+
+# -- P45: bound guard-expression depth --------------------------------
+
+def _nested_not(depth: int) -> dict:
+    expr: dict = {"eq": [{"ref": "order.status"}, "pending"]}
+    for _ in range(depth):
+        expr = {"not": expr}
+    return expr
+
+
+def _nested_and(depth: int) -> dict:
+    expr: dict = {"eq": [{"ref": "order.status"}, "pending"]}
+    for _ in range(depth):
+        expr = {"and": [expr]}
+    return expr
+
+
+def test_validate_expr_rejects_deep_expressions_without_recursion_error():
+    from jdsl.ir.expr import MAX_EXPR_DEPTH
+
+    for expr in (_nested_not(2000), _nested_and(2000)):
+        problems = validate_expr(expr)
+        assert problems
+        assert any("depth" in problem for problem in problems), problems
+    assert MAX_EXPR_DEPTH > 0
+
+
+def test_evaluate_rejects_deep_expressions_without_recursion_error():
+    from jdsl.ir.expr import ExprError
+
+    with pytest.raises(ExprError, match="depth"):
+        evaluate(_nested_not(2000), {})
+    with pytest.raises(ExprError, match="depth"):
+        evaluate(_nested_and(2000), {"order": {"status": "pending"}})
+
+
+def test_deep_valid_but_bounded_expression_still_evaluates():
+    from jdsl.ir.expr import MAX_EXPR_DEPTH
+
+    expr = _nested_not(MAX_EXPR_DEPTH - 2)
+    assert validate_expr(expr) == []
+    assert evaluate(expr, {"order": {"status": "pending"}}) is True
+
+
+def test_deep_guard_is_rejected_at_package_load(tmp_path):
+    import json
+
+    from jdsl.ir.expr import MAX_EXPR_DEPTH
+    from jdsl.ir.schema import BehaviorIR, IRGuard
+    from jdsl.package import BehaviorPackage, Manifest, PackageError, export_jdsl, load_package
+
+    # deep enough to exceed the expression bound but shallow enough for json
+    depth = MAX_EXPR_DEPTH + 20
+    ir = BehaviorIR(root=IRGuard(type="guard", id="g", expression=_nested_not(depth)))
+    pkg = BehaviorPackage(manifest=Manifest(name="deep-guard"), ir=ir)
+    path = export_jdsl(pkg, tmp_path / "deep")
+    with pytest.raises(PackageError, match="depth"):
+        load_package(path)
+    # the exported package really does carry the deep expression
+    import zipfile
+    with zipfile.ZipFile(path) as zf:
+        assert json.loads(zf.read("behavior.json"))
+
+
+def test_deep_guard_fails_closed_at_runtime():
+    from jdsl.tree import Guard
+
+    node = Guard(expression=_nested_not(2000))
+    assert node.tick(RunContext(blackboard={"order": {"status": "pending"}})) is Status.FAILURE

@@ -10,9 +10,11 @@ file back into `TraceEvent`s.
 
 from __future__ import annotations
 
+import copy
 import threading
 from collections.abc import Iterator
 from pathlib import Path
+from typing import Any
 
 from jdsl.trace.events import TraceEvent
 from jdsl.trace.sink import _Chainer
@@ -20,15 +22,30 @@ from jdsl.trace.sink import _Chainer
 
 class JsonlTraceSink:
     """Append events to a `.jsonl` file, one per line. Opens in append mode so an
-    interrupted run keeps whatever it already wrote (append-only)."""
+    interrupted run keeps whatever it already wrote (append-only).
 
-    def __init__(self, path: str | Path, *, chain: _Chainer | None = None) -> None:
+    An optional `redactor` (P42) scrubs an event *before* the hash chain is sealed,
+    so a file written directly through this sink is already redacted and its stored
+    hashes still verify. `HarnessStore` supplies its own redactor; a caller writing
+    a spool directly must opt in the same way.
+    """
+
+    def __init__(self, path: str | Path, *, chain: _Chainer | None = None,
+                 redactor: Any = None) -> None:
         self.path = Path(path)
         self.path.parent.mkdir(parents=True, exist_ok=True)
         self._chain = chain or _Chainer()
         self._lock = threading.Lock()
+        self.redactor = redactor
 
     def emit(self, event: TraceEvent) -> TraceEvent:
+        if self.redactor is not None:
+            event = copy.deepcopy(event)
+            event.payload = self.redactor.redact(event.payload)
+            for field_name in ("state_before_ref", "state_after_ref"):
+                value = getattr(event, field_name)
+                if isinstance(value, str):
+                    setattr(event, field_name, self.redactor.redact_text(value))
         self._chain.stamp(event)
         line = event.to_json()
         with self._lock, self.path.open("a", encoding="utf-8") as fh:

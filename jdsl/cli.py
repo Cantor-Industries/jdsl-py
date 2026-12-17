@@ -88,7 +88,8 @@ def run(
         typer.secho(f"▶ running {skill.name!r}", fg=typer.colors.CYAN, bold=True)
         ctx = skill.run(**seed)
         if ctx.blackboard:
-            typer.echo(f"  blackboard: {dict(ctx.blackboard)}")
+            # P42: displayed state is redacted; the run itself still sees raw values.
+            typer.echo(f"  blackboard: {_redacted(dict(ctx.blackboard))}")
         for w in ctx.blackboard.clobbers():
             typer.secho(f"  ⚠ {w.key!r} overwritten by {w.writer} (was set by another node)",
                         fg=typer.colors.YELLOW)
@@ -143,6 +144,16 @@ def package_inspect(path: Path = typer.Argument(..., exists=True, help="A .jdsl 
     typer.secho("  reads:  " + (", ".join(perms["reads"]) or "(none)"), fg=typer.colors.GREEN)
     typer.secho("  writes: " + (", ".join(perms["writes"]) or "(none)"),
                 fg=typer.colors.RED if perms["writes"] else typer.colors.GREEN)
+    # P47: a warning is not a permission. These name the places a host must
+    # authorize itself because the package did not (or cannot) prove them.
+    from jdsl.package.inspect import inspect_package
+    warnings = inspect_package(pkg)
+    if warnings:
+        typer.secho("  warnings:", fg=typer.colors.YELLOW)
+        for warning in warnings:
+            typer.secho(f"    ! {warning}", fg=typer.colors.YELLOW)
+    else:
+        typer.secho("  warnings: none", fg=typer.colors.GREEN)
 
 
 @package_app.command("verify")
@@ -177,7 +188,13 @@ def package_run(
     seed = dict(_parse_kv(item) for item in inputs)
     root = pkg.as_root(tool_map, predicates, model_id=model)
     ctx = root.run(**seed)
-    typer.echo(f"  blackboard: {dict(ctx.blackboard)}")
+    typer.echo(f"  blackboard: {_redacted(dict(ctx.blackboard))}")
+
+
+def _redacted(value: object) -> object:
+    """Redact secrets before printing state to a terminal or a CI log (P42)."""
+    from jdsl.trace.redaction import Redactor
+    return Redactor().redact(value)
 
 
 # -- capture commands ---------------------------------------------------

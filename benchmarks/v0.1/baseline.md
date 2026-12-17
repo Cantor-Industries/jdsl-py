@@ -134,6 +134,16 @@ re-running each probe twice and comparing parsed JSON).
 | `raw/p30-w1-host-import.json` | `probes/p30_w1_host_import.py` | W1's native generator emits a `predict` decision; a host-style capture has none. Flag **off**: literal `orders[1].id`, replay **5/6**, `ok=False`. Flag **on**: `orders[$selected_index].id`, replay 3/3, `ok=True` |
 | `raw/d16-probe.txt` | inline (see §3.1) | D16 fixture bug + non-reproduction |
 
+**Stale raw files (B09 audit).** These six B01-pinned files no longer reproduce
+byte-for-byte on later milestones: B03 replaced raw replay counters with the
+obligation ledger, B08 T1 changed W2's policy normalisation and B08 T4 added the
+`infer_guards` column. They are marked **superseded, not rewritten**, because
+this section and `docs/p30_baselines.md` quote them as the B01 record.
+`raw/b09-stale-raw-drift.txt` (from `probes/b09_stale_raw_drift.py`) re-runs each
+probe and prints the exact diff, and every probe is deterministic. A current
+claim about those numbers must come from a fresh measurement under the milestone
+that changed them, not from edited history.
+
 Key caveat for the legacy numbers: they are **in-sample trainer replay**, not
 held-out execution. E01–E04 (below) mean the 1.0 precision/recall figures are
 weaker evidence than they look; v0 rows are preserved, not re-interpreted.

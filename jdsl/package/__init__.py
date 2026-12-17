@@ -8,6 +8,7 @@ from jdsl.package.export import (
     export_jdsl,
     package_digest,
 )
+from jdsl.package.inspect import InspectionWarning, inspect_package
 from jdsl.package.load import LoadedPackage, PackageError, load_package, load_package_object
 from jdsl.package.manifest import (
     PACKAGE_FORMAT,
@@ -35,4 +36,6 @@ __all__ = [
     "PackageError",
     "load_package",
     "load_package_object",
+    "InspectionWarning",
+    "inspect_package",
 ]

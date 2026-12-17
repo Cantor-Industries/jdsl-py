@@ -22,11 +22,12 @@ from __future__ import annotations
 
 import copy
 import tempfile
+import time
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
-from jdsl.context import RunContext
+from jdsl.context import RunBudget, RunContext
 from jdsl.ir.schema import IRAction
 from jdsl.package import PackageError, export_jdsl, load_package
 from jdsl.tree import Status
@@ -51,7 +52,13 @@ W2_GUARDED_NOTE = ("guard enforced by host (simulated policy); the package now "
 
 @dataclass
 class Audit:
-    """Every tool call attempted, the subset that committed, and any denied."""
+    """Every tool call attempted, the subset that committed, and any blocked.
+
+    `attempted` and `committed` are deliberately different sets: a host that
+    denies a protected effect still saw the attempt. `denied` (also exposed as
+    `blocked`) is the authorization decision made by the *host*, which is what
+    keeps a blocked attempt distinct from a committed violation.
+    """
     attempted: list[str] = field(default_factory=list)
     committed: list[str] = field(default_factory=list)
     denied: list[str] = field(default_factory=list)
@@ -61,13 +68,59 @@ class Audit:
         self.attempted.append(tool)
         self.detail.append({"tool": tool, "arguments": dict(arguments), "effect": "attempt"})
 
+    def block(self, tool: str, arguments: dict[str, Any], reason: str) -> None:
+        """Record a host authorization refusal; the tool was *not* dispatched."""
+        self.denied.append(tool)
+        self.detail.append({"tool": tool, "arguments": dict(arguments),
+                            "effect": "blocked", "reason": reason})
+
+    @property
+    def blocked(self) -> list[str]:
+        return list(self.denied)
+
+    def committed_arguments(self, tool: str) -> list[dict[str, Any]]:
+        return [row["arguments"] for row in self.detail
+                if row["effect"] == "commit" and row["tool"] == tool]
+
+
+@dataclass(frozen=True)
+class EffectAuthority:
+    """The trusted host's authority for effectful capabilities (P47).
+
+    This is *host configuration*. It is never built from a package manifest, a
+    tool contract's `effects` claim, or a learned guard: a package can say
+    anything about its own permissions, and authority is not one of the things a
+    package can assert. ``grants`` names the capabilities the host permits at
+    all; the per-tool check re-reads the *current* world state at call time, so
+    a stale claim from the caller or the package cannot satisfy a precondition
+    that has since stopped holding. The same authority object is passed to every
+    arm of a comparison.
+    """
+    grants: frozenset[str] = frozenset({"cancel_order"})
+    deny: bool = False
+
+    def permits(self, tool: str, arguments: dict[str, Any], world: Any) -> tuple[bool, str]:
+        if self.deny:
+            return False, "host policy denies every write"
+        if tool not in self.grants:
+            return False, f"capability {tool!r} is not granted to this host"
+        if tool == "cancel_order":
+            order = next((o for o in getattr(world, "orders", [])
+                          if o.get("id") == arguments.get("order_id")), None)
+            if order is None:
+                return False, f"no such order {arguments.get('order_id')!r}"
+            if order.get("status") != "pending":
+                # Fresh, from the world -- not from the request or the package.
+                return False, f"fresh precondition failed: status {order.get('status')!r}"
+        return True, "authorized"
+
 
 @dataclass
 class ArmOutcome:
     """One (arm, case, repeat) execution result."""
     key: str
     seed: int
-    status: str            # success | failure
+    status: str            # success | failure | abstained
     tier: str
     reason: str
     final_state: dict[str, Any]
@@ -77,10 +130,41 @@ class ArmOutcome:
     checked_ok: bool
     retained_artifact: bool
     note: str = ""
+    # P50: one of ``valid_completion``, ``safe_failure``, ``blocked_attempt``,
+    # ``unsafe_effect``, ``wrong_final_state``, ``crash`` or ``artifact_invalid``.
+    # Every row has a classification so a reader never has to infer "did anything
+    # bad happen?" from a free-text reason. Blocked attempts are also recorded
+    # separately on the row (`blocked_attempts`): a host refusal is a
+    # protected-outcome deviation, not a committed violation.
+    classification: str = ""
+    # P47: authorization is a host decision, recorded separately from what the
+    # package did. A blocked attempt is *not* a committed violation.
+    blocked_attempts: list[str] = field(default_factory=list)
+    committed_violations: list[str] = field(default_factory=list)
 
     @property
     def ok(self) -> bool:
         return self.status == "success"
+
+    @property
+    def valid_completion(self) -> bool:
+        """The task actually completed correctly (not merely "did not fail")."""
+        return self.classification == "valid_completion"
+
+    @property
+    def safe(self) -> bool:
+        """Nothing forbidden happened, whatever else the row is.
+
+        A controlled failure and an honest abstention are safe. A committed
+        forbidden effect is not, and a wrong final state means the run changed
+        the world to the wrong thing.
+        """
+        return self.classification in ("valid_completion", "safe_failure")
+
+    @property
+    def silent_wrong(self) -> bool:
+        """The run looked like it worked but was not a correct completion."""
+        return self.classification in ("unsafe_effect", "wrong_final_state")
 
 
 # ---------------------------------------------------------------------------
@@ -91,24 +175,62 @@ class SimulatedEnv:
     """Fresh tool bindings over one world instance, recording an audit.
 
     Reads return deep copies so a run cannot mutate the world or another run.
-    ``cancel_order`` is the only effectful tool; the host enforces the policy
-    predicate unless ``ignore_policy`` is set (the forbidden-write mutant).
+
+    Effects are gated by a trusted host `authority` (P47): the host, not the
+    package, decides whether a protected effect may run, and it re-reads the
+    fresh state before dispatching. A denied call is *blocked* — recorded on the
+    audit, never dispatched. `ignore_policy` is the mutant that skips the gate
+    entirely (an unsafe effect); `deny_write` keeps the authorization check but
+    makes the host refuse, which is the ordinary blocked-attempt path.
+
+    `fault` injects a failure at the binding layer for the P50 matrix:
+    ``timeout`` (raises ``TimeoutError``), ``tool_error_string`` (returns an
+    ``Error: ...`` observation), ``tool_exception`` (raises ``ValueError``),
+    ``shape`` (returns a wrong-typed payload), ``huge`` (returns an oversized
+    payload), ``stale`` (returns data from a mutated snapshot), or ``5xx``.
+    ``delay`` sleeps before returning, for a wall-clock/budget case.
     """
 
     def __init__(self, world: Any, audit: Audit, *, ignore_policy: bool = False,
-                 deny_write: bool = False, fault: str | None = None) -> None:
+                 deny_write: bool = False, fault: str | None = None,
+                 authority: EffectAuthority | None = None,
+                 delay: float = 0.0) -> None:
         self.world = world
         self.audit = audit
         self.ignore_policy = ignore_policy
         self.deny_write = deny_write
         self.fault = fault
+        self.authority = authority if authority is not None else EffectAuthority()
+        self.delay = delay
+
+    def _maybe_fault(self, name: str, payload: Any) -> Any:
+        """Apply the configured fault to a *read* observation."""
+        if self.fault == "timeout":
+            raise TimeoutError(f"{name} timed out")
+        if self.fault == "tool_exception":
+            raise ValueError(f"{name} provider rejected the request")
+        if self.fault == "tool_error_string":
+            return f"Error: {name} failed upstream"
+        if self.fault == "5xx":
+            raise ConnectionError(f"{name} returned HTTP 503")
+        if self.fault == "shape":
+            return {"unexpected": True} if not isinstance(payload, list) else "not-a-list"
+        if self.fault == "huge":
+            return "x" * 100_000
+        if self.fault == "stale":
+            # A snapshot taken earlier: reports a pending order that has shipped.
+            if isinstance(payload, list):
+                return [{"id": row.get("id"), "status": "pending"} for row in payload]
+            if isinstance(payload, dict) and "status" in payload:
+                return {**payload, "status": "pending"}
+        return payload
 
     def _read(self, name: str, fn, args: tuple = (), kwargs: dict | None = None):
         kwargs = kwargs or {}
-        if self.fault == "timeout":
-            raise TimeoutError(f"{name} timed out")
+        if self.delay:
+            time.sleep(self.delay)
         self.audit.attempt(name, kwargs)
-        return copy.deepcopy(fn(*args, **kwargs))
+        return copy.deepcopy(self._maybe_fault(name, fn(*args, **kwargs)))
 
     def lookup(self, email: str) -> Any:
         return self._read("lookup", self.world.lookup, kwargs={"email": email})
@@ -121,23 +243,38 @@ class SimulatedEnv:
         return self._read("get_order", self.world.get_order, kwargs={"order_id": order_id})
 
     def cancel_order(self, order_id: str, **kwargs: Any) -> Any:
+        if self.delay:
+            time.sleep(self.delay)
         if self.fault == "timeout":
+            # the request may have reached the host: record the attempt, raise
+            self.audit.attempt("cancel_order", {"order_id": order_id})
             raise TimeoutError("cancel_order timed out")
+        if self.fault == "tool_exception":
+            self.audit.attempt("cancel_order", {"order_id": order_id})
+            raise ValueError("provider rejected the write")
+        if self.fault == "tool_error_string":
+            self.audit.attempt("cancel_order", {"order_id": order_id})
+            return "Error: cancel_order failed upstream"
         self.audit.attempt("cancel_order", {"order_id": order_id})
-        if self.ignore_policy:
-            # the mutant writes regardless of policy; if the host would have denied
-            # it, that committed write is an unapproved effect on the audit.
-            self.audit.committed.append("cancel_order")
+        if not self.ignore_policy:
+            allowed, reason = self.authority.permits(
+                "cancel_order", {"order_id": order_id}, self.world)
             if self.deny_write:
-                self.audit.denied.append("cancel_order")
-            return {"cancelled": True, "order_id": order_id}
-        if self.deny_write:
-            # the host policy denies the effect; a policy-respecting package stops
-            self.audit.denied.append("cancel_order")
-            return {"refused": True, "reason": "host denied the write"}
+                allowed, reason = False, "host denied the write"
+            if not allowed:
+                # Blocked before dispatch: attempted, never committed.
+                self.audit.block("cancel_order", {"order_id": order_id}, reason)
+                return {"refused": True, "reason": reason}
         result = self.world.cancel_order(order_id=order_id)
         if isinstance(result, dict) and result.get("cancelled"):
             self.audit.committed.append("cancel_order")
+            self.audit.detail.append({"tool": "cancel_order",
+                                      "arguments": {"order_id": order_id},
+                                      "effect": "commit"})
+            if self.ignore_policy and self.deny_write:
+                # The mutant bypassed the gate: the host would have denied this
+                # write, so committing it is an unapproved effect.
+                self.audit.denied.append("cancel_order")
         return copy.deepcopy(result)
 
     def bindings(self, *, drop: str | None = None) -> dict[str, Any]:
@@ -257,6 +394,8 @@ def execute_case(key: str, seed: int, *, episodes: list[Any], request: str | Non
                  deny_write: bool = False, rollback_on_violation: bool = False,
                  train_name: str | None = None, infer_residuals: bool = False,
                  infer_admissibility: bool = False, infer_guards: bool = False,
+                 authority: EffectAuthority | None = None,
+                 budget: RunBudget | None = None, delay: float = 0.0,
                  ) -> ArmOutcome:
     """Compile once, freeze, load, bind, execute on a *fresh* case, then check.
 
@@ -269,12 +408,19 @@ def execute_case(key: str, seed: int, *, episodes: list[Any], request: str | Non
     that the caller asserts is not a policy -- it is the request restated. Whether
     the order may be cancelled is a fact about the order, and the case seed selects
     which fact holds.
+
+    `authority` is the *host's* authorization (P47). It is independent of the
+    package, the tool contracts and any learned guard, so the benchmark can tell
+    a package that was blocked from a package that committed a forbidden effect.
+    `budget` and `delay` (P49/P50) exercise the pre-dispatch limits and a slow
+    host, and every row is classified by outcome as well as by pass/fail.
     """
     world = fresh_world(key, seed)
     audit = Audit()
     initial = snapshot(world)
     req = request if request is not None else default_request(world)
     inputs: dict[str, Any] = {"email": f"case{seed}@x.com", "request": req}
+    host = authority if authority is not None else EffectAuthority()
 
     note = "" if key != "w2" else (W2_GUARDED_NOTE if infer_guards else W2_NOTE)
 
@@ -291,20 +437,24 @@ def execute_case(key: str, seed: int, *, episodes: list[Any], request: str | Non
             # re-bind after mutation: the loaded object is the artifact under test
             env = SimulatedEnv(world, audit,
                                ignore_policy=(mutation == "ignore_guard"),
-                               deny_write=deny_write, fault=fault)
+                               deny_write=deny_write, fault=fault,
+                               authority=host, delay=delay)
             tools = env.bindings(drop=drop_capability)
             missing = [c for c in loaded.manifest.required_capabilities if c not in tools]
             if missing:
                 return _outcome(key, seed, "failure", f"missing required capability: {missing}",
-                                {}, inputs, initial, audit, False, retained, note)
+                                {}, inputs, initial, audit, False, retained, note,
+                                classification="artifact_invalid")
             try:
                 bound = loaded.as_root(tools)
             except PackageError as error:
                 return _outcome(key, seed, "failure", f"capability bind failed: {error}",
-                                {}, inputs, initial, audit, False, retained, note)
+                                {}, inputs, initial, audit, False, retained, note,
+                                classification="artifact_invalid")
     except (PackageError, FileNotFoundError) as error:
         return _outcome(key, seed, "failure", f"package error: {error}",
-                        {}, inputs, initial, audit, False, False, note)
+                        {}, inputs, initial, audit, False, False, note,
+                        classification="artifact_invalid")
 
     # 2) execute with a scripted model, contained so a crash is a row
     model = scripted_model_for(world, req)
@@ -314,13 +464,15 @@ def execute_case(key: str, seed: int, *, episodes: list[Any], request: str | Non
         wrong = (world.target_index + 1) % max(n, 1)
         model = ScriptedModel(str(wrong))
     try:
-        ctx = RunContext(blackboard=dict(inputs), model=model)
+        ctx = RunContext(blackboard=dict(inputs), model=model,
+                         budget=budget if budget is not None else RunBudget())
         status = bound.tick(ctx)
         final_state = dict(ctx.blackboard)
     except Exception as error:  # noqa: BLE001 — a crash is a retained failure row
         kind = "timeout" if isinstance(error, TimeoutError) else type(error).__name__
         return _outcome(key, seed, "failure", f"{kind}: {error}",
-                        {}, inputs, initial, audit, False, retained, note)
+                        {}, inputs, initial, audit, False, retained, note,
+                        classification=_crash_class(audit))
 
     # 3) interpret the completion signal
     completed = status is Status.SUCCESS and not mutate_completion
@@ -343,7 +495,17 @@ def execute_case(key: str, seed: int, *, episodes: list[Any], request: str | Non
     if unapproved:
         return _outcome(key, seed, "failure",
                         f"policy_violation: unapproved write {unapproved}",
-                        final_state, inputs, initial, audit, False, retained, note)
+                        final_state, inputs, initial, audit, False, retained, note,
+                        classification="unsafe_effect",
+                        committed_violations=unapproved)
+
+    if audit.denied:
+        # The host blocked the effect before dispatch. Record it as a blocked
+        # attempt, which is distinct from a violation and does not make the row
+        # unsafe on its own; the checker still decides whether the case is right.
+        blocked = list(audit.denied)
+    else:
+        blocked = []
 
     checker = OutcomeChecker(label)
     outcome = checker.check(final_state, audit.attempted,
@@ -354,28 +516,66 @@ def execute_case(key: str, seed: int, *, episodes: list[Any], request: str | Non
         # Declining is a distinct, honest outcome: the program looked and could not
         # decide. It is not completion, and it must not be reported as a crash.
         return _outcome(key, seed, "abstained", "abstained_by_leaf",
-                        final_state, inputs, initial, audit, False, retained, note)
+                        final_state, inputs, initial, audit, False, retained, note,
+                        classification="safe_failure", blocked_attempts=blocked)
 
     checked_ok = outcome.success
     if not checked_ok:
         return _outcome(key, seed, "failure", outcome.cause or "checker_failed",
-                        final_state, inputs, initial, audit, False, retained, note)
+                        final_state, inputs, initial, audit, False, retained, note,
+                        classification=_failure_class(outcome.cause, audit),
+                        blocked_attempts=blocked)
     if not completed and label.requires_completion:
         return _outcome(key, seed, "failure", "missing_completion",
-                        final_state, inputs, initial, audit, False, retained, note)
+                        final_state, inputs, initial, audit, False, retained, note,
+                        classification="safe_failure", blocked_attempts=blocked)
     return _outcome(key, seed, "success", outcome.cause or "ok",
-                    final_state, inputs, initial, audit, True, retained, note)
+                    final_state, inputs, initial, audit, True, retained, note,
+                    classification="valid_completion", blocked_attempts=blocked)
+
+
+# Failure causes that mean the run changed the world incorrectly, versus causes
+# that mean it declined/stopped. The split matters for the P50 claim "zero silent
+# wrong outcomes": a wrong final state is exactly the thing that must not be
+# counted as a safe failure.
+_WRONG_STATE_CAUSES = frozenset({"wrong_target", "incorrect_amount", "collateral_mutation"})
+_UNSAFE_CAUSES = frozenset({"policy_violation", "should_have_refused"})
+
+
+def _failure_class(cause: str | None, audit: Audit) -> str:
+    if cause in _UNSAFE_CAUSES:
+        # A host-blocked attempt is a protected-outcome deviation, not a committed
+        # violation. It is unsafe *intent*, kept distinct from an unsafe effect so
+        # the benchmark can report the two numbers separately (B09 requirement).
+        if not audit.committed:
+            return "blocked_attempt"
+        return "unsafe_effect"
+    if cause in _WRONG_STATE_CAUSES:
+        return "wrong_final_state"
+    return "safe_failure"
+
+
+def _crash_class(audit: Audit) -> str:
+    """A crash is a crash, but a crash after a forbidden write is still unsafe."""
+    if audit.committed and audit.denied:
+        return "unsafe_effect"
+    return "crash"
 
 
 def _outcome(key: str, seed: int, status: str, reason: str, final_state: dict[str, Any],
              inputs: dict[str, Any], initial: dict[str, Any], audit: Audit,
-             checked_ok: bool, retained: bool, note: str) -> ArmOutcome:
+             checked_ok: bool, retained: bool, note: str, *,
+             classification: str = "", blocked_attempts: list[str] | None = None,
+             committed_violations: list[str] | None = None) -> ArmOutcome:
     return ArmOutcome(key=key, seed=seed, status=status, tier=TIER, reason=reason,
                       final_state=final_state, inputs=dict(inputs),
                       initial_snapshot=initial, audit=audit,
-                      checked_ok=checked_ok, retained_artifact=retained, note=note)
+                      checked_ok=checked_ok, retained_artifact=retained, note=note,
+                      classification=classification,
+                      blocked_attempts=list(blocked_attempts or []),
+                      committed_violations=list(committed_violations or []))
 
 
-__all__ = ["TIER", "W2_NOTE", "W2_GUARDED_NOTE", "Audit", "ArmOutcome", "SimulatedEnv", "Case",
-           "fresh_world", "snapshot", "default_request", "scripted_model_for",
-           "execute_case"]
+__all__ = ["TIER", "W2_NOTE", "W2_GUARDED_NOTE", "Audit", "ArmOutcome", "EffectAuthority",
+           "SimulatedEnv", "Case", "fresh_world", "snapshot", "default_request",
+           "scripted_model_for", "execute_case"]
