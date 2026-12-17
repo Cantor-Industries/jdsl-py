@@ -625,13 +625,18 @@ class Predict(Node):
             if collection is not _MISSING and isinstance(collection, (list, tuple)):
                 for out in self.outputs:
                     bound_values[out] = len(collection)
-        return render_signature_prompt(
+        prompt = render_signature_prompt(
             self.instructions, self.inputs, self.outputs, self.examples,
             values=self._input_values(ctx),
             schemas=self.output_schemas,
             allow_abstain=self.allow_abstain,
             bound_values=bound_values,
         )
+        # P42: the prompt is the outbound surface, so authored instruction text and
+        # examples are scrubbed too — not only the values interpolated from state.
+        if ctx.redactor is not None:
+            prompt = ctx.redactor.redact_text(prompt)
+        return prompt
 
     def _input_values(self, ctx: RunContext) -> dict[str, Any]:
         return _resolve_signature_inputs(self.inputs, self.input_sources, ctx)
@@ -734,7 +739,9 @@ def _resolve_signature_inputs(
     for name in names:
         source = (sources or {}).get(name, name).removeprefix("blackboard.")
         value = resolve_path(source, ctx.blackboard)
-        values[name] = None if value is _MISSING else value
+        # P42: the prompt is an outbound surface. A redacting run sends the
+        # pseudonymized form while the blackboard and tool arguments stay raw.
+        values[name] = None if value is _MISSING else ctx.prompt_value(value)
     return values
 
 
@@ -975,18 +982,26 @@ class React(Node):
                                  payload={"node_id": self.effective_id(),
                                           "tool": {"host_name": call.name}, "result": result})
                     history.append({"role": "tool", "tool_call_id": call.id,
-                                    "name": call.name, "content": str(result)})
+                                    "name": call.name,
+                                    "content": (ctx.redactor.redact_text(str(result))
+                                                if ctx.redactor is not None else str(result))})
             ctx.emit(EventKind.REACT_FINISHED, payload={"node_id": self.effective_id(),
                      "status": Status.FAILURE.value})
             return Status.FAILURE  # ran out of steps without a final answer
         return self._run_with_context(ctx, body)
 
     def _build_prompt(self, ctx: RunContext) -> str:
-        return render_signature_prompt(
+        prompt = render_signature_prompt(
             self.instructions, self.inputs, self.outputs, self.examples,
             values=_resolve_signature_inputs(self.inputs, self.input_sources, ctx),
             react=True,
         )
+        # P42: the react leaf builds a history and forwards tool results verbatim,
+        # so the prompt is scrubbed here as well as the tool observations it starts
+        # from. The raw values stay on the blackboard.
+        if ctx.redactor is not None:
+            prompt = ctx.redactor.redact_text(prompt)
+        return prompt
 
     def label(self) -> str:
         names = ", ".join(t.name for t in self.tools)
@@ -1104,7 +1119,8 @@ class Root(Node):
     def do(self, child: Node) -> Root: self.child = child; return self
 
     def to_package(self, *, tool_contracts: dict[str, ToolContract] | None = None,
-                   task_family: str = "", version: str = "0.1.0") -> BehaviorPackage:
+                   task_family: str = "", version: str = "0.1.0",
+                   redactor: Any = None) -> BehaviorPackage:
         """Build a portable package from this tree without changing direct run().
 
         `tool_contracts` maps each callable's exposed name to its portable
@@ -1112,7 +1128,8 @@ class Root(Node):
         """
         from jdsl.package.authoring import package_from_root
         return package_from_root(self, tool_contracts=tool_contracts,
-                                 task_family=task_family, version=version)
+                                 task_family=task_family, version=version,
+                                 redactor=redactor)
 
     def _tick(self, ctx: RunContext) -> Status:
         if self.child is None: raise RuntimeError(f"Root {self.name!r} has no child; call .do(...) on it.")
@@ -1130,12 +1147,15 @@ class Root(Node):
             budget: Any = None, max_tool_calls: int | None = None,
             max_model_calls: int | None = None, max_effect_calls: int | None = None,
             max_wall_seconds: float | None = None, max_output_chars: int | None = None,
-            max_retries: int = 0, **inputs: Any) -> RunContext:
+            max_retries: int = 0, redactor: Any = None, **inputs: Any) -> RunContext:
         """Execute the skill and return the final RunContext (read ctx.blackboard).
 
         Pass a `trace_sink` to capture a canonical event stream for this run
         (episode `episode_id` under `capture_id`); omit it and the run is
-        untraced and behaves exactly as before."""
+        untraced and behaves exactly as before.
+
+        Pass a `redactor` to send redacted values to the model and to the model
+        events while the blackboard keeps the raw values (P42)."""
         from jdsl.context import Blackboard
         if model is None and self.model_id is not None:
             from jdsl.provider import LanguageModel
@@ -1149,7 +1169,7 @@ class Root(Node):
             max_output_chars=max_output_chars, max_retries=max_retries)
         ctx = RunContext(blackboard=Blackboard(inputs), model=model, model_id=self.model_id,
                          trace_sink=trace_sink, capture_id=capture_id, episode_id=episode_id,
-                         trace_source=trace_source, budget=run_budget)
+                         trace_source=trace_source, budget=run_budget, redactor=redactor)
         if trace_sink is not None:
             from jdsl.trace.events import EventKind
             ctx.emit(EventKind.EPISODE_STARTED, payload={"skill": self.name, "inputs": dict(inputs)})

@@ -54,6 +54,17 @@ they construct events, and the store decides the final event order.
 `verify_chain` in `jdsl/trace/jsonl.py` can later check that every self-hash and
 previous hash still matches.
 
+## Redaction and the Chain
+
+Redaction happens **before** the chain is sealed. `HarnessStore` redacts the
+event copy it is about to store, and `JsonlTraceSink` accepts an optional
+`redactor` that does the same, so the hash stored in the spool covers exactly the
+redacted body. Redacting after chaining would invalidate every stored hash.
+
+The raw event object the caller emitted is not mutated: only the durable copy is
+redacted. That keeps a caller's in-memory evidence intact while what lands on
+disk (and in SQLite, and in blobs) carries pseudonyms instead of raw values.
+
 ## Runtime Events
 
 With `trace_sink` set, the interpreter emits:

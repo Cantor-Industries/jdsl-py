@@ -88,7 +88,8 @@ def run(
         typer.secho(f"▶ running {skill.name!r}", fg=typer.colors.CYAN, bold=True)
         ctx = skill.run(**seed)
         if ctx.blackboard:
-            typer.echo(f"  blackboard: {dict(ctx.blackboard)}")
+            # P42: displayed state is redacted; the run itself still sees raw values.
+            typer.echo(f"  blackboard: {_redacted(dict(ctx.blackboard))}")
         for w in ctx.blackboard.clobbers():
             typer.secho(f"  ⚠ {w.key!r} overwritten by {w.writer} (was set by another node)",
                         fg=typer.colors.YELLOW)
@@ -177,7 +178,13 @@ def package_run(
     seed = dict(_parse_kv(item) for item in inputs)
     root = pkg.as_root(tool_map, predicates, model_id=model)
     ctx = root.run(**seed)
-    typer.echo(f"  blackboard: {dict(ctx.blackboard)}")
+    typer.echo(f"  blackboard: {_redacted(dict(ctx.blackboard))}")
+
+
+def _redacted(value: object) -> object:
+    """Redact secrets before printing state to a terminal or a CI log (P42)."""
+    from jdsl.trace.redaction import Redactor
+    return Redactor().redact(value)
 
 
 # -- capture commands ---------------------------------------------------

@@ -156,6 +156,17 @@ class RunContext:
     budget_exceeded: str | None = None
     uncertain_effects: list[dict[str, Any]] = field(default_factory=list)
     status: Any = None
+    # -- prompt redaction (P42) ------------------------------------------------
+    # An optional `Redactor` for values interpolated into a model prompt or a
+    # model-event payload. The runtime still reasons over the raw blackboard; only
+    # what leaves the process carries the redacted form.
+    redactor: Any = None
+
+    def prompt_value(self, value: Any) -> Any:
+        """The form of a blackboard value that may be sent to a model."""
+        if self.redactor is None:
+            return value
+        return self.redactor.redact(value)
 
     def __post_init__(self) -> None:
         # accept a plain dict for convenience; upgrade it to a tracked Blackboard.

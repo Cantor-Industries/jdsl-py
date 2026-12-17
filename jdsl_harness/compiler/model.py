@@ -75,11 +75,18 @@ class HeuristicCompilerModel:
 class LLMCompilerModel:
     """Wraps a real `jdsl.LanguageModel` behind the same interface, asking for JSON
     and validating it. Falls back to the heuristic on any parse/validation failure,
-    so a flaky model never corrupts a package."""
+    so a flaky model never corrupts a package.
 
-    def __init__(self, model: Any, *, model_id: str | None = None) -> None:
+    P42: captured evidence is untrusted input to the compiler model. An optional
+    `redactor` scrubs the prompt before it leaves the process, so a secret that
+    reached the trace is not forwarded to a provider merely to word an instruction.
+    """
+
+    def __init__(self, model: Any, *, model_id: str | None = None,
+                 redactor: Any = None) -> None:
         self.model = model
         self.model_id = model_id
+        self.redactor = redactor
         self._fallback = HeuristicCompilerModel()
 
     def name_signature(self, decision: dict[str, Any]) -> Signature:
@@ -96,6 +103,8 @@ class LLMCompilerModel:
             f"({(signature.output.schema if signature.output else {})})\n"
             "Return JSON: {\"instruction\": \"...\"}. No prose."
         )
+        if self.redactor is not None:
+            prompt = self.redactor.redact_text(prompt)
         try:
             text = self.model.generate(system="", messages=[{"role": "user", "content": prompt}],
                                        model_id=self.model_id)
