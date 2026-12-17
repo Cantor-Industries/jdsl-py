@@ -54,6 +54,24 @@ def rule_of_three_upper_bound(successes: int, total: int) -> float:
     return min(1.0, max(successes / total, 3.0 / total) if successes < 3 else 1.0)
 
 
+def zero_event_upper_bound(trials: int, alpha: float = 0.05) -> float:
+    """Exact one-sided upper bound on a rate when *zero* events were observed.
+
+    For 0 events in ``n`` independent representative trials the Clopper-Pearson
+    one-sided ``1 - alpha`` bound is ``1 - alpha ** (1 / n)`` (about ``3/n``).
+
+    It is an upper bound on a *probability*, not a statement that the rate is
+    zero: at n=1000 it is ~0.299%, and it is only valid if the trials are
+    independent and representative. Correlated or hand-picked trials weaken the
+    interpretation, so the caller must report how ``n`` was counted.
+    """
+    if trials <= 0:
+        raise ValueError("zero-event bound needs at least one trial")
+    if not 0.0 < alpha < 1.0:
+        raise ValueError("alpha must be in (0, 1)")
+    return 1.0 - alpha ** (1.0 / trials)
+
+
 def breakeven_n(success_rate: float, cost_per_sample: float) -> float | None:
     """Minimum N such that expected value of N samples >= cost of N samples.
     Simplified: N where success_rate * value == cost; value assumed 1.0.

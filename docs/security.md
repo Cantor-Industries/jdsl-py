@@ -58,7 +58,11 @@ The current harness does not claim to provide:
   host authority gate, and not at all when the host would permit the wrong
   choice too;
 - an authoritative policy supplier: learned guards and package claims are not
-  authority, and the B09 host gate is benchmark configuration.
+  authority, and the B09 host gate is benchmark configuration;
+- a proof of safety from the adversarial run: 1,000 offline simulated cases with
+  zero observed forbidden effects give a one-sided 95% bound of ~2.2% over the 133
+  rows that actually presented an effect, not a zero rate. The rows are correlated
+  (shared artifacts, worlds and seeds) and a scripted leaf is not a live model.
 
 ## Security Work Queue
 
