@@ -55,6 +55,11 @@ _BINARY = {
 
 VALID_OPERATORS = frozenset({"exists", "in", "and", "or", "not", *_BINARY})
 
+# P45: compiled packages and learned guards are untrusted expressions. Bound the
+# nesting depth before recursive evaluation or JSON-to-IR construction can hit
+# Python's recursion limit; the expression language itself never needs this depth.
+MAX_EXPR_DEPTH = 64
+
 
 class RefError(KeyError):
     """A ref that could not be resolved, classified by cause.
@@ -298,18 +303,29 @@ def _compare(op: str, a: Any, b: Any) -> bool:
 
 
 def evaluate(expr: Any, blackboard: dict[str, Any]) -> bool:
-    """Evaluate a guard expression to a bool against the blackboard."""
+    """Evaluate a guard expression to a bool against the blackboard.
+
+    Depth is bounded (P45) before recursive evaluation: an untrusted package or
+    learned guard must not overflow Python's recursion limit. A malformed or
+    over-deep expression raises `ExprError`; callers at a policy boundary fail
+    closed (see `tree.Guard`)."""
+    if _expr_depth_exceeds(expr, MAX_EXPR_DEPTH):
+        raise ExprError(f"expression nesting depth exceeds {MAX_EXPR_DEPTH}")
+    return _evaluate(expr, blackboard)
+
+
+def _evaluate(expr: Any, blackboard: dict[str, Any]) -> bool:
     if not isinstance(expr, dict) or len(expr) != 1:
         raise ExprError(f"expression must be a single-operator object, got {expr!r}")
     op, arg = next(iter(expr.items()))
     if op == "exists":
         return resolve_path(_ref_of(arg), blackboard) is not _MISSING
     if op == "not":
-        return not evaluate(arg, blackboard)
+        return not _evaluate(arg, blackboard)
     if op in ("and", "or"):
         if not isinstance(arg, list):
             raise ExprError(f"{op!r} needs a list of expressions")
-        results = (evaluate(e, blackboard) for e in arg)
+        results = (_evaluate(e, blackboard) for e in arg)
         return all(results) if op == "and" else any(results)
     if op == "in":
         left, right = _pair(op, arg)
@@ -324,6 +340,23 @@ def evaluate(expr: Any, blackboard: dict[str, Any]) -> bool:
         left, right = _pair(op, arg)
         return _compare(op, _operand(left, blackboard), _operand(right, blackboard))
     raise ExprError(f"unknown operator {op!r}; allowed: {sorted(VALID_OPERATORS)}")
+
+
+def _expr_depth_exceeds(expr: Any, limit: int) -> bool:
+    """True when expression nesting (not/and/or) exceeds `limit`."""
+    stack: list[tuple[Any, int]] = [(expr, 1)]
+    while stack:
+        current, depth = stack.pop()
+        if depth > limit:
+            return True
+        if not isinstance(current, dict) or len(current) != 1:
+            continue
+        op, arg = next(iter(current.items()))
+        if op == "not":
+            stack.append((arg, depth + 1))
+        elif op in ("and", "or") and isinstance(arg, list):
+            stack.extend((child, depth + 1) for child in arg)
+    return False
 
 
 def _pair(op: str, arg: Any) -> tuple[Any, Any]:
@@ -344,6 +377,8 @@ def validate_expr(expr: Any) -> list[str]:
     """Static-check an expression tree without a blackboard. Returns a list
     of problems; empty means well-formed."""
     problems: list[str] = []
+    if _expr_depth_exceeds(expr, MAX_EXPR_DEPTH):
+        return [f"expression nesting depth exceeds {MAX_EXPR_DEPTH}"]
     _validate(expr, problems)
     return problems
 
@@ -376,4 +411,4 @@ def _validate(expr: Any, problems: list[str]) -> None:
 
 __all__ = ["evaluate", "resolve_path", "resolve_or_raise", "binding_conflicts",
            "fingerprint", "RefError", "RefUnresolved", "RefInvalid", "RefStale",
-           "validate_expr", "ExprError", "VALID_OPERATORS"]
+           "validate_expr", "ExprError", "VALID_OPERATORS", "MAX_EXPR_DEPTH"]
