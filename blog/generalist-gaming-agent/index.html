@@ -1,0 +1,2418 @@
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+      
+      
+        <link rel="canonical" href="https://cantor-industries.github.io/jdsl-py/blog/generalist-gaming-agent/">
+      
+      
+        <link rel="prev" href="../../developer/publishing/">
+      
+      
+      
+        
+      
+      
+      <link rel="icon" href="../../ascii-logo.svg">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+    
+    
+      
+        <title>JDSL for the Generalist Gaming Agent - jdsl docs</title>
+      
+    
+    
+      <link rel="stylesheet" href="../../assets/stylesheets/main.57a0d79d.min.css">
+      
+        
+        <link rel="stylesheet" href="../../assets/stylesheets/palette.fb2fffe2.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+      
+    
+    
+      <link rel="stylesheet" href="../../assets/_mkdocstrings.css">
+    
+      <link rel="stylesheet" href="../../stylesheets/ascii.css">
+    
+    <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="black" data-md-color-accent="lime">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#jdsl-for-the-generalist-gaming-agent" class="md-skip">
+          Skip to content
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href="../.." title="jdsl docs" class="md-header__button md-logo" aria-label="jdsl docs" data-md-component="logo">
+      
+  <img src="../../ascii-logo.svg" alt="logo">
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            jdsl docs
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              JDSL for the Generalist Gaming Agent
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme)" data-md-color-scheme="default" data-md-color-primary="black" data-md-color-accent="lime"  aria-label="Switch to light mode"  type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="Switch to light mode" for="__palette_1" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="m14.3 16-.7-2h-3.2l-.7 2H7.8L11 7h2l3.2 9zM20 8.69V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12zm-9.15 3.96h2.3L12 9z"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: light)" data-md-color-scheme="default" data-md-color-primary="black" data-md-color-accent="lime"  aria-label="Switch to dark mode"  type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="Switch to dark mode" for="__palette_2" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a4 4 0 0 0-4 4 4 4 0 0 0 4 4 4 4 0 0 0 4-4 4 4 0 0 0-4-4m0 10a6 6 0 0 1-6-6 6 6 0 0 1 6-6 6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: dark)" data-md-color-scheme="slate" data-md-color-primary="black" data-md-color-accent="lime"  aria-label="Switch to system preference"  type="radio" name="__palette" id="__palette_2">
+    
+      <label class="md-header__button md-icon" title="Switch to system preference" for="__palette_0" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 18c-.89 0-1.74-.2-2.5-.55C11.56 16.5 13 14.42 13 12s-1.44-4.5-3.5-5.45C10.26 6.2 11.11 6 12 6a6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"/></svg>
+      </label>
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Search">
+        
+        <button type="reset" class="md-search__icon md-icon" title="Clear" aria-label="Clear" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+        <div class="md-search__suggest" data-md-component="search-suggest"></div>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Initializing search
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+      <div class="md-header__source">
+        <a href="https://github.com/Cantor-Industries/jdsl-py/" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    Cantor-Industries/jdsl-py
+  </div>
+</a>
+      </div>
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+
+  
+
+<nav class="md-nav md-nav--primary md-nav--integrated" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="../.." title="jdsl docs" class="md-nav__button md-logo" aria-label="jdsl docs" data-md-component="logo">
+      
+  <img src="../../ascii-logo.svg" alt="logo">
+
+    </a>
+    jdsl docs
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/Cantor-Industries/jdsl-py/" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    Cantor-Industries/jdsl-py
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../.." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Home
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../quickstart/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Quickstart
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../examples/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Examples
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../cli/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    CLI
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../tui/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Skill Authoring TUI
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+          
+        
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_6" >
+        
+          
+          <label class="md-nav__link" for="__nav_6" id="__nav_6_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Runtime
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_6_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_6">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Runtime
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../concepts/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Concepts
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    API Reference
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../providers/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Providers
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+          
+        
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_7" >
+        
+          
+          <label class="md-nav__link" for="__nav_7" id="__nav_7_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Code Walkthrough
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_7_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_7">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Code Walkthrough
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../code/authoring/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Authoring Surface
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../code/runtime/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Runtime Interpreter
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../code/tracing/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Trace and Capture
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../code/compiler/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Compiler Internals
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../code/packages/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Package Runtime
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../code/cli-config/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    CLI and Providers
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../code/plugins/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Host Plugins
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+          
+        
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_8" >
+        
+          
+          <label class="md-nav__link" for="__nav_8" id="__nav_8_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Source Reference
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_8_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_8">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Source Reference
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/runtime/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Runtime API
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/trace-package/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Trace and Package API
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/compiler/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Harness Compiler API
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+          
+        
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_9" >
+        
+          
+          <label class="md-nav__link" for="__nav_9" id="__nav_9_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Tutorials
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_9_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_9">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Tutorials
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../tutorials/branching/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Branching Triage
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../tutorials/react-tools/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Tool-Using ReAct
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../tutorials/refinement/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Refinement Loops
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+          
+        
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_10" >
+        
+          
+          <label class="md-nav__link" for="__nav_10" id="__nav_10_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Harness & Compiler
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_10_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_10">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Harness & Compiler
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../harness/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Overview
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../security/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Security Model
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../compiler/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Compiler Pipeline
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../harness_usage/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Usage
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../packages/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Behavior Packages
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../plugins/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Plugins
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../opencode/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    OpenCode Capture
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+          
+        
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_11" >
+        
+          
+          <label class="md-nav__link" for="__nav_11" id="__nav_11_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Developer
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_11_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_11">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Developer
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../developer/layout/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Repository Layout
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../developer/tracing/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Tracing Model
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../developer/publishing/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Publishing
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+      
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_12" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_12" id="__nav_12_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Blog
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_12_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_12">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Blog
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    JDSL for the Generalist Gaming Agent
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    JDSL for the Generalist Gaming Agent
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#1-the-benchmark-in-one-screen" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1. The benchmark in one screen
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#2-why-this-is-hard-for-current-agents" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2. Why this is hard for current agents
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#3-where-jdsl-sits" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3. Where JDSL sits
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#4-the-two-speed-loop-in-jdsl" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4. The two-speed loop, in JDSL
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#5-the-perception-gap-and-how-to-bridge-it" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        5. The perception gap, and how to bridge it
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#6-distilling-play-into-fast-offline-policy" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        6. Distilling play into fast, offline policy
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#7-the-temporal-budget-is-the-real-design-constraint" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        7. The temporal budget is the real design constraint
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#8-findings" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        8. Findings
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#9-a-concrete-plan-for-one-submission" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        9. A concrete plan for one submission
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#10-honest-limits" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        10. Honest limits
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#11-reproduce-it" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        11. Reproduce it
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+                
+
+
+
+  
+
+
+  <nav class="md-path" aria-label="Navigation" >
+    <ol class="md-path__list">
+      
+        
+  
+  
+    <li class="md-path__item">
+      <a href="../.." class="md-path__link">
+        
+  <span class="md-ellipsis">
+    Home
+  </span>
+
+      </a>
+    </li>
+  
+
+      
+      
+        
+  
+  
+    
+    
+      <li class="md-path__item">
+        <a href="./" class="md-path__link">
+          
+  <span class="md-ellipsis">
+    Blog
+  </span>
+
+        </a>
+      </li>
+    
+  
+
+      
+    </ol>
+  </nav>
+
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+  
+    <a href="https://github.com/Cantor-Industries/jdsl-py/edit/master/docs/blog/generalist-gaming-agent.md" title="Edit this page" class="md-content__button md-icon" rel="edit">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M10 20H6V4h7v5h5v3.1l2-2V8l-6-6H6c-1.1 0-2 .9-2 2v16c0 1.1.9 2 2 2h4zm10.2-7c.1 0 .3.1.4.2l1.3 1.3c.2.2.2.6 0 .8l-1 1-2.1-2.1 1-1c.1-.1.2-.2.4-.2m0 3.9L14.1 23H12v-2.1l6.1-6.1z"/></svg>
+    </a>
+  
+  
+    
+      
+    
+    <a href="https://github.com/Cantor-Industries/jdsl-py/raw/master/docs/blog/generalist-gaming-agent.md" title="View source of this page" class="md-content__button md-icon">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M17 18c.56 0 1 .44 1 1s-.44 1-1 1-1-.44-1-1 .44-1 1-1m0-3c-2.73 0-5.06 1.66-6 4 .94 2.34 3.27 4 6 4s5.06-1.66 6-4c-.94-2.34-3.27-4-6-4m0 6.5a2.5 2.5 0 0 1-2.5-2.5 2.5 2.5 0 0 1 2.5-2.5 2.5 2.5 0 0 1 2.5 2.5 2.5 2.5 0 0 1-2.5 2.5M9.27 20H6V4h7v5h5v4.07c.7.08 1.36.25 2 .49V8l-6-6H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h4.5a8.2 8.2 0 0 1-1.23-2"/></svg>
+    </a>
+  
+
+
+<h1 id="jdsl-for-the-generalist-gaming-agent">JDSL for the Generalist Gaming Agent<a class="headerlink" href="#jdsl-for-the-generalist-gaming-agent" title="Permanent link">¤</a></h1>
+<p><em>A technical note on real-time control, bounded planning, and compiling play into policy.</em></p>
+<p>The <strong>Generalist Gaming Agent</strong> benchmark asks for one offline agent that plays
+<strong>32 browser games across 10 genres</strong> from raw pixels and a short brief, with
+<strong>28 of the games never distributed</strong>. The agent sees only <code class="language-python highlight"><span class="n">obs</span><span class="o">.</span><span class="n">image</span></code> (the current
+frame), <code class="language-python highlight"><span class="n">obs</span><span class="o">.</span><span class="n">history</span></code> (up to 8 earlier frames), and <code class="language-python highlight"><span class="n">obs</span><span class="o">.</span><span class="n">info</span></code> (the objective and
+controls). The important constraint is not the vision — it is the clock:</p>
+<blockquote>
+<p>The game does not wait for your agent. It runs at <strong>20 frames per second</strong> with a
+<strong>decision point every 4 frames (200 ms)</strong>. A reply takes effect at the first
+decision point after it arrives.</p>
+</blockquote>
+<p>This note is about where JDSL — a behavior-tree runtime with a capture → compile
+pipeline — fits into that problem, and what we built to test the fit. It is not a
+claim that JDSL plays the games. It does not do perception and it does not train a
+policy. It is a claim about the two layers that are genuinely hard to build and
+genuinely worth separating: the <strong>control plane</strong> and the <strong>distillation</strong> of slow
+deliberation into fast, offline policy.</p>
+<p>Two runnable artifacts back this post:</p>
+<ul>
+<li><code class="language-python highlight"><span class="n">examples</span><span class="o">/</span><span class="n">game_agent</span><span class="o">.</span><span class="n">py</span></code> — the always-on two-speed outer loop.</li>
+<li><code class="language-python highlight"><span class="n">examples</span><span class="o">/</span><span class="n">harness</span><span class="o">/</span><span class="n">game_capture</span><span class="o">.</span><span class="n">py</span></code> — capture → compile → run, turning one game's
+  deliberate play into a small <code class="language-python highlight"><span class="o">.</span><span class="n">jdsl</span></code> package.</li>
+</ul>
+<hr />
+<h2 id="1-the-benchmark-in-one-screen">1. The benchmark in one screen<a class="headerlink" href="#1-the-benchmark-in-one-screen" title="Permanent link">¤</a></h2>
+<table>
+<thead>
+<tr>
+<th>Dimension</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Games</td>
+<td>32 games, 10 genres, 10 minutes of game time each</td>
+</tr>
+<tr>
+<td>Shipped samples</td>
+<td>4 (<code class="language-python highlight"><span class="n">off_line</span></code> is the local one); 28 hidden until evaluation</td>
+</tr>
+<tr>
+<td>Observation</td>
+<td>JPEG frame (<code class="language-python highlight"><span class="n">obs</span><span class="o">.</span><span class="n">image</span></code>), recent frames (<code class="language-python highlight"><span class="n">obs</span><span class="o">.</span><span class="n">frames</span></code>), up to 8 earlier (<code class="language-python highlight"><span class="n">obs</span><span class="o">.</span><span class="n">history</span></code>), brief + clock (<code class="language-python highlight"><span class="n">obs</span><span class="o">.</span><span class="n">info</span></code>), last reply result (<code class="language-python highlight"><span class="n">obs</span><span class="o">.</span><span class="n">last_action</span></code>)</td>
+</tr>
+<tr>
+<td>Actions</td>
+<td>11 tools: <code class="language-python highlight"><span class="n">click</span></code>, <code class="language-python highlight"><span class="n">move</span></code>, <code class="language-python highlight"><span class="n">drag</span></code>, <code class="language-python highlight"><span class="n">scroll</span></code>, <code class="language-python highlight"><span class="n">press_key</span></code>, <code class="language-python highlight"><span class="n">hold_keys</span></code>, <code class="language-python highlight"><span class="n">key_down</span></code>, <code class="language-python highlight"><span class="n">key_up</span></code>, <code class="language-python highlight"><span class="n">wait</span></code>, <code class="language-python highlight"><span class="n">sequence</span></code>, <code class="language-python highlight"><span class="n">skip</span></code></td>
+</tr>
+<tr>
+<td>Cadence</td>
+<td>20 FPS, decision every 200 ms; reply lands at the first point after it arrives</td>
+</tr>
+<tr>
+<td>Coalescing</td>
+<td>Every reply except <code class="language-python highlight"><span class="n">skip</span></code> replaces the remaining running inputs; <code class="language-python highlight"><span class="n">skip</span></code> lets them play on</td>
+</tr>
+<tr>
+<td>Scoring</td>
+<td>Per-game progress mapped to <code class="language-python highlight"><span class="p">[</span><span class="mi">0</span><span class="p">,</span> <span class="mi">1</span><span class="p">]</span></code> between a do-nothing floor and a human baseline</td>
+</tr>
+<tr>
+<td>Leaderboard</td>
+<td>Mean over 16 public games (incl. 4 samples); private mean over the other 16</td>
+</tr>
+<tr>
+<td>Submission</td>
+<td>One notebook, <code class="language-python highlight"><span class="n">agent</span><span class="o">.</span><span class="n">py</span></code> with an <code class="language-python highlight"><span class="n">Agent</span><span class="o">.</span><span class="n">step</span><span class="p">(</span><span class="n">obs</span><span class="p">,</span> <span class="n">tools</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Action</span></code>, served with <code class="language-python highlight"><span class="n">GGAInferenceServer</span></code>; CPU or GPU ≤ 9 h, <strong>no internet</strong></td>
+</tr>
+</tbody>
+</table>
+<p>The observation is <em>the action coordinate system</em>: <code class="language-python highlight"><span class="n">obs</span><span class="o">.</span><span class="n">image</span></code> bytes index
+directly into the <code class="language-python highlight"><span class="p">(</span><span class="n">x</span><span class="p">,</span> <span class="n">y</span><span class="p">)</span></code> a mouse action expects. That is a quiet gift — the
+agent never has to learn a screen-to-input transform, only <em>what</em> to click.</p>
+<hr />
+<h2 id="2-why-this-is-hard-for-current-agents">2. Why this is hard for current agents<a class="headerlink" href="#2-why-this-is-hard-for-current-agents" title="Permanent link">¤</a></h2>
+<p>Three forces collide.</p>
+<ol>
+<li><strong>The clock runs while the model thinks.</strong> A frontier model's round trip is
+   hundreds of milliseconds to seconds. At 200 ms decision points, a reply can be
+   several decision points stale. This is the failure the competition names: agents
+   "act too late."</li>
+<li><strong>Partial information.</strong> The agent sees a screen, not state. It must infer
+   dynamics, goals, and affordances from pixels and a two-line brief.</li>
+<li><strong>A shared notebook, no per-game tuning.</strong> One <code class="language-python highlight"><span class="n">Agent</span></code> instance plays all 32
+   games back to back; <code class="language-python highlight"><span class="n">obs</span><span class="o">.</span><span class="n">elapsed_s</span></code> dropping near 0 signals a new game. You get
+   one shot per game and cannot hand-port each.</li>
+</ol>
+<p>The naive design — send the frame to an LLM, get an action, send the next frame —
+loses on force (1) immediately. The design that survives is a <strong>two-speed loop</strong>.</p>
+<p><img alt="Two-speed loop on one clock" src="../figures/two-speed-loop.svg" /></p>
+<p>A fast, model-free lane that runs every frame, and a slow, bounded deliberative
+lane that updates the plan less often. The slow lane may call a model, but it is
+never allowed to hold the clock. Two properties make it work:</p>
+<ul>
+<li>the fast lane can always act, even if the slow lane is still thinking;</li>
+<li>a plan the slow lane does return is <em>durable</em> — it steers the next several
+  decision points through shared memory.</li>
+</ul>
+<p>JDSL's contribution is that both properties are <strong>structural</strong> in a behavior tree,
+not conventions you hope the model respects.</p>
+<hr />
+<h2 id="3-where-jdsl-sits">3. Where JDSL sits<a class="headerlink" href="#3-where-jdsl-sits" title="Permanent link">¤</a></h2>
+<p>It is worth being precise, because it determines what you still have to build.</p>
+<p><img alt="Where JDSL sits in the stack" src="../figures/jdsl-in-the-stack.svg" /></p>
+<table>
+<thead>
+<tr>
+<th>Layer</th>
+<th>Who builds it</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Control plane / real-time scheduling</td>
+<td><strong>JDSL</strong> (<code class="language-python highlight"><span class="n">seq</span></code>/<code class="language-python highlight"><span class="n">sel</span></code>/<code class="language-python highlight"><span class="n">repeat</span></code>/<code class="language-python highlight"><span class="n">timeout</span></code>/<code class="language-python highlight"><span class="n">guard</span></code>)</td>
+</tr>
+<tr>
+<td>Shared working memory across the two speeds</td>
+<td><strong>JDSL</strong> (the blackboard)</td>
+</tr>
+<tr>
+<td>Distilling slow play into fast policy</td>
+<td><strong>JDSL</strong> harness (<code class="language-python highlight"><span class="n">capture</span> <span class="err">→</span> <span class="nb">compile</span> <span class="err">→</span> <span class="o">.</span><span class="n">jdsl</span></code>)</td>
+</tr>
+<tr>
+<td>Perception: frame → features/objects</td>
+<td><strong>You</strong> (a <code class="language-python highlight"><span class="nd">@tool</span></code>)</td>
+</tr>
+<tr>
+<td>Reactive policy: features → input</td>
+<td><strong>You</strong> (a <code class="language-python highlight"><span class="nd">@tool</span></code>, table, or small net)</td>
+</tr>
+<tr>
+<td>Learning / RL</td>
+<td><strong>You</strong></td>
+</tr>
+</tbody>
+</table>
+<p>JDSL is the outer loop and the compiler. Everything that touches pixels is a host
+tool you supply. That split is deliberate: the presentation-mostly control logic
+stays auditable and deterministic, and only genuine judgment reaches a model.</p>
+<hr />
+<h2 id="4-the-two-speed-loop-in-jdsl">4. The two-speed loop, in JDSL<a class="headerlink" href="#4-the-two-speed-loop-in-jdsl" title="Permanent link">¤</a></h2>
+<p><code class="language-python highlight"><span class="n">examples</span><span class="o">/</span><span class="n">game_agent</span><span class="o">.</span><span class="n">py</span></code> wires the loop over a tiny deterministic stand-in game
+(no network, no key) so the structure is legible without a GPU. Strip the labels
+and it is this:</p>
+<div class="language-python highlight"><pre><span></span><code><span class="n">seq</span><span class="p">(</span>
+    <span class="n">oneshot</span><span class="p">(</span><span class="n">store</span><span class="p">(</span><span class="n">act</span><span class="p">(</span><span class="n">observe</span><span class="p">),</span> <span class="s2">"brief"</span><span class="p">)),</span>                      <span class="c1"># glance at controls once</span>
+    <span class="n">repeat</span><span class="p">(</span>
+        <span class="n">seq</span><span class="p">(</span>
+            <span class="n">store</span><span class="p">(</span><span class="n">act</span><span class="p">(</span><span class="n">observe</span><span class="p">),</span> <span class="s2">"observation"</span><span class="p">),</span>                 <span class="c1"># perceive the current screen</span>
+            <span class="n">store</span><span class="p">(</span><span class="n">act</span><span class="p">(</span><span class="n">assess</span><span class="p">,</span> <span class="n">ref</span><span class="p">(</span><span class="s2">"observation"</span><span class="p">)),</span> <span class="s2">"status"</span><span class="p">),</span>   <span class="c1"># fast, model-free state</span>
+            <span class="n">timeout</span><span class="p">(</span><span class="n">store</span><span class="p">(</span><span class="n">act</span><span class="p">(</span><span class="n">plan</span><span class="p">,</span> <span class="n">ref</span><span class="p">(</span><span class="s2">"observation"</span><span class="p">)),</span> <span class="s2">"plan"</span><span class="p">),</span> <span class="n">seconds</span><span class="o">=</span><span class="mf">0.5</span><span class="p">),</span>  <span class="c1"># SLOW, bounded</span>
+            <span class="n">sel</span><span class="p">(</span>                                                <span class="c1"># FAST branch, no model call</span>
+                <span class="n">seq</span><span class="p">(</span><span class="n">guard</span><span class="p">({</span><span class="s2">"eq"</span><span class="p">:</span> <span class="p">[{</span><span class="s2">"ref"</span><span class="p">:</span> <span class="s2">"status.stuck"</span><span class="p">},</span> <span class="s2">"yes"</span><span class="p">]}),</span>
+                    <span class="n">store</span><span class="p">(</span><span class="n">act</span><span class="p">(</span><span class="n">explore</span><span class="p">,</span> <span class="n">ref</span><span class="p">(</span><span class="s2">"observation"</span><span class="p">)),</span> <span class="s2">"action"</span><span class="p">)),</span>   <span class="c1"># recovery</span>
+                <span class="n">store</span><span class="p">(</span><span class="n">act</span><span class="p">(</span><span class="n">act_on</span><span class="p">,</span> <span class="n">ref</span><span class="p">(</span><span class="s2">"plan"</span><span class="p">)),</span> <span class="s2">"action"</span><span class="p">),</span>                 <span class="c1"># execute the plan</span>
+            <span class="p">),</span>
+            <span class="n">store</span><span class="p">(</span><span class="n">act</span><span class="p">(</span><span class="n">advance</span><span class="p">),</span> <span class="s2">"tick"</span><span class="p">),</span>                        <span class="c1"># clock + terminal check</span>
+        <span class="p">),</span>
+        <span class="n">until</span><span class="o">=</span><span class="n">guard</span><span class="p">({</span><span class="s2">"eq"</span><span class="p">:</span> <span class="p">[{</span><span class="s2">"ref"</span><span class="p">:</span> <span class="s2">"tick.episode_over"</span><span class="p">},</span> <span class="s2">"yes"</span><span class="p">]}),</span>
+        <span class="nb">max</span><span class="o">=</span><span class="mi">20</span><span class="p">,</span>
+    <span class="p">),</span>
+<span class="p">)</span>
+</code></pre></div>
+<p>Each combinator is doing a specific job against the benchmark's constraints:</p>
+<ul>
+<li><strong><code class="language-python highlight"><span class="n">oneshot</span><span class="p">(</span><span class="o">...</span><span class="p">)</span></code></strong> — the "glance at the controls" step. It runs exactly once per
+  episode. In a real agent this is where the brief is parsed into a genre,
+  control map, and objective, and cached on the blackboard. Across 32 games you
+  reset it on the <code class="language-python highlight"><span class="n">elapsed_s</span> <span class="err">→</span> <span class="mi">0</span></code> boundary.</li>
+<li><strong><code class="language-python highlight"><span class="n">repeat</span><span class="p">(</span><span class="o">...</span><span class="p">,</span> <span class="n">until</span><span class="o">=</span><span class="err">…</span><span class="p">,</span> <span class="nb">max</span><span class="o">=</span><span class="err">…</span><span class="p">)</span></code></strong> — the tick loop. <code class="language-python highlight"><span class="n">until</span></code> is the terminal
+  guard (<code class="language-python highlight"><span class="n">episode_over</span></code>); <code class="language-python highlight"><span class="nb">max</span></code> guarantees the loop is bounded even if the game
+  never ends. A compiled package's repeat is validated to a hard cap
+  (<code class="language-python highlight"><span class="n">_MAX_REPEAT</span> <span class="o">=</span> <span class="mi">1000</span></code>), so an unbounded loop can never ship.</li>
+<li><strong><code class="language-python highlight"><span class="n">timeout</span><span class="p">(</span><span class="o">...</span><span class="p">,</span> <span class="n">seconds</span><span class="o">=</span><span class="err">…</span><span class="p">)</span></code></strong> — <em>the</em> primitive for "the game doesn't pause while
+  you think." The slow leaf runs in a worker and fails to the surrounding tree if
+  it overruns, so a stalled model degrades to the fast path instead of freezing
+  the episode. Replace the deterministic <code class="language-python highlight"><span class="n">plan</span></code> with
+  <code class="language-python highlight"><span class="n">predict</span><span class="p">(</span><span class="s2">"observation -&gt; plan"</span><span class="p">)</span></code> and the timeout is what keeps it honest.</li>
+<li><strong><code class="language-python highlight"><span class="n">guard</span><span class="p">(</span><span class="n">expression</span><span class="p">)</span></code></strong> — a model-free predicate over the blackboard. Recovery
+  ("am I stuck repeating myself?") is decided deterministically, at frame speed,
+  with no model call. This is the direct answer to the benchmark's "get stuck
+  repeating the same move" failure mode.</li>
+<li><strong><code class="language-python highlight"><span class="n">sel</span><span class="p">(</span><span class="o">...</span><span class="p">)</span></code></strong> — try recovery first; if its guard fails, execute the plan. The
+  branch is chosen by guard truth, not by a model.</li>
+<li><strong>the blackboard</strong> — <code class="language-python highlight"><span class="n">observation</span></code>, <code class="language-python highlight"><span class="n">status</span></code>, <code class="language-python highlight"><span class="n">plan</span></code>, <code class="language-python highlight"><span class="n">tick</span></code>. This is the shared
+  memory that lets a slow plan steer many fast decisions. Values flow as
+  <code class="language-python highlight"><span class="n">ref</span><span class="p">(</span><span class="s2">"plan"</span><span class="p">)</span></code>; every write is provenance-tracked, so you can see exactly which
+  node produced what.</li>
+</ul>
+<p>Run it:</p>
+<div class="language-bash highlight"><pre><span></span><code>uv<span class="w"> </span>run<span class="w"> </span>jdsl<span class="w"> </span>show<span class="w"> </span>examples/game_agent.py<span class="w">     </span><span class="c1"># the structure, no execution</span>
+uv<span class="w"> </span>run<span class="w"> </span>jdsl<span class="w"> </span>run<span class="w">  </span>examples/game_agent.py<span class="w">     </span><span class="c1"># one episode; prints the blackboard</span>
+</code></pre></div>
+<p>The fast <code class="language-python highlight"><span class="n">assess</span></code>/<code class="language-python highlight"><span class="n">explore</span></code>/<code class="language-python highlight"><span class="n">act_on</span></code> tools are where your perception and reactive
+policy live. The loop around them does not change when you swap a table for a
+network.</p>
+<hr />
+<h2 id="5-the-perception-gap-and-how-to-bridge-it">5. The perception gap, and how to bridge it<a class="headerlink" href="#5-the-perception-gap-and-how-to-bridge-it" title="Permanent link">¤</a></h2>
+<p>JDSL's model leaves are text: <code class="language-python highlight"><span class="n">Predict</span></code> and <code class="language-python highlight"><span class="n">React</span></code> send text and parse text.
+Raw frames never enter the tree. That is the honest boundary. You bridge it with a
+<code class="language-python highlight"><span class="nd">@tool</span></code> that reduces a frame to structured, model-readable state:</p>
+<div class="language-python highlight"><pre><span></span><code><span class="nd">@tool</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">observe</span><span class="p">(</span><span class="n">obs</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Reduce one frame to the fields the tree branches on."""</span>
+    <span class="k">return</span> <span class="p">{</span>
+        <span class="s2">"hud"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"score"</span><span class="p">:</span> <span class="n">read_score</span><span class="p">(</span><span class="n">obs</span><span class="o">.</span><span class="n">image</span><span class="p">),</span> <span class="s2">"level"</span><span class="p">:</span> <span class="n">read_level</span><span class="p">(</span><span class="n">obs</span><span class="o">.</span><span class="n">image</span><span class="p">)},</span>
+        <span class="s2">"player"</span><span class="p">:</span> <span class="n">locate</span><span class="p">(</span><span class="n">obs</span><span class="o">.</span><span class="n">image</span><span class="p">,</span> <span class="s2">"player"</span><span class="p">),</span>
+        <span class="s2">"objects"</span><span class="p">:</span> <span class="p">[{</span><span class="s2">"id"</span><span class="p">:</span> <span class="n">i</span><span class="p">,</span> <span class="s2">"kind"</span><span class="p">:</span> <span class="n">k</span><span class="p">,</span> <span class="s2">"x"</span><span class="p">:</span> <span class="n">x</span><span class="p">,</span> <span class="s2">"y"</span><span class="p">:</span> <span class="n">y</span><span class="p">,</span> <span class="s2">"box"</span><span class="p">:</span> <span class="n">box</span><span class="p">}</span>
+                    <span class="k">for</span> <span class="n">i</span><span class="p">,</span> <span class="p">(</span><span class="n">k</span><span class="p">,</span> <span class="n">x</span><span class="p">,</span> <span class="n">y</span><span class="p">,</span> <span class="n">box</span><span class="p">)</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">detect</span><span class="p">(</span><span class="n">obs</span><span class="o">.</span><span class="n">image</span><span class="p">))],</span>
+        <span class="s2">"displacement"</span><span class="p">:</span> <span class="n">motion</span><span class="p">(</span><span class="n">obs</span><span class="o">.</span><span class="n">history</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">],</span> <span class="n">obs</span><span class="o">.</span><span class="n">image</span><span class="p">),</span>   <span class="c1"># how the screen moved</span>
+    <span class="p">}</span>
+</code></pre></div>
+<p>Now the model sees discrete fields, not a JPEG, and — crucially — the exact
+coordinate it needs is <em>already in the observation</em>, so projecting a choice back to
+a click is deterministic. This is also what makes the skill compilable: structured
+fields produce exact dataflow, which is what the compiler mines (section 6).</p>
+<p>Because the observation's pixels are the action coordinates, the reactive layer can
+often be simple: track a detected object, compute the offset from the viewport
+center or the agent sprite, and emit a <code class="language-python highlight"><span class="n">move</span></code>/<code class="language-python highlight"><span class="n">click</span></code>. Put that in <code class="language-python highlight"><span class="n">act_on</span></code> as a
+model-free tool and the slow lane only has to choose <em>which</em> object and <em>what</em>
+tactic — the part that is actually judgment.</p>
+<hr />
+<h2 id="6-distilling-play-into-fast-offline-policy">6. Distilling play into fast, offline policy<a class="headerlink" href="#6-distilling-play-into-fast-offline-policy" title="Permanent link">¤</a></h2>
+<p>This is the part competitors are least likely to build, and the part most aligned
+with the scoring and runtime constraints.</p>
+<p>The setup: a "teacher" player (a careful policy, a frontier model, or a replay you
+value) plays a game, and its decisions are captured as canonical traces. The
+compiler then mines the <em>reusable</em> structure — sequencing, exact dataflow, guards,
+recovery — and leaves only irreducible judgment as a small typed signature. What
+ships is a <code class="language-python highlight"><span class="o">.</span><span class="n">jdsl</span></code> package that runs with a tiny model or none.</p>
+<p><img alt="Capture, compile, run" src="../figures/capture-compile-run.svg" /></p>
+<p><code class="language-python highlight"><span class="n">examples</span><span class="o">/</span><span class="n">harness</span><span class="o">/</span><span class="n">game_capture</span><span class="o">.</span><span class="n">py</span></code> demonstrates the full spine on a stand-in game
+whose only genuine judgment is <em>which visible target to take</em>:</p>
+<div class="language-python highlight"><pre><span></span><code><span class="n">seq</span><span class="p">(</span>
+    <span class="n">store</span><span class="p">(</span><span class="n">act</span><span class="p">(</span><span class="n">sense</span><span class="p">),</span> <span class="s2">"observation"</span><span class="p">),</span>                 <span class="c1"># perception</span>
+    <span class="n">predict</span><span class="p">(</span><span class="s2">"observation -&gt; target_index"</span><span class="p">),</span>           <span class="c1"># the judgment</span>
+    <span class="n">store</span><span class="p">(</span><span class="n">act</span><span class="p">(</span><span class="n">collect</span><span class="p">,</span> <span class="n">target_id</span><span class="o">=</span><span class="n">chosen_id</span><span class="p">),</span> <span class="s2">"collected"</span><span class="p">),</span>  <span class="c1"># the copy</span>
+<span class="p">)</span>
+</code></pre></div>
+<p>Here <code class="language-python highlight"><span class="n">chosen_id</span></code> is the exact value the teacher copied out of the screen. The
+compiler's lineage stage notices the argument equals an element of the observed
+list, and rewrites the copy into a <strong>ref</strong>:</p>
+<div class="language-json highlight"><pre><span></span><code><span class="p">{</span><span class="nt">"target_id"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="nt">"ref"</span><span class="p">:</span><span class="w"> </span><span class="s2">"observation.targets[$target_index].id"</span><span class="p">}}</span>
+</code></pre></div>
+<p>The <code class="language-python highlight"><span class="err">$</span><span class="n">target_index</span></code> is symbolic: the runtime resolves it with the index the model
+chose. The model is asked only for the index; deterministic code copies the id.
+Measured on this prototype:</p>
+<table>
+<thead>
+<tr>
+<th>Metric</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Verification</td>
+<td>passed</td>
+</tr>
+<tr>
+<td>Replay coverage</td>
+<td><strong>1.0</strong></td>
+</tr>
+<tr>
+<td>Model burden (residual decisions)</td>
+<td><strong>0.33</strong> (one <code class="language-python highlight"><span class="n">predict</span></code>)</td>
+</tr>
+<tr>
+<td>Deterministic coverage</td>
+<td><strong>0.67</strong></td>
+</tr>
+<tr>
+<td>Exact dataflow refs</td>
+<td><strong>1</strong></td>
+</tr>
+</tbody>
+</table>
+<p>And the compiled package, run with a <em>different</em> small model on an <strong>unseen</strong> game,
+picks the right target:</p>
+<div class="language-bash highlight"><pre><span></span><code>$<span class="w"> </span>uv<span class="w"> </span>run<span class="w"> </span>python<span class="w"> </span>examples/harness/game_capture.py
+verification<span class="w"> </span>:<span class="w"> </span>passed<span class="w"> </span><span class="o">(</span>replay<span class="w"> </span>coverage<span class="w"> </span><span class="m">1</span>.0<span class="w"> </span><span class="o">)</span>
+capabilities<span class="w"> </span>:<span class="w"> </span><span class="o">[</span><span class="s1">'collect'</span>,<span class="w"> </span><span class="s1">'sense'</span><span class="o">]</span>
+model<span class="w"> </span>burden<span class="w"> </span>:<span class="w"> </span><span class="m">0</span>.3333<span class="w"> </span><span class="o">(</span>residual<span class="w"> </span>decisions<span class="w"> </span><span class="m">1</span><span class="w"> </span><span class="o">)</span>
+deterministic:<span class="w"> </span><span class="m">0</span>.6667
+dataflow<span class="w"> </span>refs:<span class="w"> </span><span class="m">1</span>
+played<span class="w">       </span>:<span class="w"> </span><span class="o">{</span><span class="s1">'collected'</span>:<span class="w"> </span><span class="s1">'G7-1'</span>,<span class="w"> </span><span class="s1">'value'</span>:<span class="w"> </span><span class="m">3</span><span class="o">}</span>
+</code></pre></div>
+<p>This is the whole thesis in miniature: a slow, careful play becomes a fixed
+<code class="language-python highlight"><span class="n">sense</span></code> → small <code class="language-python highlight"><span class="n">predict</span></code> → fixed <code class="language-python highlight"><span class="n">collect</span></code>, with the model copying nothing and
+choosing only the index. Scale that to a game's actual decisions — aim target,
+steering direction, item priority, ability selection — and the residual burden is
+what stays in the small model at evaluation time.</p>
+<p>The pipeline is the harness spine, and each stage is deterministic:</p>
+<div class="language-text highlight"><pre><span></span><code>capture → normalize → consolidate → staticize → verify → package
+</code></pre></div>
+<ul>
+<li><strong>normalize</strong> turns raw events into steps, annotating each argument with its
+  exact source path and symbolic index.</li>
+<li><strong>consolidate</strong> groups facts across episodes, counting support and
+  counterexamples into conservative evidence grades. A claim contradicted where it
+  applies is <em>contested</em> and never becomes a hard rule.</li>
+<li><strong>staticize</strong> builds Behavior IR from the modal successful trajectory:
+  constants, then verified refs, then fixed actions, and only the leftover
+  judgment as a model leaf.</li>
+<li><strong>verify</strong> replays the compiled refs and guards against the captured states; the
+  loader re-checks structure and digests before binding host tools.</li>
+</ul>
+<p>Packages are portable and code-free: restricted IR, typed signatures, safe guard
+expressions, references to named host capabilities. No arbitrary Python ships.</p>
+<hr />
+<h2 id="7-the-temporal-budget-is-the-real-design-constraint">7. The temporal budget is the real design constraint<a class="headerlink" href="#7-the-temporal-budget-is-the-real-design-constraint" title="Permanent link">¤</a></h2>
+<p><img alt="Reply latency versus the decision clock" src="../figures/temporal-budget.svg" /></p>
+<p>It helps to hold the arithmetic in your head. A decision model replying in ~80 ms
+lands at the next 200 ms point and keeps perfect cadence. A planner replying in
+~900 ms lands four points later — but it is <strong>not dropped</strong>, and because the fast
+lane kept acting, the episode never stalled. The plan simply becomes the input to
+the next decision instead of this one.</p>
+<p>Three consequences for a JDSL agent:</p>
+<ol>
+<li><strong>Wrap every model leaf in <code class="language-python highlight"><span class="n">timeout</span><span class="p">(</span><span class="o">...</span><span class="p">)</span></code>.</strong> A late reply should fail to a
+   deterministic fallback, not freeze the loop.</li>
+<li><strong>Reply at decision cadence; plan less often.</strong> The fast lane answers every
+   point; the slow lane updates the plan every few hundred milliseconds.</li>
+<li><strong>Make the fast lane always able to act.</strong> If it can move, aim, or <code class="language-python highlight"><span class="n">skip</span></code> on its
+   own, a slow or refused plan costs you a little, not the game. <code class="language-python highlight"><span class="n">skip</span></code> is a
+   first-class action for exactly this: reply <code class="language-python highlight"><span class="n">skip</span></code> to let the running inputs play
+   on while you think.</li>
+</ol>
+<p>A subtlety worth designing for: a refused or late reply is not wasted. Its reason
+arrives in <code class="language-python highlight"><span class="n">obs</span><span class="o">.</span><span class="n">last_action</span></code>, which is a perfect <code class="language-python highlight"><span class="n">guard</span></code> input for the next tick —
+"last action refused → try the recovery branch."</p>
+<hr />
+<h2 id="8-findings">8. Findings<a class="headerlink" href="#8-findings" title="Permanent link">¤</a></h2>
+<p>What the prototype actually taught us.</p>
+<ul>
+<li><strong>The control plane belongs in a tree, and the tree stays put.</strong> The loop shape —
+  <code class="language-python highlight"><span class="n">oneshot</span></code> brief, <code class="language-python highlight"><span class="n">repeat</span></code> tick, <code class="language-python highlight"><span class="n">timeout</span></code> plan, <code class="language-python highlight"><span class="n">sel</span></code> recover — did not change
+  when we swapped the deterministic planner for an LLM leaf. The thing you iterate
+  on is the leaves, not the control flow. That is the whole point of separating
+  procedure from judgment.</li>
+<li><strong>Model-free recovery is cheap and high-value.</strong> Stuck-detection as a <code class="language-python highlight"><span class="n">guard</span></code>
+  costs nothing and runs at frame speed. The benchmark calls this failure out
+  explicitly; a selector plus a guard addresses it without a model.</li>
+<li><strong>Structured observations make behavior compilable.</strong> When the frame is reduced
+  to discrete fields, the compiler can prove exact dataflow and delete the
+  copying. When the only signal is raw pixels, there is nothing to mine — so the
+  shape of your perception tool directly determines how much of the behavior can
+  be distilled.</li>
+<li><strong>The compiler is conservative by design, and that is a feature here.</strong> It only
+  promotes claims with support and no counterexamples where applicable. On a
+  28-hidden-game benchmark, a policy that over-claims is worse than one that
+  defers to a small model.</li>
+<li><strong>Verification is replay fidelity, not correctness.</strong> Passing replay means the
+  deterministic parts reproduce the traces they came from. Held-out evaluation is
+  separate — hence <code class="language-python highlight"><span class="n">held_out_fraction</span></code> exists in the compiler.</li>
+</ul>
+<p>What the prototype did <strong>not</strong> show, and we will not pretend otherwise: it never
+saw a real frame, never called a real model, and never trained a policy. It proves
+the architecture and the compilation path, on a stand-in game, end to end.</p>
+<hr />
+<h2 id="9-a-concrete-plan-for-one-submission">9. A concrete plan for one submission<a class="headerlink" href="#9-a-concrete-plan-for-one-submission" title="Permanent link">¤</a></h2>
+<p>A realistic mapping of these pieces onto the competition:</p>
+<ol>
+<li><strong>One shared tree, per-genre branches.</strong> A single <code class="language-python highlight"><span class="n">Agent</span></code> whose tree is the
+   five-stage loop, with <code class="language-python highlight"><span class="n">sel</span></code> branches gated by <code class="language-python highlight"><span class="n">check</span><span class="p">(</span><span class="s2">"genre"</span><span class="p">,</span> <span class="err">…</span><span class="p">)</span></code> /
+   <code class="language-python highlight"><span class="n">guard</span><span class="p">(</span><span class="o">...</span><span class="p">)</span></code> filled in from the brief. One instance, all 32 games, reset on the
+   <code class="language-python highlight"><span class="n">elapsed_s</span> <span class="err">→</span> <span class="mi">0</span></code> boundary.</li>
+<li><strong>A perception <code class="language-python highlight"><span class="nd">@tool</span></code></strong> that turns <code class="language-python highlight"><span class="n">obs</span><span class="o">.</span><span class="n">image</span></code> into HUD state, tracked objects,
+   and screen displacement. Bring a lightweight detector/embedder; it is the one
+   genuinely CV-shaped piece.</li>
+<li><strong>A reactive <code class="language-python highlight"><span class="nd">@tool</span></code></strong> for the fast lane: aim at a detected object, move toward
+   it, emit keys. Model-free; runs at decision cadence.</li>
+<li><strong>A bounded planner leaf</strong>: <code class="language-python highlight"><span class="n">timeout</span><span class="p">(</span><span class="n">predict</span><span class="p">(</span><span class="s2">"observation -&gt; tactic"</span><span class="p">),</span> <span class="n">seconds</span><span class="o">=</span><span class="err">…</span><span class="p">)</span></code>
+   or a <code class="language-python highlight"><span class="n">react</span></code> leaf for rare strategy calls. Never in the frame path.</li>
+<li><strong>An exploration tactic</strong> for unknown games: a <code class="language-python highlight"><span class="n">sel</span></code> over "known affordance →
+   use it" and "unknown → probe safely", gated by <code class="language-python highlight"><span class="n">guard</span></code> on the observation.</li>
+<li><strong>The harness in the loop.</strong> During practice on the four samples, capture plays,
+   <code class="language-python highlight"><span class="nb">compile</span></code> the reusable parts, and verify. Ship the deterministic skeleton with
+   your tuned leaves; keep only real judgment in the model.</li>
+</ol>
+<p>The two starter notebooks map cleanly onto this: the <strong>decision-model</strong> starter is
+the fast lane; the <strong>LLM</strong> starter is the slow lane. JDSL is the structure that
+keeps them from fighting over the clock.</p>
+<hr />
+<h2 id="10-honest-limits">10. Honest limits<a class="headerlink" href="#10-honest-limits" title="Permanent link">¤</a></h2>
+<ul>
+<li><strong>No vision.</strong> Model leaves are text; a frame must be reduced to fields by a host
+  tool. This is the single biggest gap and it is on you.</li>
+<li><strong>Synchronous interpreter.</strong> The runtime is a synchronous tree walk. The fast
+  lane should live outside it (its own thread or service) with JDSL as the slow
+  brain. <code class="language-python highlight"><span class="n">timeout</span></code> bounds the slow lane; it does not make JDSL real-time.</li>
+<li><strong><code class="language-python highlight"><span class="n">timeout</span></code> abandons, it does not kill.</strong> On overrun the worker is dropped (Python
+  cannot kill a thread), so keep timed leaves side-effect-free — read-only
+  perception and model calls, not input emission.</li>
+<li><strong>No learning.</strong> The compiler mines observed behavior; it does not train. The
+  frame→input policy is still yours to learn.</li>
+<li><strong>Verification is fidelity, not proof.</strong> Replay shows the compiled parts
+  reproduce their source traces; held-out games are the real test.</li>
+</ul>
+<hr />
+<h2 id="11-reproduce-it">11. Reproduce it<a class="headerlink" href="#11-reproduce-it" title="Permanent link">¤</a></h2>
+<div class="language-bash highlight"><pre><span></span><code><span class="c1"># the outer loop (deterministic, no key)</span>
+uv<span class="w"> </span>run<span class="w"> </span>jdsl<span class="w"> </span>show<span class="w"> </span>examples/game_agent.py
+uv<span class="w"> </span>run<span class="w"> </span>jdsl<span class="w"> </span>run<span class="w">  </span>examples/game_agent.py
+
+<span class="c1"># capture -&gt; compile -&gt; run onto an unseen game</span>
+uv<span class="w"> </span>run<span class="w"> </span>python<span class="w"> </span>examples/harness/game_capture.py
+
+<span class="c1"># inspect the compiled policy (the script prints its temp path, or re-export one)</span>
+uv<span class="w"> </span>run<span class="w"> </span>python<span class="w"> </span>examples/harness/game_capture.py
+
+<span class="c1"># the tests for both</span>
+uv<span class="w"> </span>run<span class="w"> </span>pytest<span class="w"> </span>test/test_game_agent_example.py<span class="w"> </span>-q
+</code></pre></div>
+<p>Files:</p>
+<div class="language-text highlight"><pre><span></span><code>examples/game_agent.py                 the two-speed outer loop
+examples/harness/game_capture.py       capture -&gt; compile -&gt; run
+test/test_game_agent_example.py        structure, recovery, bounded episode, distillation
+docs/blog/figures/                     the diagrams in this post
+</code></pre></div>
+<p>The takeaway, if you remember one line: <strong>let the tree own the clock and the
+procedure, let the model own only the judgment, and compile the procedure so the
+model does less of it under time pressure.</strong></p>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8z"/></svg>
+  Back to top
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+    
+      
+      <nav class="md-footer__inner md-grid" aria-label="Footer" >
+        
+          
+          <a href="../../developer/publishing/" class="md-footer__link md-footer__link--prev" aria-label="Previous: Publishing">
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+            </div>
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                Previous
+              </span>
+              <div class="md-ellipsis">
+                Publishing
+              </div>
+            </div>
+          </a>
+        
+        
+      </nav>
+    
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "../..", "features": ["announce.dismiss", "content.action.edit", "content.action.view", "content.code.annotate", "content.code.copy", "content.tooltips", "navigation.footer", "navigation.indexes", "navigation.sections", "navigation.expand", "navigation.top", "navigation.path", "search.highlight", "search.suggest", "toc.follow", "toc.integrate"], "search": "../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
+    
+    
+      <script src="../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      
+        <script src="../../javascripts/ascii-glitch.js"></script>
+      
+    
+  </body>
+</html>
