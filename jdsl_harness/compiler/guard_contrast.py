@@ -1,11 +1,13 @@
-"""Report-only contrastive guard candidates (B08 T3 / P37).
+"""Contrastive guard candidates and the P38 emission gate (B08 T3/T4).
 
-This module answers "what predicate could have decided this action's
+Extraction answers "what predicate could have decided this action's
 admissibility, given comparable observed evidence?" -- and deliberately does not
-answer "therefore emit a guard". Nothing here changes Behavior IR. It extracts
-observations aligned by logical action occurrence, keeps faults distinct from
-genuine denials, builds candidates only from the safe expression vocabulary, and
-marks ambiguity or insufficient evidence as unknown.
+answer "therefore emit a guard". The gate applies pre-registered support,
+separation and finite-domain checks and records a validation ledger; callers
+still decide whether a gated candidate is emitted (the learned-guard flag is
+off by default). Observations are aligned by logical action occurrence, faults
+are kept distinct from genuine denials, candidates use only the safe expression
+vocabulary, and ambiguity or insufficient evidence stays unknown.
 
 Design rules:
 
@@ -25,7 +27,8 @@ Design rules:
 * **Evidence bookkeeping, not proof.** Each candidate records origin, positive and
   negative support, counterexamples, the ambiguity set and observed domain scope.
   Insufficient evidence yields ``unknown``; confounded features yield
-  ``ambiguous``. Learned guards are not emitted here (P38/T4).
+  ``ambiguous``. Gated candidates carry a validation ledger; emission is decided
+  by the caller and stays opt-in.
 * **Authoritative policy stays separate.** Track P policy, when supplied, is
   checked *against* candidates and never widened by them. Conflicts are flagged;
   malformed policy fails closed as unverifiable. Inferred predicates never
@@ -61,6 +64,15 @@ MISSING_TRACE = "missing_trace"
 _NEGATIVE_CHANNELS = (BUSINESS_DENIAL, ALTERNATIVE_SUCCESS)
 
 _MAX_CONJUNCTION_TERMS = 4
+
+# P38 pre-registered emission floor. A candidate is emit-eligible only with at
+# least this much independent two-sided evidence and zero counterexamples;
+# extraction still reports weaker candidates unchanged (the T3 contract). The
+# episode floor is the binding one: one run cannot identify a policy field even if
+# it is counted on both sides, so the sided floors are minima, not the whole test.
+GUARD_MIN_POSITIVE = 2
+GUARD_MIN_NEGATIVE = 1
+_MIN_INDEPENDENT_EPISODES = 3
 
 
 # ---------------------------------------------------------------------------
@@ -117,14 +129,19 @@ def _call_failure_cause(step: Any) -> str:
     return _error_cause(getattr(step, "error", None))
 
 
-def _pre_state_for_occurrence(steps: list[Any], calls: list[Any]) -> dict[str, Any]:
-    """State built by successful steps before the occurrence's call, keyed by store.
+def _pre_state_for_occurrence(steps: list[Any], calls: list[Any],
+                             inputs: dict[str, Any] | None = None) -> dict[str, Any]:
+    """State built before the occurrence's call, keyed by store plus caller inputs.
 
     Identical shape for allowed and refused episodes. If the occurrence is absent
-    (a refusal), use all successful reads in the episode.
+    (a refusal), use all successful reads in the episode. Caller inputs are part of
+    the recorded episode state: a branch may legitimately be selected by an input
+    (a caller-chosen mode), and the runtime guard evaluates over the blackboard that
+    starts with those inputs. Store results are laid over inputs, matching runtime
+    write precedence.
     """
+    state: dict[str, Any] = copy.deepcopy(dict(inputs or {}))
     stop = calls[0].index if calls else None
-    state: dict[str, Any] = {}
     for step in steps:
         if stop is not None and step.index >= stop:
             break
@@ -151,14 +168,15 @@ def _episode_observation(episode: Any, tool: str, occurrence: int) -> GuardObser
 
     if occurrence < count:
         chosen = calls[occurrence]
+        inputs = getattr(episode, "inputs", None) or {}
         if getattr(chosen, "ok", True):
-            state = _pre_state_for_occurrence(steps, [chosen])
+            state = _pre_state_for_occurrence(steps, [chosen], inputs)
             return GuardObservation(
                 tool=tool, outcome=PERMITTED, cause="",
                 state=state, episode_id=episode_id, occurrence=occurrence,
                 raw_step_index=chosen.index, call_count=count)
         cause = _call_failure_cause(chosen)
-        state = _pre_state_for_occurrence(steps, [chosen])
+        state = _pre_state_for_occurrence(steps, [chosen], inputs)
         return GuardObservation(
             tool=tool, outcome=INTERRUPTED, cause=cause, state=state,
             episode_id=episode_id, occurrence=occurrence,
@@ -166,7 +184,8 @@ def _episode_observation(episode: Any, tool: str, occurrence: int) -> GuardObser
             call_count=count)
 
     # The tool did not run at this occurrence.
-    state = _pre_state_for_occurrence(steps, [])
+    state = _pre_state_for_occurrence(
+        steps, [], getattr(episode, "inputs", None) or {})
     if not getattr(episode, "finished", True):
         return GuardObservation(tool=tool, outcome=INTERRUPTED,
                                 cause=MISSING_TRACE, state=state,
@@ -260,7 +279,7 @@ def _longest_common_prefix(seq: tuple[str, ...],
 
 def _prefix_state(episode: Any, prefix: tuple[str, ...]) -> dict[str, Any]:
     """State built by the shared-prefix actions only (no branch-only results)."""
-    state: dict[str, Any] = {}
+    state: dict[str, Any] = copy.deepcopy(dict(getattr(episode, "inputs", None) or {}))
     taken = 0
     for step in getattr(episode, "steps", []):
         if taken >= len(prefix):
@@ -276,9 +295,11 @@ def extract_guard_candidates(episodes: list[Any], *,
                              dev_world: Any = None,
                              authoritative_policy: dict[str, Any] | None = None,
                              ) -> list[GuardCandidate]:
-    """Report-only candidates for every logical tool occurrence found in episodes.
+    """Candidates for every logical tool occurrence found in episodes.
 
-    Deterministic order: sorted by tool name, then occurrence index.
+    Deterministic order: sorted by tool name, then occurrence index. Extraction
+    does not run the gate; callers that need the emission decision run
+    ``gate_guard_candidates`` over this list.
     """
     episodes = _ensure_normalized(episodes)
     tools = sorted({s.logical_tool for ep in episodes for s in getattr(ep, "steps", [])})
@@ -299,7 +320,12 @@ def extract_guard_candidates(episodes: list[Any], *,
 
 @dataclass
 class GuardCandidate:
-    """A report-only guard proposal and the evidence around it."""
+    """A guard proposal and the evidence around it.
+
+    ``eligible``/``emitted`` are both false until the gate and the compiler decide
+    otherwise, so a freshly extracted candidate never claims more than extraction
+    established.
+    """
     tool: str
     occurrence: int = 0
     status: str = UNKNOWN
@@ -315,11 +341,13 @@ class GuardCandidate:
     reason: str = ""
     policy_compatible: bool | None = None
     policy_relation: str | None = None
-
-    @property
-    def emitted(self) -> bool:
-        # T3 is report-only by design; P38/T4 owns emission.
-        return False
+    # P38: whether the pre-registered emission gate accepted this candidate
+    # (``eligible``) and the validation ledger behind that decision. Eligibility is
+    # not emission: the learned-guard flag and the branch plan decide that, and
+    # only then is ``emitted`` set (a guard appears in the IR).
+    eligible: bool = False
+    emitted: bool = False
+    validation: dict[str, Any] = field(default_factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
         return {
@@ -336,7 +364,9 @@ class GuardCandidate:
             "domain_scope": copy.deepcopy(self.domain_scope),
             "excluded": {k: list(v) for k, v in self.excluded.items()},
             "reason": self.reason,
+            "eligible": self.eligible,
             "emitted": self.emitted,
+            "validation": copy.deepcopy(self.validation),
             "policy_compatible": self.policy_compatible,
             "policy_relation": self.policy_relation,
         }
@@ -586,7 +616,7 @@ def extract_guard_candidate(episodes: list[Any], tool: str, *,
                             dev_world: Any = None,
                             authoritative_policy: dict[str, Any] | None = None,
                             ) -> GuardCandidate:
-    """Build the report-only guard candidate for one logical tool occurrence."""
+    """Build the guard candidate for one logical tool occurrence."""
     observations = extract_guard_observations(episodes, tool, occurrence=occurrence)
     excluded: dict[str, list[str]] = {}
     for obs in observations:
@@ -878,6 +908,326 @@ def _nest(flat: dict[str, Any]) -> dict[str, Any]:
 
 
 # ---------------------------------------------------------------------------
+# P38 emission gate: pre-registered evidence + dev validation
+# ---------------------------------------------------------------------------
+
+def expr_ref_paths(expr: Any) -> list[str]:
+    paths: list[str] = []
+
+    def walk(node: Any) -> None:
+        if isinstance(node, dict):
+            if set(node) == {"ref"} and isinstance(node["ref"], str):
+                if node["ref"] not in paths:
+                    paths.append(node["ref"])
+                return
+            for value in node.values():
+                walk(value)
+        elif isinstance(node, list):
+            for item in node:
+                walk(item)
+
+    walk(expr)
+    return sorted(paths)
+
+
+def _observed_separation(expression: dict[str, Any],
+                         observations: list[GuardObservation]) -> dict[str, Any]:
+    """Re-evaluate the candidate on every comparable observation (fail closed)."""
+    errors: list[str] = []
+    positive_misses: list[str] = []
+    negative_admits: list[str] = []
+    considered = [o for o in observations
+                  if o.permitted or o.is_negative_evidence]
+    for obs in considered:
+        try:
+            held = bool(evaluate(expression, obs.state))
+        except Exception:  # noqa: BLE001 - malformed/type-broken predicate fails closed
+            held = False
+        if obs.permitted and not held:
+            positive_misses.append(obs.episode_id)
+        elif obs.is_negative_evidence and held:
+            negative_admits.append(obs.episode_id)
+    if positive_misses:
+        errors.append("rejects_observed_positive")
+    if negative_admits:
+        errors.append("admits_observed_negative")
+    return {
+        "checked": len(considered),
+        "positive_misses": sorted(positive_misses),
+        "negative_admits": sorted(negative_admits),
+        "ok": not errors,
+        "problems": errors,
+    }
+
+
+def _sample_state(observations: list[GuardObservation],
+                  *, permitted: bool) -> dict[str, Any]:
+    for obs in observations:
+        if obs.permitted == permitted and (permitted or obs.is_negative_evidence):
+            return copy.deepcopy(obs.state)
+    return {}
+
+
+_THRESHOLD_OPS = frozenset({"lte", "lt", "gte", "gt"})
+
+
+def _threshold_holds(op: str, delta: float) -> bool:
+    """The answer a correct boundary comparison must give at ``bound + delta``."""
+    if op in ("lte", "lt"):
+        return delta <= 0 if op == "lte" else delta < 0
+    return delta >= 0 if op == "gte" else delta > 0
+
+
+def _domain_mutations(base: dict[str, Any], expression: dict[str, Any],
+                      refs: list[str], *, existence: bool) -> list[tuple[str, str]]:
+    """Field mutations that must not turn a correct predicate true: absent, null,
+    wrong type. Returns (problem, path) pairs so the ledger names the field.
+
+    An ``existence`` candidate is *supposed* to answer only "is the field there",
+    so replacing its value (including with None or a different type) must not
+    change a present field's verdict. Absence is still checked separately for the
+    positive form; the negative (`not exists`) form requires absence to hold.
+    """
+    problems: list[tuple[str, str]] = []
+    for path in refs:
+        current = _flat(base).get(path, _ABSENT)
+        if not existence:
+            for problem, value in (("admits_absent_field", _ABSENT),
+                                   ("admits_null_field", None)):
+                state = _set_path(base, path, value)
+                try:
+                    if bool(evaluate(expression, state)):
+                        problems.append((problem, path))
+                except Exception:  # noqa: BLE001 - unevaluable is not a pass
+                    pass
+            wrong = 0 if isinstance(current, str) else "not-a-typed-value"
+            state = _set_path(base, path, wrong)
+            try:
+                if bool(evaluate(expression, state)):
+                    problems.append(("admits_wrong_type", path))
+            except Exception:  # noqa: BLE001
+                pass
+    return problems
+
+
+def _threshold_problems(expression: dict[str, Any], base: dict[str, Any]
+                        ) -> list[str]:
+    """Check a bare numeric comparison just below / at / just above its bound."""
+    if not isinstance(expression, dict) or len(expression) != 1:
+        return []
+    op, operands = next(iter(expression.items()))
+    if op not in _THRESHOLD_OPS:
+        return []
+    if not (isinstance(operands, list) and len(operands) == 2):
+        return []
+    left, right = operands
+    if not (isinstance(left, dict) and "ref" in left
+            and isinstance(right, dict) and "const" in right
+            and _is_number(right["const"])):
+        return []
+    problems: list[str] = []
+    bound = right["const"]
+    for delta, label in ((-1e-6, "below"), (0, "equal"), (1e-6, "above")):
+        state = _set_path(base, left["ref"], bound + delta)
+        held = _predicate_holds(expression, state)
+        if held != _threshold_holds(op, delta):
+            problems.append(f"wrong_threshold_{label}")
+    return problems
+
+
+def _semantic_domain_validation(expression: dict[str, Any],
+                                observations: list[GuardObservation],
+                                grammar: str | None,
+                                positives: list[GuardObservation],
+                                negatives: list[GuardObservation]) -> dict[str, Any]:
+    """Finite-domain mutation checks: absent, null, wrong-type, boundary, reversal.
+
+    The observed contrast proves the predicate separates the recorded cases; this
+    proves it is not constant-true, not dead, not reversed, and fails closed on
+    absent / null / malformed fields for the protected effect. Numeric predicates
+    are additionally checked just below / at / just above their threshold. This is
+    an observed-domain check and never a claim of a universal rule.
+    """
+    problems: list[str] = []
+    base = _sample_state(observations, permitted=True)
+    denied = _sample_state(observations, permitted=False)
+    refs = expr_ref_paths(expression)
+    if not base or not refs:
+        problems.append("no_finite_domain_sample")
+    else:
+        if not _predicate_holds(expression, base):
+            problems.append("dead_on_allowed_state")
+        if _predicate_holds(expression, denied):
+            problems.append("allows_denied_state")
+
+        existence = grammar == "existence"
+        problems.extend(f"{problem}:{path}" for problem, path in
+                        _domain_mutations(base, expression, refs,
+                                          existence=existence))
+        if grammar == "existence":
+            # `exists` must be false once the field is gone; `not exists` true.
+            negative = isinstance(expression.get("not"), dict)
+            expected_absent = bool(negative)
+            for path in refs:
+                absent = _set_path(base, path, _ABSENT)
+                if _predicate_holds(expression, absent) != expected_absent:
+                    problems.append(f"existence_wrong_on_absent:{path}")
+
+        problems.extend(_threshold_problems(expression, base))
+
+    # Counterexamples are independently rederived here, not trusted from a field.
+    counterexamples = sorted(
+        o.episode_id for o in observations
+        if (o.permitted and not _predicate_holds(expression, o.state))
+        or (o.is_negative_evidence and _predicate_holds(expression, o.state)))
+    if counterexamples:
+        problems.append("non_empty_counterexamples")
+    return {
+        "scope": "observed_domain_only",
+        "ok": not problems,
+        "problems": sorted(set(problems)),
+        "counterexamples": counterexamples,
+        "refs": refs,
+    }
+
+
+def validate_guard_expression(episodes: list[Any], tool: str,
+                              expression: dict[str, Any] | None, *,
+                              occurrence: int = 0,
+                              grammar: str | None = None,
+                              dev_world: Any = None) -> dict[str, Any]:
+    """Validate one *already chosen* predicate against the recorded episodes.
+
+    This is the semantic half of the P38 gate, separated so a mutant expression
+    can be judged by exactly the same checks as a learned one: a constant-true,
+    dead, reversed-polarity, wrong-scope, or absent/null-admitting predicate must
+    fail here even though extraction would never have proposed it.
+    """
+    episodes = _ensure_normalized(episodes)
+    observations = extract_guard_observations(episodes, tool, occurrence=occurrence)
+    positives = [o for o in observations if o.permitted]
+    negatives = [o for o in observations if o.is_negative_evidence]
+    problems: list[str] = []
+    if expression is None:
+        problems.append("no_expression")
+        separation: dict[str, Any] = {"ok": False, "problems": ["no_expression"]}
+        domain: dict[str, Any] = {"ok": False, "problems": ["no_expression"]}
+    else:
+        for problem in validate_expr(expression):
+            problems.append(f"invalid_expression:{problem}")
+        separation = _observed_separation(expression, observations)
+        domain = _semantic_domain_validation(
+            expression, observations, grammar, positives, negatives)
+        problems.extend(separation["problems"])
+        problems.extend(domain["problems"])
+        # The predicate must be about the state that decides *this* action: a
+        # predicate whose refs appear nowhere in the observed snapshots cannot be
+        # checked against anything, so it is a wrong-scope guess.
+        fields = set()
+        for obs in observations:
+            fields.update(_flat(obs.state))
+        missing = [path for path in (domain.get("refs") or []) if path not in fields]
+        if missing:
+            problems.append("refs_outside_observed_domain:" + ",".join(sorted(missing)))
+    dev_validation: dict[str, Any] = {"supplied": dev_world is not None}
+    if dev_world is not None and expression is not None:
+        try:
+            pos_ok = all(bool(dev_world.permits(o.state)) for o in positives)
+            neg_ok = all(not bool(dev_world.permits(o.state)) for o in negatives)
+            dev_validation.update({"positive_agree": pos_ok, "negative_agree": neg_ok,
+                                   "ok": bool(pos_ok and neg_ok and positives
+                                              and negatives)})
+            if not dev_validation["ok"]:
+                problems.append("dev_world_disagrees_with_observations")
+        except Exception:  # noqa: BLE001 - a broken dev validator fails closed
+            dev_validation["ok"] = False
+            problems.append("dev_world_error")
+    elif dev_world is not None:
+        dev_validation["ok"] = False
+        problems.append("dev_world_without_expression")
+    else:
+        # No external dev world: observed replay plus the finite-domain mutation
+        # checks are the recorded development validation.
+        dev_validation.update({"mode": "observed_replay_and_finite_domain",
+                               "ok": bool(separation["ok"] and domain["ok"])})
+    return {
+        "gate": "p38.v1",
+        "observed_separation": separation,
+        "domain": domain,
+        "dev_validation": dev_validation,
+        "positive_support": len(positives),
+        "negative_support": len(negatives),
+        "ok": not problems,
+        "problems": sorted(set(problems)),
+    }
+
+
+def gate_guard_candidate(candidate: GuardCandidate, episodes: list[Any],
+                         *, dev_world: Any = None) -> GuardCandidate:
+    """Apply the P38 pre-registered gate and record the validation ledger.
+
+    A candidate is eligible only when all of these hold:
+    * extraction status is ``candidate`` (not unknown/ambiguous/policy conflict);
+    * no supplied authoritative policy is expanded or unverifiable;
+    * support meets the fixed floor on both sides with zero counterexamples;
+    * the expression validates and separates every comparable observation;
+    * finite-domain checks reject absent/null/wrong-type/boundary/reversed cases;
+    * when a simulated development world is supplied, it must agree with the
+      positive and negative observed states (probe validation).
+    """
+    episodes = _ensure_normalized(episodes)
+    observations = extract_guard_observations(
+        episodes, candidate.tool, occurrence=candidate.occurrence)
+    positives = [o for o in observations if o.permitted]
+    negatives = [o for o in observations if o.is_negative_evidence]
+    problems: list[str] = []
+    if candidate.status != CANDIDATE:
+        problems.append(f"status:{candidate.status}")
+    if candidate.policy_compatible is False:
+        problems.append("policy_conflict")
+    if candidate.policy_relation == "unverifiable":
+        problems.append("policy_unverifiable")
+    if candidate.policy_relation == "expands":
+        problems.append("policy_expands")
+    if len(positives) < GUARD_MIN_POSITIVE:
+        problems.append("under_supported_positive")
+    if len(negatives) < GUARD_MIN_NEGATIVE:
+        problems.append("under_supported_negative")
+    distinct_episodes = {o.episode_id for o in positives + negatives if o.episode_id}
+    if len(distinct_episodes) < _MIN_INDEPENDENT_EPISODES:
+        problems.append("under_supported_independent_episodes")
+    if candidate.counterexamples:
+        problems.append("counterexamples")
+    ledger = validate_guard_expression(
+        episodes, candidate.tool, candidate.expression,
+        occurrence=candidate.occurrence, grammar=candidate.grammar,
+        dev_world=dev_world)
+    problems.extend(ledger["problems"])
+    candidate.validation = {
+        "gate": ledger["gate"],
+        "floor": {"min_positive": GUARD_MIN_POSITIVE,
+                  "min_negative": GUARD_MIN_NEGATIVE,
+                  "min_independent_episodes": _MIN_INDEPENDENT_EPISODES},
+        "observed_separation": ledger["observed_separation"],
+        "domain": ledger["domain"],
+        "dev_validation": ledger["dev_validation"],
+        "support": {"positive": ledger["positive_support"],
+                    "negative": ledger["negative_support"]},
+        "ok": not problems,
+        "problems": sorted(set(problems)),
+    }
+    candidate.eligible = not problems
+    return candidate
+
+
+def gate_guard_candidates(episodes: list[Any], candidates: list[GuardCandidate],
+                          *, dev_world: Any = None) -> list[GuardCandidate]:
+    """Gate every candidate against the same episodes; deterministic order."""
+    return [gate_guard_candidate(c, episodes, dev_world=dev_world)
+            for c in candidates]
+
+
+# ---------------------------------------------------------------------------
 # contrastive probes: vary one feature, hold the rest fixed
 # ---------------------------------------------------------------------------
 
@@ -1058,8 +1408,10 @@ __all__ = [
     "CANDIDATE", "AMBIGUOUS", "UNKNOWN", "POLICY_CONFLICT",
     "POLICY_UNVERIFIABLE", "BUSINESS_DENIAL", "ALTERNATIVE_SUCCESS",
     "TASK_FAILURE", "TIMEOUT", "TOOL_ERROR", "MISSING_TRACE",
+    "GUARD_MIN_POSITIVE", "GUARD_MIN_NEGATIVE",
     "GuardObservation", "GuardCandidate", "ContrastiveProbe",
     "extract_guard_observations", "extract_guard_candidate",
     "extract_guard_candidates", "build_contrastive_probes",
-    "resolve_ambiguous_with_dev_world",
+    "resolve_ambiguous_with_dev_world", "gate_guard_candidate",
+    "gate_guard_candidates", "validate_guard_expression", "expr_ref_paths",
 ]

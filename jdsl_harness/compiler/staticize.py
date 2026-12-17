@@ -23,6 +23,7 @@ from jdsl.ir.schema import (
     IRAction,
     IRGuard,
     IRNode,
+    IROptional,
     IRPredict,
     IRSelector,
     IRSequence,
@@ -37,6 +38,7 @@ from jdsl_harness.compiler.admissibility import (
 )
 from jdsl_harness.compiler.candidates import ACTION, DATAFLOW, GUARD, RECOVERY
 from jdsl_harness.compiler.consolidate import E1, E2, E3, E4, Candidate
+from jdsl_harness.compiler.guard_contrast import GuardCandidate, expr_ref_paths
 from jdsl_harness.compiler.model import CompilerModel, HeuristicCompilerModel
 from jdsl_harness.compiler.normalize import NormEpisode, NormStep, slug, synth_node_id, synth_store
 from jdsl_harness.compiler.residual_infer import (
@@ -64,7 +66,9 @@ def staticize(episodes: list[NormEpisode], candidates: list[Candidate], *,
               compiler_model_id: str | None = None,
               infer_residuals: bool = False,
               residual_flags: list[ResidualFlag] | None = None,
-              infer_admissibility: bool = False) -> CompiledBehavior:
+              infer_admissibility: bool = False,
+              guard_candidates: list[GuardCandidate] | None = None,
+              ) -> CompiledBehavior:
     model = model or HeuristicCompilerModel()
     plan = _skeleton_plan(episodes)
     if plan["kind"] == "empty":
@@ -99,6 +103,11 @@ def staticize(episodes: list[NormEpisode], candidates: list[Candidate], *,
     # Default off, like residual inference: a wrong requirement silently refuses
     # legitimate work, so this is opt-in until the benchmark holds.
     requirements = _requirements_by_tool(episodes) if infer_admissibility else {}
+    # B08 T4 (P38): learned guards. Only candidates the gate marked eligible are
+    # used, and only to fence the branch-specific tail they were learned from.
+    split = plan.get("split")
+    branch_start: int | None = None
+    guarded = _branch_guard(steps, split, guard_candidates)
 
     n_deterministic = 0
     n_model = 0
@@ -114,6 +123,12 @@ def staticize(episodes: list[NormEpisode], candidates: list[Candidate], *,
                                              rationale_summary="residual semantic decision"))
             n_model += 1
             caps.update(sig.tools)
+
+        if guarded is not None and branch_start is None and i >= split:
+            # The guarded tail starts at the split itself, after any shared-prefix
+            # work and the residual decisions that precede it. Everything from this
+            # point is wrapped, so no branch-only action can escape the guard.
+            branch_start = len(children)
 
         # a verified guard scoped before this tool
         for gcand in guards.get(step.logical_tool, []):
@@ -177,6 +192,47 @@ def staticize(episodes: list[NormEpisode], candidates: list[Candidate], *,
         n_model += 1
         caps.update(sig.tools)
 
+    # B08 T4 (P38): fence the branch-specific tail with the learned predicate.
+    #
+    # The guard controls every branch-only action at once by wrapping the subtree
+    # in `optional(sequence(guard, tail...))`: when the predicate holds the tail
+    # runs, and when it does not the tail is skipped and the run still succeeds.
+    # That preserves the refusal branch (the observed clean run that stopped
+    # before the effect) without inventing an alternate action, and the effect is
+    # never reached on a denied state. The shared prefix stays outside the wrap so
+    # the data the guard reads is still fetched on both branches.
+    if guarded is not None and branch_start is not None and branch_start < len(children):
+        gnode = IRGuard(type="guard", id=f"guard_{guarded.tool}_learned".replace(".", "_"),
+                        expression=dict(guarded.expression or {}))
+        tail = children[branch_start:]
+        children = [
+            *children[:branch_start],
+            IROptional(type="optional", id=f"when_{guarded.tool}",
+                       child=IRSequence(type="sequence",
+                                        id=f"{guarded.tool}_branch".replace(".", "_"),
+                                        children_=[gnode, *tail])),
+        ]
+        # `eligible` is the gate's verdict; `emitted` now means what it says: this
+        # candidate's predicate is in the IR, controlling the branch-only actions.
+        guarded.emitted = True
+        stats_guard = {
+            "status": "emitted",
+            "tool": guarded.tool,
+            "occurrence": guarded.occurrence,
+            "expression": dict(guarded.expression or {}),
+            "support": {"positive": guarded.positive_support,
+                        "negative": guarded.negative_support},
+            "scope": guarded.domain_scope.get("scope"),
+            "validation": dict(guarded.validation),
+        }
+        provenance.append(NodeProvenance(
+            node_id=gnode.id or "", behavior_candidate=None, evidence_grade="E2",
+            source_episodes=list(guarded.domain_scope.get("episodes", [])),
+            compiler_model=compiler_model_id,
+            rationale_summary=(
+                f"learned guard candidate, support={guarded.positive_support}/"
+                f"{guarded.negative_support}, gate={guarded.validation.get('gate')}")))
+
     root = IRSequence(type="sequence", id=f"{name}_flow", children_=children)
     ir = BehaviorIR(root=root, signatures=signatures)
     _bind_selection_leaves(ir)
@@ -192,6 +248,21 @@ def staticize(episodes: list[NormEpisode], candidates: list[Candidate], *,
     }
     if plan["kind"] == "branches":
         stats.update(plan["branch_stats"])
+        # B08 T4: only an emitted guard may settle the branch choice; otherwise it
+        # stays explicitly unresolved and unseen branches escalate.
+        if guarded is not None and branch_start is not None:
+            stats["branch_choice"] = {
+                "status": "guarded",
+                "distinguished_by": list(guarded.origin.get("fields") or []),
+                "branch_input": None,
+                "guard": guarded.expression,
+                "on_unseen_branch": "escalate",
+                "reason": "evidence-backed predicate controls the branch-only actions",
+            }
+            for branch in stats.get("branches", []):
+                if branch["branch_actions"]:
+                    branch["guard"] = guarded.expression
+            stats["learned_guard"] = stats_guard
     return CompiledBehavior(ir=ir, provenance=provenance, stats=stats,
                             required_capabilities=sorted(caps))
 
@@ -299,6 +370,7 @@ def _skeleton_plan(episodes: list[NormEpisode]) -> dict[str, Any]:
                 "kind": "branches",
                 "skeleton": long_ep,
                 "steps": steps,
+                "split": split,
                 "decisions": decisions,
                 "branch_stats": {
                     "shared_actions": shared,
@@ -610,6 +682,66 @@ def _prov(node_id: str | None, cand: Candidate, compiler_model_id: str | None) -
         rationale_summary=f"{cand.type} candidate, support={cand.evidence.support}, "
                           f"counterexamples={cand.evidence.counterexamples}",
     )
+
+
+def _branch_guard(steps: list[NormStep], split: int | None,
+                  candidates: list[GuardCandidate] | None) -> GuardCandidate | None:
+    """Pick the one learned guard allowed to fence the branch-only tail.
+
+    The predicate must (a) be gate-eligible, (b) be a candidate for a branch-only
+    occurrence, and (c) be readable before the tail runs -- a ref rooted in a store
+    the branch itself writes would only be true after that write, which is an
+    after-write check, not a precondition. A guard failing (c) is reported as
+    unemitted rather than relocated.
+
+    One guard fences the whole tail, so every branch-only occurrence that has an
+    eligible predicate must agree on it. Disagreeing predicates mean the branch has
+    more structure than the guard can express; emitting the first one would fence
+    the rest with the wrong condition, so nothing is emitted.
+    """
+    if split is None or not candidates or split >= len(steps):
+        return None
+    tail = steps[split:]
+    occurrences_all = _occurrence_index(steps)
+    branch_stores = {step.store for step in tail if step.store}
+    eligible = {(c.tool, c.occurrence): c for c in candidates if c.eligible}
+    found = [eligible[key] for key in occurrences_all[split:] if key in eligible]
+    if not found:
+        return None
+    expressions = {_stable(c.expression) for c in found}
+    first = found[0]
+    if len(expressions) > 1 or _refs_written_in_branch(first.expression, branch_stores):
+        return None
+    return first
+
+
+def _occurrence_index(steps: list[NormStep]) -> list[tuple[str, int]]:
+    """(tool, occurrence) for each step, the key guard candidates carry."""
+    seen: dict[str, int] = {}
+    keys: list[tuple[str, int]] = []
+    for step in steps:
+        count = seen.get(step.logical_tool, 0)
+        keys.append((step.logical_tool, count))
+        seen[step.logical_tool] = count + 1
+    return keys
+
+
+def _refs_written_in_branch(expression: Any, stores: set[str]) -> list[str]:
+    """Refs whose root is a store written inside the guarded branch.
+
+    A learned guard is a precondition of the effect, so it must be evaluable
+    before the branch runs. Refs rooted in a store the branch itself writes can
+    only be true after that write, which would make the guard a check on the
+    action's own result rather than a gate in front of it.
+    """
+    if not stores:
+        return []
+    written: list[str] = []
+    for path in expr_ref_paths(expression):
+        root = path.split(".", 1)[0]
+        if root in stores and path not in written:
+            written.append(path)
+    return sorted(written)
 
 
 __all__ = ["CompiledBehavior", "staticize"]

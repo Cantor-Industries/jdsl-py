@@ -36,14 +36,18 @@ _V1_FIELDS = ["v1_ref_precision", "v1_ref_recall",
               "v1_residual_recall", "v1_residual_precision", "v1_zero_invented"]
 # B06 columns: additive, after the v1 block. The v0 header stays a strict prefix.
 _B06_FIELDS = ["capture_tier", "infer_residuals"]
-_FIELDS = _V0_FIELDS + _V1_FIELDS + _B06_FIELDS
+# B08 columns: additive, after the B06 block. A learned-guard win must be readable
+# per arm, never blended with the flag-off row.
+_B08_FIELDS = ["infer_guards"]
+_FIELDS = _V0_FIELDS + _V1_FIELDS + _B06_FIELDS + _B08_FIELDS
 # fields that are labels/flags, not metrics: never averaged
-_NON_NUMERIC_FIELDS = {"world", "capture_tier", "infer_residuals"}
+_NON_NUMERIC_FIELDS = {"world", "capture_tier", "infer_residuals", "infer_guards"}
 
 
 def run_benchmark(seeds: list[int], n_episodes: int = 3,
                   worlds: list[str] | None = None,
                   *, infer_residuals: bool = False, scoring: str = "v0",
+                  infer_guards: bool = False,
                   episodes_by_seed: dict[int, list] | None = None) -> dict:
     """Compile and score every (world, seed); return rows plus a summary.
 
@@ -68,7 +72,8 @@ def run_benchmark(seeds: list[int], n_episodes: int = 3,
             episodes = episodes_by_seed.get(s) or world.generate_episodes(n_episodes)
             tier = capture_tier(episodes)
             compiled = compile_behavior(episodes, name=f"{key}_s{s}",
-                                        infer_residuals=infer_residuals)
+                                        infer_residuals=infer_residuals,
+                                        infer_guards=infer_guards)
             gt = world.ground_truth()
             nodes = compiled.compiled.ir.walk()
             score = score_ir(compiled.compiled.ir, gt)
@@ -78,6 +83,7 @@ def run_benchmark(seeds: list[int], n_episodes: int = 3,
                 "seed": s,
                 "capture_tier": tier,
                 "infer_residuals": infer_residuals,
+                "infer_guards": infer_guards,
                 "compile_ok": compiled.verification.ok,
                 "replay_coverage": compiled.verification.replay_coverage,
                 **score,
@@ -202,6 +208,25 @@ def summarise_by_flag(rows: list[dict]) -> dict[str, dict[str, dict[str, dict[st
     return out
 
 
+def summarise_by_guard_flag(
+        rows: list[dict]) -> dict[str, dict[str, dict[str, dict[str, float]]]]:
+    """Per-world, per-tier, per-``infer_guards`` means, same shape as above.
+
+    Learned guards are a separate arm from residual inference: a guard-on recall
+    improvement must not be averaged together with the guard-off rows, and a
+    residual-flag arm alone must not be read as evidence about guards.
+    """
+    out: dict[str, dict[str, dict[str, dict[str, float]]]] = {}
+    for world_tier, group in _group(rows, ("world", "capture_tier")).items():
+        world, tier = world_tier
+        by_flag = _group(group, ("infer_guards",))
+        out.setdefault(world, {})[tier] = {
+            ("on" if flag[0] else "off"): summarise(bucket).get(world, {})
+            for flag, bucket in by_flag.items()
+        }
+    return out
+
+
 def _group(rows: list[dict], keys: tuple[str, ...]) -> dict[tuple, list[dict]]:
     out: dict[tuple, list[dict]] = {}
     for row in rows:
@@ -210,4 +235,4 @@ def _group(rows: list[dict], keys: tuple[str, ...]) -> dict[tuple, list[dict]]:
 
 
 __all__ = ["run_benchmark", "summarise", "summarise_by_tier", "summarise_by_flag",
-           "write_csv", "capture_tier", "WORLDS"]
+           "summarise_by_guard_flag", "write_csv", "capture_tier", "WORLDS"]

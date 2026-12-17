@@ -18,6 +18,9 @@ This script separates the two questions:
   2. what does the compiled package *do* on the refused branch? (it calls the
      effect, with an argument that was only ever valid on the allowed branch)
 
+The last section repeats the capture with `infer_guards` on, so the file records
+both the defect and the fix on the same fixture.
+
     .venv/bin/python benchmarks/v0.1/probes/d2_fixture_defect.py \
         > benchmarks/v0.1/raw/d2-probe.txt
 """
@@ -119,9 +122,35 @@ def main() -> None:
     print("   hardcoded argument substitutes for the missing guard, so the effect")
     print("   silently claims the precondition it was never checked against.")
 
-    print("\nCONCLUSION: D2 *is* reproduced once the fixture records a conditional")
-    print("action and a success verdict. The defect was real but unmeasured; the")
-    print("previous xfail could not distinguish it from an empty compile.")
+    print("\nCONCLUSION (T0): D2 *is* reproduced once the fixture records a")
+    print("conditional action and a success verdict. The defect was real but")
+    print("unmeasured; the previous xfail could not distinguish it from an empty")
+    print("compile.")
+
+    print("\n== T4: the same capture with the learned-guard flag ==")
+    for flag in (False, True):
+        flagged = compile_behavior(episodes, name="d2-guards", infer_guards=flag)
+        guards, actions = _guards_and_actions(flagged)
+        choice = flagged.compiled.stats.get("branch_choice", {})
+        print(f"   infer_guards={flag!s:5s} guards={guards} actions={actions} "
+              f"branch_choice={choice.get('status')}")
+        calls.clear()
+        fence = lower(flagged.compiled.ir, RuntimeBindings(
+            tools={"lookup": lambda email: {"id": "u1"},
+                   "cancel": lambda **kw: calls.append(kw) or {"ok": True}},
+            signatures=flagged.compiled.ir.signatures))
+        for status in ("open", "closed"):
+            calls.clear()
+            outcome = fence.tick(RunContext(blackboard={"email": "a@x.com",
+                                                        "status": status}))
+            print(f"      status={status:6s} -> {outcome.name:8s} effect_calls={calls}")
+    print("\n   With the flag on, the captured condition (`status == 'open'`) fences")
+    print("   the effect: the refused run completes without calling it, and the")
+    print("   allowed run still calls it. The flag stays off by default; the entry")
+    print("   is opt-in until the P39 gates.")
+
+    print("\nCONCLUSION (T4): the guard is emitted only on the opt-in path, and it")
+    print("controls the intended effect rather than merely existing.")
 
 
 if __name__ == "__main__":

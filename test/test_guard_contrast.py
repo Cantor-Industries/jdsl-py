@@ -1,4 +1,4 @@
-"""B08 T3: report-only guard contrast candidates.
+"""B08 T3/T4: guard contrast candidates and the emission gate.
 
 The directive's P37 is an evidence question, not an emission feature. A guard
 candidate is a claim about when an effect is allowed, so it must come from
@@ -8,7 +8,9 @@ occurrence rather than raw step index, and an ambiguous or under-supported
 contrast is reported as unknown rather than resolved arbitrarily.
 
 Everything here uses neutral fixture names. No predicate is read from a world's
-name or from domain vocabulary, and none of these tests emit IR.
+name or from domain vocabulary. These tests pin extraction and the gate's ledger;
+the emitted guard itself, its execution and the flag behaviour are in
+`test_learned_guards.py`.
 """
 from __future__ import annotations
 
@@ -365,8 +367,8 @@ def test_correlated_features_produce_ambiguity_not_an_invented_rule():
 
 def test_a_single_allowed_run_is_under_supported():
     """One permitted run cannot rule out an unobserved confound, so the support
-    counts are recorded honestly and emission stays off; the evidence floor and
-    dev validation belong to P38/T4, not to report-only extraction."""
+    counts are recorded honestly and nothing is emitted; the evidence floor and
+    dev validation live in the P38 gate (`test_learned_guards.py`)."""
     episodes = [_allowed("a1", phase="ready"),
                 _refused("n1", phase="locked")]
     candidate = extract_guard_candidate(episodes, "commit")
@@ -490,7 +492,7 @@ def test_narrower_inferred_candidate_is_kept_but_policy_remains_separate():
     assert candidate.policy_relation == "narrower"
 
 
-# -- compile report integration: report-only, no IR guard changes --------------
+# -- compile report integration: gate reported, no IR change by default ----
 
 def test_compile_report_carries_guard_candidates_without_emitting_guards():
     from jdsl_harness.compiler import compile_behavior
@@ -505,14 +507,20 @@ def test_compile_report_carries_guard_candidates_without_emitting_guards():
     assert entry["status"] == CANDIDATE
     assert entry["expression"] == {
         "eq": [{"ref": "order.status"}, {"const": "pending"}]}
+    # The gate's verdict is reported even when the flag is off; emission is a
+    # separate decision (T4) and stays off by default.
+    assert entry["eligible"] is True
     assert entry["emitted"] is False
+    assert entry["validation"]["gate"] == "p38.v1"
 
-    # Report-only until T4: no guard node and no action precondition is added.
+    # Default off: no guard node and no action precondition is added.
     assert not [n for n in result.compiled.ir.walk() if isinstance(n, IRGuard)]
     actions = [n for n in result.compiled.ir.walk() if isinstance(n, IRAction)]
     assert not [a for a in actions if a.requires]
     # The learned-guard flag stays off by default.
     import inspect
+    assert inspect.signature(compile_behavior).parameters[
+        "infer_guards"].default is False
     assert inspect.signature(compile_behavior).parameters[
         "infer_admissibility"].default is False
 

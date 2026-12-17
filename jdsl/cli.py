@@ -238,6 +238,9 @@ def compile_cmd(
     infer_residuals: bool = typer.Option(False, "--infer-residuals",
                                          help="Emit residual predict + dynamic ref for "
                                               "varying list selections (P35; experimental)."),
+    infer_guards: bool = typer.Option(False, "--infer-guards",
+                                      help="Fence branch-only actions with a learned, "
+                                           "evidence-gated predicate (P38; experimental)."),
 ) -> None:
     """Compile a capture into a verified behavior package."""
     from jdsl.package import export_jdsl, package_digest
@@ -245,7 +248,8 @@ def compile_cmd(
     from jdsl_harness.store import HarnessStore
     store = HarnessStore(_store_root())
     result = compile_behavior(store.capture_episodes(capture_id), name=name,
-                              infer_residuals=infer_residuals)
+                              infer_residuals=infer_residuals,
+                              infer_guards=infer_guards)
     typer.echo(json.dumps(result.report(), indent=2, default=str))
     if out is not None:
         path = export_jdsl(result.package, out)

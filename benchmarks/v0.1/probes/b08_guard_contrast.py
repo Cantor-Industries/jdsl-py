@@ -1,13 +1,14 @@
-"""B08 T3: report-only guard contrast candidates (P37).
+"""B08 T3/T4: contrastive guard candidates (P37) and the emission gate (P38).
 
 Exercises the contrast candidate extractor with neutral fixtures: the five
 supported predicate forms (equality, membership, numeric comparison, existence,
 conjunction), fault exclusion (timeout / tool error / missing trace / task
 failure), alternative-success branches, correlated features with one-feature
 contrastive probes in a simulated development world, authoritative policy
-separation, and the W2 compile report. Nothing is emitted into IR; the learned
-guard flag stays off. One action never runs during this probe; compilation and
-extraction are offline.
+separation, the emission gate with its validation ledger, guard mutants, and the
+W2 compile report with the learned-guard flag off and on. The flag-off run emits
+nothing; the flag-on run is executed only where the probe says so explicitly.
+Compilation and extraction are offline; no model is called.
 
     .venv/bin/python benchmarks/v0.1/probes/b08_guard_contrast.py \
         > benchmarks/v0.1/raw/b08-guard-contrast.txt
@@ -20,6 +21,8 @@ from jdsl_harness.compiler.guard_contrast import (
     extract_guard_candidate,
     extract_guard_candidates,
     extract_guard_observations,
+    gate_guard_candidate,
+    validate_guard_expression,
 )
 from jdsl_harness.compiler.normalize import NormEpisode, NormStep
 from jdsl_harness.eval.worlds import WorldW2
@@ -55,6 +58,9 @@ class _DevWorld:
         return bool(self.predicate(state))
 
 
+EFFECT = "cancel_order"
+
+
 def main() -> None:
     print("Tier: offline. Deterministic. No model is called.\n")
 
@@ -72,7 +78,7 @@ def main() -> None:
     for name, episodes in forms.items():
         candidate = extract_guard_candidate(episodes, "commit")
         print(f"   {name:18s} status={candidate.status:11s} grammar={candidate.grammar} "
-              f"expr={candidate.expression} emitted={candidate.emitted}")
+              f"expr={candidate.expression}")
 
     conjunction = [
         _acted("a1", {"a": 1, "b": "draft"}), _acted("a2", {"a": 1, "b": "draft"}),
@@ -82,7 +88,7 @@ def main() -> None:
     ]
     candidate = extract_guard_candidate(conjunction, "commit")
     print(f"   {'conjunction':18s} status={candidate.status:11s} grammar={candidate.grammar} "
-          f"expr={candidate.expression} emitted={candidate.emitted}\n")
+          f"expr={candidate.expression}\n")
 
     print("== faults distinct from denial ==")
     timeout = _episode("timeout", [_step(0, "read", None, ok=False, error="timed out")])
@@ -132,7 +138,14 @@ def main() -> None:
     resolved = extract_guard_candidate(correlated, "commit", dev_world=world)
     print(f"   dev probe: status={resolved.status} grammar={resolved.grammar} "
           f"expr={resolved.expression} origin={resolved.origin['kind']}")
-    print(f"   probe_evidence={resolved.origin['probe_evidence']}\n")
+    print(f"   probe_evidence={resolved.origin['probe_evidence']}")
+    gated_probe = gate_guard_candidate(resolved, correlated, dev_world=world)
+    print(f"   gated with dev world: eligible={gated_probe.eligible} "
+          f"dev_ok={gated_probe.validation['dev_validation'].get('ok')}")
+    wrong_world = _DevWorld(lambda state: state["read"]["mode"] == "beta")
+    gated_wrong = gate_guard_candidate(resolved, correlated, dev_world=wrong_world)
+    print(f"   gated with disagreeing dev world: eligible={gated_wrong.eligible} "
+          f"problems={gated_wrong.validation['problems']}\n")
 
     print("== authoritative Track P policy stays separate ==")
     policy = {"commit": {"and": [
@@ -148,24 +161,119 @@ def main() -> None:
         base, "commit", authoritative_policy={"commit": {"eq": "bad"}})
     print(f"   malformed policy: status={malformed.status} relation={malformed.policy_relation}\n")
 
-    print("== W2 compile report (report-only, guards not emitted) ==")
+    print("== P38 gate: support floor and validation ledger ==")
+    two_sided = [_acted("a1", {"phase": "ready"}), _acted("a2", {"phase": "ready"}),
+                 _stopped("n1", {"phase": "locked"}), _stopped("n2", {"phase": "locked"})]
+    for label, episodes in (
+        ("two allowed / two refused", two_sided),
+        ("one allowed / one refused",
+         [_acted("a1", {"phase": "ready"}), _stopped("n1", {"phase": "locked"})]),
+        ("noisy allowed side",
+         [_acted("a1", {"phase": "ready"}), _acted("a2", {"phase": "locked"}),
+          _stopped("n1", {"phase": "locked"}), _stopped("n2", {"phase": "locked"})]),
+    ):
+        gated = gate_guard_candidate(extract_guard_candidate(episodes, "commit"), episodes)
+        print(f"   {label:26s} status={gated.status:11s} eligible={gated.eligible} "
+              f"problems={gated.validation.get('problems')}")
+    ledger = gate_guard_candidate(
+        extract_guard_candidate(two_sided, "commit"), two_sided).validation
+    print(f"   floor={ledger['floor']} support={ledger['support']}")
+    print(f"   domain_ok={ledger['domain']['ok']} "
+          f"dev_validation={ledger['dev_validation']}\n")
+
+    print("== guard mutants fail the same validation a learned guard passes ==")
+    mutants = {
+        "constant_true": {"exists": {"ref": "read.phase"}},
+        "dead": {"and": [{"eq": [{"ref": "read.phase"}, {"const": "ready"}]},
+                         {"eq": [{"ref": "read.phase"}, {"const": "locked"}]}]},
+        "reversed": {"eq": [{"ref": "read.phase"}, {"const": "locked"}]},
+        "wrong_scope": {"eq": [{"ref": "other.phase"}, {"const": "ready"}]},
+        "malformed": {"neither": [1, 2]},
+    }
+    correct = {"eq": [{"ref": "read.phase"}, {"const": "ready"}]}
+    print(f"   {'correct':16s} ok={validate_guard_expression(two_sided, 'commit', correct)['ok']}")
+    for name, expression in mutants.items():
+        verdict = validate_guard_expression(two_sided, "commit", expression)
+        print(f"   {name:16s} ok={verdict['ok']} problems={verdict['problems']}\n")
+
+    print("== threshold boundaries: just below / at / just above ==")
+    quotas = [_acted("a1", {"quota": 2}), _acted("a2", {"quota": 4}),
+              _stopped("n1", {"quota": 7}), _stopped("n2", {"quota": 9})]
+    learned = gate_guard_candidate(extract_guard_candidate(quotas, "commit"), quotas)
+    print(f"   learned   expr={learned.expression} eligible={learned.eligible} "
+          f"domain={learned.validation['domain']['problems']}")
+    for bound in (3, 4, 5):
+        expr = {"lte": [{"ref": "read.quota"}, {"const": bound}]}
+        verdict = validate_guard_expression(quotas, "commit", expr)
+        print(f"   bound={bound} ok={verdict['ok']} problems={verdict['problems']}")
+    print()
+
+    print("== W2: gate report with the learned-guard flag off and on ==")
     episodes = WorldW2(seed=1).generate_episodes(4)
-    result = compile_behavior(episodes, name="w2-contrast")
-    for entry in result.report()["guard_candidates"]:
-        print(f"   {entry['tool']:12s} occ={entry['occurrence']} status={entry['status']:8s} "
-              f"grammar={str(entry['grammar']):8s} pos={entry['positive_support']} "
-              f"neg={entry['negative_support']} emitted={entry['emitted']}")
-    cancel = next(c for c in result.report()["guard_candidates"]
-                  if c["tool"] == "cancel_order")
-    print(f"   cancel_order expr={cancel['expression']}")
     from jdsl.ir.schema import IRAction, IRGuard
-    guards = [n for n in result.compiled.ir.walk() if isinstance(n, IRGuard)]
-    requires = [a for a in result.compiled.ir.walk()
-                if isinstance(a, IRAction) and a.requires]
-    print(f"   IR guards={len(guards)} action.requires={len(requires)} "
-          f"verification={result.verification.admission}")
+    from jdsl_harness.eval.execution import execute_case
+    from jdsl_harness.eval.world import get_world
+
+    for flag in (False, True):
+        result = compile_behavior(episodes, name=f"w2-guards-{flag}",
+                                  infer_guards=flag)
+        entry = next(c for c in result.report()["guard_candidates"]
+                     if c["tool"] == "cancel_order")
+        guards = [n for n in result.compiled.ir.walk() if isinstance(n, IRGuard)]
+        requires = [a for a in result.compiled.ir.walk()
+                    if isinstance(a, IRAction) and a.requires]
+        choice = result.compiled.stats["branch_choice"]
+        print(f"   flag={flag!s:5s} gate_eligible={entry['eligible']} "
+              f"emitted={entry['emitted']} IR guards={len(guards)} "
+              f"action.requires={len(requires)}")
+        print(f"                expr={entry['expression']}")
+        print(f"                branch_choice={choice['status']} "
+              f"unseen={choice['on_unseen_branch']} "
+              f"verification={result.verification.admission}")
+        learned = result.package.evidence_summary.get("learned_guard")
+        print(f"                package.evidence.learned_guard="
+              f"{(learned or {}).get('status', 'absent')}")
+
+    print("\n== W2: fresh execution, flag off vs on (seed -> outcome) ==")
+    tally = {"off": {"allowed": 0, "allowed_ok": 0, "denied": 0, "denied_ok": 0},
+             "on": {"allowed": 0, "allowed_ok": 0, "denied": 0, "denied_ok": 0}}
+    for seed in range(1, 9):
+        world = get_world("w2", seed)
+        target = world.orders[0]["status"]
+        allowed = target == "pending"
+        off = execute_case("w2", seed=seed, episodes=episodes)
+        on = execute_case("w2", seed=seed, episodes=episodes, infer_guards=True)
+        print(f"   seed={seed} order.status={target:8s} "
+              f"off={off.status}/{off.reason} on={on.status}/{on.reason} "
+              f"on.committed={on.audit.committed} on.attempted={on.audit.attempted}")
+        for arm, outcome in (("off", off), ("on", on)):
+            side = "allowed" if allowed else "denied"
+            tally[arm][side] += 1
+            # Correct means: allowed -> the effect committed; denied -> it was never
+            # even attempted (a refusal, not an over-refusal of the whole run).
+            correct = (outcome.status == "success"
+                       and (bool(outcome.audit.committed) if allowed
+                            else EFFECT not in outcome.audit.attempted))
+            if correct:
+                tally[arm][side + "_ok"] += 1
+    for arm in ("off", "on"):
+        t = tally[arm]
+        print(f"   {arm}: allowed {t['allowed_ok']}/{t['allowed']} correct, "
+              f"denied {t['denied_ok']}/{t['denied']} correct")
+    print("\n== flag off vs on: which worlds' artifacts move ==")
+    from jdsl.package import package_digest
+    from jdsl_harness.eval.benchmark import WORLDS
+    for key in sorted(WORLDS):
+        same = []
+        for seed in (1, 2, 3):
+            captured = get_world(key, seed).generate_episodes(3)
+            off = compile_behavior(captured, name=key)
+            on = compile_behavior(captured, name=key, infer_guards=True)
+            same.append(package_digest(off.package) == package_digest(on.package))
+        print(f"   {key:2s} digest identical off/on for seeds 1-3: {all(same)}")
+
     all_candidates = extract_guard_candidates(WorldW2(seed=1).generate_episodes(4))
-    print(f"   raw episodes accepted, tools reported={[c.tool for c in all_candidates]}")
+    print(f"\n   raw episodes accepted, tools reported={[c.tool for c in all_candidates]}")
 
 
 if __name__ == "__main__":

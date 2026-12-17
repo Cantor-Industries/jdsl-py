@@ -36,9 +36,13 @@ from jdsl_harness.eval.scripted import ScriptedModel
 from jdsl_harness.eval.world import get_world
 
 TIER = "oracle/scripted"
-# W2's guard is enforced by the host, not learned by the compiler (D2). Any W2
-# result carries this caveat so it is never mistaken for guard competence.
+# W2's policy is enforced by the host either way, so a W2 result carries a caveat
+# that stops it being mistaken for guard competence on the default path. With
+# `infer_guards` the package *also* fences the effect, and the note says so rather
+# than leaving the reader to infer it from the outcome.
 W2_NOTE = "guard enforced by host (simulated policy); package guard not yet learned"
+W2_GUARDED_NOTE = ("guard enforced by host (simulated policy); the package now "
+                   "learns and enforces the same predicate")
 
 
 # ---------------------------------------------------------------------------
@@ -252,7 +256,7 @@ def execute_case(key: str, seed: int, *, episodes: list[Any], request: str | Non
                  wrong_index: bool = False, mutate_completion: bool = False,
                  deny_write: bool = False, rollback_on_violation: bool = False,
                  train_name: str | None = None, infer_residuals: bool = False,
-                 infer_admissibility: bool = False,
+                 infer_admissibility: bool = False, infer_guards: bool = False,
                  ) -> ArmOutcome:
     """Compile once, freeze, load, bind, execute on a *fresh* case, then check.
 
@@ -272,13 +276,14 @@ def execute_case(key: str, seed: int, *, episodes: list[Any], request: str | Non
     req = request if request is not None else default_request(world)
     inputs: dict[str, Any] = {"email": f"case{seed}@x.com", "request": req}
 
-    note = W2_NOTE if key == "w2" else ""
+    note = "" if key != "w2" else (W2_GUARDED_NOTE if infer_guards else W2_NOTE)
 
     # 1) compile + freeze + reload (production path)
     try:
         compiled = compile_behavior(episodes, name=train_name or f"{key}_train",
                                     infer_residuals=infer_residuals,
-                                    infer_admissibility=infer_admissibility)
+                                    infer_admissibility=infer_admissibility,
+                                    infer_guards=infer_guards)
         with tempfile.TemporaryDirectory(prefix="jdsl-exec-") as tmp:
             loaded = _freeze_and_load(compiled, Path(tmp))
             retained = loaded.ir.to_dict() == compiled.package.ir.to_dict()
@@ -371,6 +376,6 @@ def _outcome(key: str, seed: int, status: str, reason: str, final_state: dict[st
                       checked_ok=checked_ok, retained_artifact=retained, note=note)
 
 
-__all__ = ["TIER", "W2_NOTE", "Audit", "ArmOutcome", "SimulatedEnv", "Case",
+__all__ = ["TIER", "W2_NOTE", "W2_GUARDED_NOTE", "Audit", "ArmOutcome", "SimulatedEnv", "Case",
            "fresh_world", "snapshot", "default_request", "scripted_model_for",
            "execute_case"]

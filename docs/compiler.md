@@ -84,6 +84,14 @@ The main candidate families are:
 
 `staticize` chooses the control skeleton and emits Behavior IR. A single observed successful tool sequence is used as-is. Two observed sequences where the shorter is a prefix of the longer are kept as an explicit two-branch plan: shared actions compile once, branch-specific actions compile once in a stable order, and the branch choice remains unresolved until an evidence-backed guard exists. Any other divergence is rejected with a `divergent` note rather than resolved by a modal guess.
 
+With `infer_guards` (default off) and a gate-eligible learned predicate for the
+branch, the branch-only tail compiles as
+`optional(sequence(guard, branch actions...))`: the predicate runs before any
+branch action, an unmet predicate skips the tail and still succeeds, and the
+refusal branch stays a valid outcome without inventing an action. One guard fences
+the whole tail, so predicates that disagree, or that read state written inside the
+tail they would protect, are left unemitted rather than relocated.
+
 For every action argument it chooses one representation:
 
 | Representation | When used |
@@ -105,10 +113,10 @@ trace such as `bash("git status")`, then `bash("git diff")`, then
 a runtime input only when that specific slot varies across episodes and no exact
 dataflow source explains it.
 
-## Guard contrast report (report-only)
+## Guard contrast and the emission gate
 
-`guard_contrast.py` extracts report-only guard candidates from comparable
-pre-action snapshots of explicit allowed/refused behavior. It aligns observations
+`guard_contrast.py` extracts guard candidates from comparable pre-action
+snapshots of explicit allowed/refused behavior and decides which may be emitted. It aligns observations
 by logical action occurrence (not raw step index), keeps timeouts, tool errors,
 missing traces and task failures distinct from genuine business denial, and
 records successful alternative branches separately. Candidate predicates use only
@@ -119,9 +127,24 @@ is `unknown` and confounded features are `ambiguous`. For correlated features,
 one-feature contrastive probes can be evaluated against a simulated development
 world, with the probe origin recorded. Supplied Track P authoritative policy is
 checked separately and never widened by an inferred predicate (conflicts are
-flagged, malformed policy fails closed). Candidates are exposed in
-`CompileResult.report()["guard_candidates"]` and are never emitted into IR; the
-learned-guard flag remains off.
+flagged, malformed policy fails closed). Candidates are always exposed in
+`CompileResult.report()["guard_candidates"]` together with the emission gate's
+verdict (`eligible`, `emitted`) and its validation ledger. A candidate is eligible
+only with two-sided support, at least three independent episodes, no
+counterexamples, and a development validation: either a supplied simulated world
+that agrees with every observed allowed and refused state, or, absent one, replay
+plus finite-domain checks. Those checks reject a predicate that is constant-true, dead on the
+allowed side, reversed in polarity (dead on the allowed sample while admitting
+the denied one), scoped to an unobserved field, or that would admit an absent,
+null or wrong-typed value; numeric bounds are probed
+just below, at, and just above the threshold.
+
+Eligibility is not emission. With `infer_guards` off (the default) the gate still
+reports what it decided, and the IR is unchanged. With the flag on, an eligible
+predicate reaches the IR as described in "Staticize", `branch_choice.status`
+becomes `guarded`, and `on_unseen_branch` remains `escalate`. Guards never widen a
+supplied authoritative policy. Runtime evaluation fails closed: an expression the
+runtime cannot evaluate refuses the branch instead of raising or admitting.
 
 ## Verify
 
@@ -136,6 +159,12 @@ binding tools.
 Replay verification does not prove the policy is universally correct. It proves
 that the deterministic refs and guards reproduce the source traces they were
 compiled from. Held-out evaluation is a separate step.
+
+A learned guard fences a tail rather than one action, so replay derives the fenced
+scope from the IR shape -- the sequence inside the `optional` whose first child is
+the guard -- and a correct refusal excuses every action in it. If one of those
+actions still appears while the predicate is false, the guard obligation fails
+instead of the run being read as a legitimate refusal.
 
 ## Package
 
