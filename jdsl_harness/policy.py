@@ -35,7 +35,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from jdsl.ir.expr import MAX_EXPR_DEPTH, resolve_path, validate_expr
+from jdsl.ir.expr import _MISSING, MAX_EXPR_DEPTH, resolve_path, validate_expr
 
 POLICY_FORMAT = "jdsl.effect_policy.v1"
 
@@ -203,21 +203,34 @@ def _depth_exceeds(expr: Any, limit: int) -> bool:
 
 
 def _holds(expr: dict[str, Any], state: dict[str, Any]) -> bool:
-    """Evaluate one precondition against a state snapshot (closed operators only)."""
+    """Evaluate one precondition against a state snapshot (closed operators only).
+
+    Absent state fails closed. A precondition over a field that is not there has
+    not been satisfied, for *every* operator -- including `ne` and `exists`, which
+    are the two where a naive implementation silently returns True. A policy that
+    permits an effect because it could not read the field it guards is worse than
+    no policy, because it looks like one.
+    """
     op, arg = next(iter(expr.items()))
     if op == "and":
         return all(_holds(item, state) for item in arg)
     if op == "or":
         return any(_holds(item, state) for item in arg)
     if op == "not":
+        # Negation is the one operator that can turn "absent" into "satisfied":
+        # `not(eq(x, 1))` with x absent is not(False) = True, which would permit
+        # the effect. So negation is only allowed to flip a *presence* test.
+        # `not(exists(p))` is the intended way to write "only if this is absent".
+        if isinstance(arg, dict) and set(arg) == {"exists"}:
+            return not _holds(arg, state)
+        if _references_absent(arg, state):
+            return False
         return not _holds(arg, state)
     if op == "exists":
-        return resolve_path(_ref_of(arg), state) is not _MISSING
+        return _value_of(arg, state) is not _MISSING
     left, right = arg
     value = _value_of(left, state)
     if value is _MISSING:
-        # A precondition over a field that is not there has not been satisfied.
-        # This is the fail-closed rule for absent state.
         return False
     if op == "eq":
         return value == _value_of(right, state)
@@ -225,12 +238,16 @@ def _holds(expr: dict[str, Any], state: dict[str, Any]) -> bool:
         return value != _value_of(right, state)
     if op == "in":
         container = _value_of(right, state)
+        if container is _MISSING:
+            return False
         try:
             return value in container
         except TypeError:
             return False
     if op in ("lt", "lte", "gt", "gte"):
         other = _value_of(right, state)
+        if other is _MISSING:
+            return False
         try:
             if op == "lt":
                 return value < other
@@ -244,33 +261,29 @@ def _holds(expr: dict[str, Any], state: dict[str, Any]) -> bool:
     return False
 
 
-class _Missing:
-    def __repr__(self) -> str:  # pragma: no cover - debugging aid
-        return "<missing>"
-
-
-_MISSING = _Missing()
-
-
-def _ref_of(expr: Any) -> str:
-    if isinstance(expr, dict) and set(expr) == {"ref"}:
-        return str(expr["ref"])
-    raise PolicyError(f"expected a ref, got {expr!r}")
+def _references_absent(expr: Any, state: dict[str, Any]) -> bool:
+    """Whether a subexpression reads a path the snapshot does not contain."""
+    if isinstance(expr, dict):
+        if set(expr) == {"ref"}:
+            return _value_of(expr, state) is _MISSING
+        return any(_references_absent(v, state) for v in expr.values()
+                   if isinstance(v, (dict, list)))
+    if isinstance(expr, list):
+        return any(_references_absent(v, state) for v in expr)
+    return False
 
 
 def _value_of(operand: Any, state: dict[str, Any]) -> Any:
+    """Resolve a ref against the snapshot, preserving the absent sentinel.
+
+    `None` is a real value, distinct from absent: an order with `status: null`
+    has a status, and it is not "pending".
+    """
     if isinstance(operand, dict) and set(operand) == {"ref"}:
-        resolved = resolve_path(str(operand["ref"]), state)
-        return _MISSING if resolved is None and _absent(state, str(operand["ref"])) \
-            else resolved
+        return resolve_path(str(operand["ref"]), state)
     if isinstance(operand, dict) and set(operand) == {"const"}:
         return operand["const"]
     return operand
-
-
-def _absent(state: dict[str, Any], path: str) -> bool:
-    from jdsl.ir.expr import _MISSING as IR_MISSING
-    return resolve_path(path, state) is IR_MISSING
 
 
 def load_effect_policy(path: str | Path) -> EffectPolicy:

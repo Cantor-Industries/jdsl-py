@@ -241,3 +241,55 @@ def test_a_policy_round_trips_through_json(tmp_path):
     assert loaded.to_dict() == original.to_dict()
     assert loaded.needs_approval("cancel_order")
     assert loaded.source == path
+
+
+# -- absent state fails closed for *every* operator ------------------------
+#
+# This is the table that matters. `ne` and `not(...)` are the two places a naive
+# evaluator returns True for a field it could not read, which turns a precondition
+# into a permission. Each row asserts the closed answer for absent state.
+
+_SNAPSHOTS = {
+    "absent": {},
+    "null": {"order": {"status": None}},
+    "pending": {"order": {"status": "pending", "id": "#A"}},
+    "shipped": {"order": {"status": "shipped", "id": "#A"}},
+}
+
+
+@pytest.mark.parametrize("operator,expression,expected", [
+    ("eq", {"eq": [{"ref": "order.status"}, {"const": "pending"}]},
+     {"absent": False, "null": False, "pending": True, "shipped": False}),
+    ("ne", {"ne": [{"ref": "order.status"}, {"const": "shipped"}]},
+     {"absent": False, "null": True, "pending": True, "shipped": False}),
+    ("in", {"in": [{"ref": "order.status"}, {"const": ["pending"]}]},
+     {"absent": False, "null": False, "pending": True, "shipped": False}),
+    ("exists", {"exists": {"ref": "order.id"}},
+     {"absent": False, "null": False, "pending": True, "shipped": True}),
+    ("not-eq", {"not": {"eq": [{"ref": "order.status"}, {"const": "pending"}]}},
+     {"absent": False, "null": True, "pending": False, "shipped": True}),
+    ("not-in", {"not": {"in": [{"ref": "order.status"}, {"const": ["pending"]}]}},
+     {"absent": False, "null": True, "pending": False, "shipped": True}),
+    # the one legitimate negation of a presence test
+    ("not-exists", {"not": {"exists": {"ref": "order.id"}}},
+     {"absent": True, "null": True, "pending": False, "shipped": False}),
+])
+def test_absent_state_fails_closed_for_every_operator(operator, expression, expected):
+    tool = ToolPolicy(tool="t", preconditions=(expression,))
+    actual = {name: tool.check(state)[0] for name, state in _SNAPSHOTS.items()}
+    assert actual == expected, f"{operator}: {actual} != {expected}"
+
+
+def test_a_null_field_is_not_the_same_as_an_absent_one():
+    """`status: null` is a real value and must not be credited as 'pending'."""
+    tool = ToolPolicy(tool="t", preconditions=(
+        {"eq": [{"ref": "order.status"}, {"const": "pending"}]},))
+    assert tool.check({"order": {"status": None}})[0] is False
+    assert tool.check({})[0] is False
+
+
+def test_negation_cannot_widen_a_comparison_over_absent_state():
+    """`not(eq(...))` on a missing field must deny, not permit."""
+    tool = ToolPolicy(tool="t", preconditions=(
+        {"not": {"eq": [{"ref": "order.status"}, {"const": "shipped"}]}},))
+    assert tool.check({})[0] is False
