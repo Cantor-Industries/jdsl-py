@@ -1,193 +1,132 @@
 # jdsl
 
 <p align="center">
-<img src="docs/ascii-logo.svg" alt="jdsl — declarative behavior-tree agents" width="516" />
+  <img src="docs/ascii-logo.svg" alt="jdsl" width="516" />
 </p>
 
-[![Upload Python Package](https://github.com/Cantor-Industries/jdsl-py/actions/workflows/python-publish.yml/badge.svg)](https://github.com/Cantor-Industries/jdsl-py/actions/workflows/python-publish.yml)
+JDSL is a Python runtime and experimental compiler for intelligent behavior. Write explicit procedures, or recover reusable computational structure from agent traces.
 
-> Declarative **behavior-tree agents** as clean Python combinators, run by a
-> **tree-walking interpreter** over DeepSeek / Anthropic / OpenAI — with
-> **DSPy-style signatures** on the LLM leaves.
+[Documentation](https://cantorindustries.com/jdsl-py/) · [Examples](examples/) · [Compiler](docs/compiler.md) · [JDSL-Bench](benchmarks/v0.1/) · [Issues](https://github.com/Cantor-Industries/jdsl-py/issues)
 
-Determinism lives in the tree (`seq` / `sel` / `act`); the model enters only at
-`predict` leaves, typed by a signature like `"message -> category"`. The tree
-structure *is* the call structure.
+## Quick start
 
-```python
-from jdsl import tool, root, seq, sel, act, check, predict, ref, store
+Python 3.11 or newer.
 
-@tool
-def route_to_billing(): print("→ billing")
-@tool
-def route_to_support(): print("→ support")
-@tool
-def route_to_human():   print("→ human")
-
-skill = (
-    root("Triage", system="Classify inbound messages: billing, support, other.")
-    .model("deepseek-chat")                       # provider inferred from the id
-    .do(seq(
-        predict("message -> category"),           # the model classifies…
-        sel(                                      # …and the tree branches on it
-            seq(check("category", "billing"), act(route_to_billing)),
-            seq(check("category", "support"), act(route_to_support)),
-            act(route_to_human),                  # fallback
-        ),
-    ))
-)
-
-ctx = skill.run(message="I was double charged.")
-print(ctx.blackboard["category"])                 # -> "billing"
-```
-
-…and the model can drive **your** tools. A `react` leaf hands it your `@tool`s and
-lets it pick and chain them (native function-calling):
-
-```python
-from jdsl import tool, root, react
-
-@tool
-def distance_km(origin: str, destination: str) -> int: ...   # your Python
-@tool
-def drive_hours(km: int) -> float: ...
-
-skill = root("Trip").model("deepseek-chat").do(
-    react("request -> answer", tools=[distance_km, drive_hours])
-)
-skill.run(request="Driving Nairobi to Mombasa — how long?")
-```
-
-```
- > distance_km(origin='Nairobi', destination='Mombasa') -> 485
- > drive_hours(km=485)                                  -> 6.1
-answer: About 6.1 hours.
-```
-
-Triage steers the model with the tree; `react` lets the model steer your tools.
-Full version: [examples/trip.py](examples/trip.py).
-
-## Skill authoring TUI
-
-A terminal workbench for building behavior trees without writing the Python DSL:
-
-```bash
-uv run --extra tui jdsl tui
-```
-
-<p align="center">
-  <img src="https://github.com/Cantor-Industries/jdsl-py/blob/e956f7d9140eda507a7914d74949cfb8a22cc1e7/docs/tui.png" alt="JDSL skill authoring TUI" width="960" />
-</p>
-
-Add nodes, edit properties, validate, and save a portable `.jdsl` package. See the
-[TUI guide](docs/tui.md).
-
-## Install & run
-
-### pip
-
-```bash
+```sh
 pip install jdsl
 ```
 
-Requires Python ≥ 3.11. After install:
+```python
+from jdsl import act, root, seq, tool
 
-```bash
-jdsl about                 # banner + quickstart
-jdsl run examples/greeter.py
+@tool
+def greet(name: str) -> None:
+    print(f"hello {name}")
+
+root("Greeter").do(seq(act(greet, "John"))).run()
 ```
 
-For the TUI:
+No model or API key required. The runtime walks a behavior tree, executing Python tools against explicit state.
 
-```bash
-pip install "jdsl[tui]"
+## Where the model fits
+
+```python
+from jdsl import act, check, predict, root, sel, seq, tool
+
+@tool
+def billing(): print("billing")
+
+@tool
+def support(): print("support")
+
+skill = root("Triage", system="Classify messages as billing or support.") \
+    .model("deepseek-chat").do(seq(
+        predict("message -> category"),
+        sel(seq(check("category", "billing"), act(billing)), act(support)),
+    ))
+
+skill.run(message="I was charged twice.")
 ```
 
-### Quick install (curl)
+Set `DEEPSEEK_API_KEY` for this example. The model classifies the message; the tree determines which tool runs. A `react` leaf instead delegates tool selection to the model. See [providers](docs/providers.md) and the [API reference](docs/api.md).
 
-```bash
-curl -fsSL https://cantorindustries.com/jdsl-py/install.sh | bash
+## Behavior compilation
+
+Why repeatedly infer a procedure whose structure is already present in previous executions?
+
+The harness captures tool calls, results and state transitions, then attempts to recover executable structure. Supported data dependencies and control flow become explicit computation. Unresolved semantic decisions remain model-dependent or prevent compilation.
+
+```text
+agent traces
+    -> normalize / recover lineage
+    -> consolidate candidates
+    -> staticize / residualize
+    -> verify
+    -> .jdsl package
+    -> runtime + host tools + optional model
 ```
 
-This includes the harness dependency as well as the runtime CLI. Add
-`-s -- --uninstall` to remove, or `--no-modify-path` to leave your shell config
-alone; see [install.sh](install.sh) for all options.
+The default compiler is heuristic and conservative. Residual and guard inference are experimental. A package is not a proof of correctness.
 
-### Development (uv)
+From a source checkout, with an existing capture ID:
 
-Requires [uv](https://docs.astral.sh/uv/) and Python ≥ 3.11.
+```sh
+uv run jdsl harness serve
+# Capture an episode using a supported adapter (see the harness guide).
+uv run jdsl capture inspect <capture-id>
+uv run jdsl compile <capture-id> --out skill.jdsl
+uv run jdsl package inspect skill.jdsl
+uv run jdsl package verify skill.jdsl
+```
 
-```bash
+Execution requires host tool bindings and any declared inputs. Effectful tools require an operator policy. See [capture and execution](docs/harness_usage.md), [packages](docs/packages.md) and [compiler internals](docs/compiler.md).
+
+## Why not Python?
+
+Python is a baseline, not a problem to eliminate. JDSL makes state, tool dependencies, control flow and model decision points explicit in a portable representation. Whether recovering this structure offers an advantage over generated Python is an empirical question.
+
+[JDSL-Bench v0.1](benchmarks/v0.1/) evaluates structural recovery separately from fresh execution. Public development results are scripted or oracle-based; live comparative evaluation is in progress. No general inference savings or model portability claims are established yet.
+
+## Development
+
+```sh
+git clone https://github.com/Cantor-Industries/jdsl-py.git
+cd jdsl-py
 uv sync
-
-uv run jdsl run examples/greeter.py                       # deterministic, no key
-echo 'DEEPSEEK_API_KEY=sk-...' >> .env                    # or ANTHROPIC_API_KEY=...
-uv run jdsl run examples/triage.py                        # LLM-driven
-uv run pytest                                             # tests (no network)
+uv run jdsl run examples/greeter.py
+uv run pytest
+uv run ruff check .
 ```
 
-The **provider is inferred from the model id**: `deepseek-chat` → DeepSeek,
-`claude-*` → Anthropic, `gpt-*`/`o*` → OpenAI, `<org>/<model>` → Tinker.
-A `.env` in the working directory is loaded automatically. See
-[docs/providers.md](docs/providers.md).
+Run an offline benchmark probe:
 
-## The API in one screen
-
-| Combinator | Meaning |
-| ---------- | ------- |
-| `root(name, system=…)` | Entry point. Chain `.model(id)` then `.do(child)`. |
-| `seq(*children)` | Run in order; fail fast (behavior-tree AND). |
-| `sel(*children)` | Try until one succeeds (behavior-tree OR). |
-| `repeat(child, until=…, max=n)` | Loop `child` until `until` succeeds or `max` passes (retry/refine). |
-| `invert(child)` · `optional(child)` | Decorators: flip a status · fail-soft (a failing step won't abort its `seq`). |
-| `timeout(child, seconds=…)` · `oneshot(child)` | Decorators: bound wall-clock time · run once per run, replay the status. |
-| `act(fn, *args)` | Leaf calling a `@tool`; literal args are type-checked. |
-| `ref("key")` | An `act` argument resolved from the blackboard at run time. |
-| `store(act(…), "key")` | Capture an action's return value onto the blackboard. |
-| `check("key", value)` | Guard leaf on `blackboard["key"]`; string matches are case/whitespace-lenient. |
-| `predict("a -> b")` | DSPy-style LLM leaf: reads inputs, writes outputs. |
-| `react("q -> a", tools=[…])` | Agentic leaf: the model calls `@tool`s in a loop (function-calling) until it answers. |
-
-## Layout
-
-```
-jdsl/          the runtime core — dsl, tree (interpreter), context, provider, render, cli
-  trace/       canonical trace events, sinks, storage, redaction, replay
-  ir/          Behavior IR: schema, safe guard expressions, validation, lowering
-  package/     .jdsl manifest, tool contracts, provenance, export + loader
-jdsl_harness/  capture + behavior compiler (separate package; optional [harness] extra)
-plugins/       Claude Code plugin + Gemini CLI extension (trace capture)
-examples/      runnable skills — see examples/README.md
-test/          pytest suite (no network; LLM leaves use fakes)
-docs/          concepts, API reference, providers, harness & compiler
+```sh
+uv run python benchmarks/v0.1/probes/b05_execution.py
 ```
 
-## Behavior harness & compiler
+For documentation: `uv sync --group docs` then `uv run mkdocs build --strict`.
+For the terminal authoring workbench: `uv run --extra tui jdsl tui`.
 
-jdsl can also *compile* observed frontier-model behavior into portable policy a
-smaller frozen model runs: the harness captures traces, mines and verifies
-reusable structure, and leaves only irreducible decisions as typed signatures,
-exported as a deterministic `.jdsl`.
+## Source layout
 
-```bash
-jdsl harness serve                 # local capture daemon
-jdsl capture inspect <id>          # exact-lineage report
-jdsl compile <id> --out retail.jdsl
-jdsl package run retail.jdsl --tools tools.py --model <small-model>
-```
+| Path | Purpose |
+| --- | --- |
+| [`jdsl/`](jdsl/) | DSL, tree interpreter, state and model providers |
+| [`jdsl/trace/`](jdsl/trace/) | Trace events, storage, redaction and replay |
+| [`jdsl/ir/`](jdsl/ir/) | Behavior IR, validation and lowering |
+| [`jdsl/package/`](jdsl/package/) | Package format and loading |
+| [`jdsl_harness/`](jdsl_harness/) | Capture, compilation and evaluation |
+| [`test/`](test/) | Runtime and harness regression tests |
+| [`benchmarks/v0.1/`](benchmarks/v0.1/) | Protocol, probes and research evidence |
 
-See [docs/harness_usage.md](docs/harness_usage.md) for the guide and
-[docs/harness.md](docs/harness.md) for the design.
+## Contributing
 
-## Docs
+Start with a reproducible issue or a small change backed by tests. Compiler changes should include evidence for both supported and rejected cases. Keep historical benchmark results intact; regenerate measurements with their corresponding probes. See the [benchmark protocol](benchmarks/v0.1/protocol.md) and [developer layout](docs/developer/layout.md).
 
-[cantor-industries.github.io/jdsl-py](https://cantor-industries.github.io/jdsl-py/) — quickstart, concepts, API reference, providers, TUI, harness.
+## Status and trust boundaries
 
-## Status
-
-Active development. Core runtime, combinator API, signatures, and provider
-backends are stable.
+Active research software. Package execution is not a Python sandbox. Host bindings are trusted local code. Effects are denied by default in the package CLI; learned guards do not grant authority. Capture redaction is opt-in, and packages are not cryptographically signed. Read the [security model](docs/security.md) before capturing real data or running packages.
 
 ## License
 
-O`Saasy · Author: Cantor Industries
+[O'Saasy](LICENSE), source-available with a restriction on directly competing hosted services. Copyright Cantor Industries.
