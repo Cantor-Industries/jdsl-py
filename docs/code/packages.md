@@ -7,13 +7,13 @@ Source map:
 
 | Area | Implementation |
 | --- | --- |
-| IR schema | [`jdsl/ir/schema.py`](https://github.com/Cantor-Industries/jdsl-py/blob/harness/jdsl/ir/schema.py) |
-| guard expressions | [`jdsl/ir/expr.py`](https://github.com/Cantor-Industries/jdsl-py/blob/harness/jdsl/ir/expr.py) |
-| IR validation | [`jdsl/ir/validate.py`](https://github.com/Cantor-Industries/jdsl-py/blob/harness/jdsl/ir/validate.py) |
-| lowering | [`jdsl/ir/lower.py`](https://github.com/Cantor-Industries/jdsl-py/blob/harness/jdsl/ir/lower.py) |
-| manifest/contracts | [`jdsl/package/manifest.py`](https://github.com/Cantor-Industries/jdsl-py/blob/harness/jdsl/package/manifest.py) |
-| export | [`jdsl/package/export.py`](https://github.com/Cantor-Industries/jdsl-py/blob/harness/jdsl/package/export.py) |
-| load/bind | [`jdsl/package/load.py`](https://github.com/Cantor-Industries/jdsl-py/blob/harness/jdsl/package/load.py) |
+| IR schema | [`jdsl/ir/schema.py`](https://github.com/Cantor-Industries/jdsl-py/blob/master/jdsl/ir/schema.py) |
+| guard expressions | [`jdsl/ir/expr.py`](https://github.com/Cantor-Industries/jdsl-py/blob/master/jdsl/ir/expr.py) |
+| IR validation | [`jdsl/ir/validate.py`](https://github.com/Cantor-Industries/jdsl-py/blob/master/jdsl/ir/validate.py) |
+| lowering | [`jdsl/ir/lower.py`](https://github.com/Cantor-Industries/jdsl-py/blob/master/jdsl/ir/lower.py) |
+| manifest/contracts | [`jdsl/package/manifest.py`](https://github.com/Cantor-Industries/jdsl-py/blob/master/jdsl/package/manifest.py) |
+| export | [`jdsl/package/export.py`](https://github.com/Cantor-Industries/jdsl-py/blob/master/jdsl/package/export.py) |
+| load/bind | [`jdsl/package/load.py`](https://github.com/Cantor-Industries/jdsl-py/blob/master/jdsl/package/load.py) |
 
 ## Behavior IR
 

@@ -1,260 +1,305 @@
-# Using the Harness and Compiler
+# Capture, compile, and run
 
-The harness flow has four verbs:
-
-```text
-capture -> inspect -> compile -> run
-```
-
-Use this when you have successful tool-using trajectories and want to turn the
-reusable parts into executable jdsl policy.
-
-This guide covers the current CLI/API harness. The TUI is presently focused on
-authoring skills and does not start the ingest server or manage captures.
-
-## Install
-
-Quick install (curl):
-
-```bash
-curl -fsSL https://cantorindustries.com/jdsl-py/install.sh | bash
-```
-
-Development setup (uv):
+Start with a few successful tool-using episodes. The harness gives you an
+inspectable package, not a Python script downloaded from a model.
 
 ```bash
 uv sync
-```
-
-The published CLI includes the harness dependency by default. The compiler and
-tests use fake models and can run offline.
-
-For an existing lightweight/library installation that intentionally omitted the
-default harness dependency, install it explicitly with:
-
-```bash
-python -m pip install 'jdsl[harness]'
-```
-
-## Store Location
-
-The harness stores metadata, event spools, and blobs under one directory:
-
-```bash
 export JDSL_HARNESS_HOME=/tmp/jdsl-harness
 ```
 
-If unset, the default is `~/.local/share/jdsl-harness`.
+The default store is `~/.local/share/jdsl-harness`. The CLI and server must see
+the same `JDSL_HARNESS_HOME` value. Use a separate directory for experiments.
 
-## Redaction Policy
+## 1. Capture episodes
 
-Captures can contain secrets, customer identifiers, and attacker-controlled text.
-Redaction is **opt-in** on the store and off by default, so choosing to store raw
-values is an explicit decision:
+Choose the highest-fidelity source available. All sources produce the same
+`jdsl.trace.v1` events and feed the same compiler.
+
+| Source | Choose when | What it observes |
+| --- | --- | --- |
+| Native jdsl | You already author a jdsl skill | Tools, values, blackboard writes, model events, outcomes |
+| `ToolGateway` / MCP proxy | You can route ordinary or MCP tools through jdsl | Tool identity, arguments, results/errors, optional state |
+| Host hook | You use Claude Code, Gemini CLI, or OpenCode | What that host exposes through its hook |
+| JSONL import | You already have episode logs | Only the fields present in each log |
+
+### Native jdsl
+
+Create a capture, attach its sink to each episode, then record an independently
+observed outcome:
 
 ```python
+from jdsl_harness.capture import CaptureCoordinator
 from jdsl_harness.store import HarnessStore
 
 store = HarnessStore.with_redaction(
     "/tmp/jdsl-harness",
     json_paths=("customer.email", "customer_id", "order_id"),
 )
-```
-
-`with_redaction` installs one `Redactor` on every durable write the store owns:
-
-| Surface | What is redacted |
-| --- | --- |
-| JSONL spool | Event payloads and state refs, before the hash chain is sealed |
-| SQLite | Capture note, episode outcome text, and a recorded `redaction_policy` |
-| Blobs | JSON redacted structurally, text scanned as text |
-
-It also creates `redaction.key` (mode 0600) on first use. Matched values become
-keyed pseudonyms such as `«redacted:9f2c1e4a7b8d0c31»`: the same value in the
-same store maps to the same pseudonym, so exact-value lineage still finds flows
-across a redacted capture, while a different store key makes the same value
-unrelated so two captures cannot be correlated. The key is an HMAC secret, not a
-hash of the value, so a low-entropy identifier cannot be recovered by hashing a
-candidate list.
-
-A plain `HarnessStore(root)` keeps raw values. Do not enable redaction and then
-treat the store as complete evidence of raw values: pseudonyms are one-way.
-
-The runtime, CLI and TUI display paths redact by default without touching what
-the run reasons over: a skill still reads the raw blackboard, while
-`jdsl run`/`jdsl package run` output, the TUI run panel, model prompts and model
-events carry redacted values (`Root.run(..., redactor=...)`). Package builders
-accept a `redactor` too, so a captured identifier cannot ship inside a `.jdsl`
-through signature examples, instructions, or a model-authored proposal.
-
-## 1. Capture
-
-Choose one capture tier. Tier A is the highest-fidelity path when the execution
-is already using jdsl; Tier B is for supported host hooks; Tier C is for logs
-that already exist.
-
-### Tier A: jdsl-Native or Gateway
-
-A jdsl skill can record itself when you attach a trace sink:
-
-```python
-from jdsl_harness.capture import CaptureCoordinator
-from jdsl_harness.store import HarnessStore
-
-store = HarnessStore("/tmp/jdsl-harness")
-coord = CaptureCoordinator(store)
-cap = coord.start(host="jdsl", adapter="runtime")
+capture = CaptureCoordinator(store)
+session = capture.start_session(host="jdsl", adapter="native")
 
 skill.run(
-    trace_sink=store.sink(cap),
-    capture_id=cap,
+    trace_sink=store.sink(session.capture_id),
+    capture_id=session.capture_id,
     episode_id="ep_0",
     email="ada@example.com",
     request="cancel my order",
 )
-
-coord.mark_outcome(cap, "ep_0", reward=1.0)
-coord.finish(cap)
+capture.mark_outcome(session.capture_id, "ep_0", verdict="success")
+capture.finish(session.capture_id)
+print(session.capture_id)
 ```
 
-For non-jdsl callables, wrap tools with `ToolGateway`. For MCP tools, use the
-MCP proxy path when you need transparent tool-call recording.
+`skill` is your own `root(...).do(...)` value from the
+[Quickstart](quickstart.md); bind its tools to the same local store when
+capturing effects. Reuse the session id for further episodes, each with a unique
+episode id. A claimed outcome should come from the task/checker, not from the
+compiled package itself.
 
-### Tier B: Host Hooks
+Durable redaction is the programmatic `HarnessStore.with_redaction(...)` option
+shown here. The CLI/server currently construct plain stores; exporting
+`JDSL_HARNESS_HOME` alone does not enable redaction. Display redaction is
+separate.
 
-Start the local ingest daemon:
+For ordinary callables, wrap each tool with
+`ToolGateway(store.sink(capture_id), capture_id=..., episode_id=...).wrap(...)`.
+The wrapper records the original call and result without replacing its return
+value. For MCP recording, see the [compiler API](reference/compiler.md).
+
+### Host hooks
+
+Run the loopback daemon in one terminal:
 
 ```bash
 jdsl harness serve
 ```
 
-Start a capture in the same harness store and keep the printed token private:
+In another terminal, create a token-protected capture:
 
 ```bash
-uv run jdsl capture start --host claude-code --adapter hooks
+jdsl capture start --host opencode --adapter plugin
 # capture_id=cap_...
 # capture_token=...
+
+export JDSL_CAPTURE_ID=cap_...
+export JDSL_CAPTURE_TOKEN=...
+export JDSL_INGEST_URL=http://127.0.0.1:8848
+export JDSL_HOOK_TIMEOUT=0.5
 ```
 
-Then install a host shim:
+Install the corresponding shim from `plugins/`. The token is a capture secret;
+do not print it in a shared log. Then run the host tasks you intend to capture.
+See [host plugins](plugins.md) and [OpenCode setup](opencode.md).
 
-```text
-plugins/jdsl-claude-plugin/
-plugins/jdsl-gemini-extension/
-plugins/jdsl-opencode-plugin/
-```
+Hooks are observation-only and fail open: an unavailable daemon must not stop
+the agent's tool. Inspect capture fidelity and dropped events before treating a
+recording as complete.
 
-The shims forward structured hook payloads to the loopback server. They fail
-open: if capture is unavailable, host tool execution continues.
+### Existing JSONL logs
 
-Common environment:
-
-| Variable | Default | Meaning |
-| --- | --- | --- |
-| `JDSL_INGEST_URL` | `http://127.0.0.1:8848` | ingest daemon base URL |
-| `JDSL_CAPTURE_ID` | from `capture start` | capture id to route into |
-| `JDSL_CAPTURE_TOKEN` | from `capture start` | per-capture token sent in `X-JDSL-Capture-Token` |
-| `JDSL_HOOK_TIMEOUT` | `0.5` | max seconds to wait in the hook |
-
-See [OpenCode Capture](opencode.md) for OpenCode-specific steps.
-
-### Tier C: Imported Logs
-
-Import generic JSONL logs:
+Create the target capture first:
 
 ```bash
-uv run jdsl capture import runs.jsonl --capture cap_imported
+jdsl capture start --host imported --adapter jsonl
+jdsl capture import runs.jsonl --capture cap_...
 ```
 
-Each line is one episode:
+Every non-empty line is one episode. `episode_id`, `steps`, and `outcome` are
+expected; blanks and additional fields are ignored by the importer.
 
 ```json
-{"episode_id": "ep_1", "steps": [{"tool": "lookup", "args": {"email": "a@b.com"}, "result": {"id": "C1"}}], "outcome": {"reward": 1.0}}
+{"episode_id":"ep_0","steps":[{"tool":"lookup_customer","arguments":{"email":"ada@example.com"},"result":{"id":"C1"}},{"tool":"list_orders","arguments":{"customer_id":"C1"},"result":[{"id":"O1","status":"pending"}]}],"outcome":{"verdict":"success"}}
 ```
 
-## 2. Inspect
+A step accepts `tool` or `name`, `arguments` or `args`, and `result` or `output`;
+an `error` records a failed call. Include explicit outcomes and any extra
+evidence your task needs. Import cannot recover state or model reasoning absent
+from the log.
 
-Inspect the captured lineage before compiling:
+## 2. Inspect lineage
 
 ```bash
-uv run jdsl capture list
-uv run jdsl capture inspect cap_imported
+jdsl capture list
+jdsl capture inspect cap_...
 ```
 
-The report shows exact value flows, deterministic candidates, residual semantic
-candidates, retries, and episode success.
+The inspection report includes tool steps, exact value flows, deterministic
+candidates, unresolved semantic decisions, retries, and episode success.
+Review contested or missing evidence before compiling.
 
-## 3. Compile
-
-Compile a capture into a `.jdsl` package:
+## 3. Compile a package
 
 ```bash
-uv run jdsl compile cap_imported --name retail --out retail.jdsl
+jdsl compile cap_... --name retail --out retail.jdsl
 ```
 
-The report includes verification status, required capabilities, declared run
-inputs, exact dataflow refs, deterministic coverage, and residual decision
-burden.
-
-The default compiler is deterministic and heuristic. It staticizes supported
-structure from the evidence and leaves unexplained semantic choices as model
-signatures. It does not infer arbitrary Python code or guarantee behavior on
-tasks outside the captured evidence.
-
-## 4. Run
-
-Inspect and verify the package:
+The default compiler is deterministic and conservative. It recovers supported
+control/dataflow structure and reports unresolved choices and guard candidates.
+These opt-in options are experimental:
 
 ```bash
-uv run jdsl package inspect retail.jdsl
-uv run jdsl package verify retail.jdsl
+jdsl compile cap_... --out retail.jdsl --infer-residuals
+jdsl compile cap_... --out retail.jdsl --infer-guards
 ```
 
-Create a bindings file:
+Guard emission requires the compiler's evidence/validation gate; supplying an
+authoritative policy can narrow permissions but never widens host authority.
+
+Programmatic compilation accepts held-out replay and an optional compiler model:
 
 ```python
-def lookup(email):
+from jdsl_harness.compiler import compile_behavior
+
+result = compile_behavior(
+    store.capture_episodes("cap_..."),
+    name="retail",
+    held_out_fraction=0.33,
+    infer_residuals=True,
+)
+print(result.report())
+package = result.package
+```
+
+`held_out_fraction` deterministically splits normalized episodes before mining.
+The held-out report is still replay of recorded episodes, not execution in a
+fresh environment. No compiler model is used by the CLI options above; a
+`CompilerModel` can propose residual wording but cannot bypass structural
+verification.
+
+## 4. Bind host tools
+
+A package names logical capabilities; it does not ship their Python
+implementations. Supply every required tool by id in a local bindings file:
+
+```python
+# tools.py
+
+def lookup_customer(email: str):
     return {"id": "C1", "email": email}
 
-def list_orders(customer_id):
+
+def list_orders(customer_id: str):
     return [{"id": "O1", "status": "pending"}]
 
-def get_order(order_id):
+
+def get_order(order_id: str):
     return {"id": order_id, "status": "pending"}
 
+
 TOOLS = {
-    "lookup": lookup,
+    "lookup_customer": lookup_customer,
     "list_orders": list_orders,
     "get_order": get_order,
 }
 ```
 
-Run the package:
+Match the ids printed by `package inspect`, not necessarily these illustrative
+names. `TOOLS` is required. Optional `PREDICATES` maps named guard functions to
+callables only when the package uses them.
+
+## 5. Inspect and execute
 
 ```bash
-uv run jdsl package run retail.jdsl --tools tools.py \
+jdsl package inspect retail.jdsl
+jdsl package verify retail.jdsl
+jdsl package run retail.jdsl --tools tools.py \
   --input email=ada@example.com \
-  --input request="cancel my order"
+  --input request='cancel my order'
 ```
 
-If the package contains residual model leaves, pass `--model <model-id>` or bind
-a model programmatically. Deterministic packages run without a model.
+Inputs are repeated `key=value` arguments and arrive as strings. If residual
+model leaves remain, select a configured model:
 
-Package execution is capability-bound: every required logical tool must be
-present in `TOOLS` before the package starts. The package itself never imports
-host code by path.
+```bash
+jdsl package run retail.jdsl -t tools.py --model deepseek-chat \
+  -i email=ada@example.com -i request='cancel my order'
+```
 
-## Metrics
+Read [Providers](providers.md) before enabling a live model. Missing bindings
+or unresolved inputs fail rather than being silently filled in.
 
-The compiler and package metrics focus on model responsibility:
+## Effects: deny unless the host grants
 
-| Metric | Meaning |
+For an effectful package, start with inspection and dry-run:
+
+```bash
+jdsl package inspect retail.jdsl --policy policy.json
+jdsl package run retail.jdsl -t tools.py --dry-run -i ...
+jdsl package run retail.jdsl -t tools.py --policy policy.json --dry-run -i ...
+jdsl package run retail.jdsl -t tools.py --policy policy.json -i ...
+```
+
+Without `--policy`, effects are denied. `--allow-effects` is an explicit,
+ungated development escape hatch, not a production recommendation. Tools the
+package declares read-only are not host-effect-gated; all others, including
+undeclared capabilities passed to `guard_tools`, default to effectful.
+
+```json
+{
+  "format": "jdsl.effect_policy.v1",
+  "default": "deny",
+  "tools": [
+    {
+      "tool": "cancel_order",
+      "preconditions": [
+        {"eq": [{"ref": "order.status"}, {"const": "pending"}]}
+      ]
+    }
+  ],
+  "require_approval": ["cancel_order"]
+}
+```
+
+Add `--approve` only after reviewing the policy and intended run. With no
+approver, required approval is a denial. A denial raises and exits non-zero; it
+does not dispatch the tool.
+
+!!! warning "Python bindings are trusted code"
+    Loading `tools.py` executes Python with your permissions. Dry-run prevents
+    guarded tool dispatch, not module import side effects, read-only tool calls,
+    or residual model calls. For real-world preconditions, use programmatic
+    `guard_tools(..., state_provider=...)` to supply fresh host state.
+
+See [Security and operations](security.md) for state semantics and policy
+operators.
+
+## Store, redaction, and deletion
+
+A store contains:
+
+```text
+harness.db
+captures/<capture_id>.jsonl
+blobs/sha256/<digest>
+```
+
+A plain `HarnessStore(root)` records raw values. Use
+`HarnessStore.with_redaction(root, json_paths=..., key_names=...)` **before**
+capturing if values should be pseudonymized on durable writes. It covers the
+store-owned event stream, metadata/notes, and blobs. It does not retroactively
+clean existing captures or sanitize every third-party log.
+
+```bash
+jdsl capture purge cap_... --reason 'retention request'
+jdsl capture purge --older-than-days 30 --reason retention
+jdsl capture purge --all --yes
+```
+
+Purge is capture-granularity and irreversible. It removes indexed events,
+spools, and unreferenced blobs, leaves a content-free tombstone, and compacts
+SQLite. No automatic retention timer is installed.
+
+## Small CLI reference
+
+| Commands | Purpose |
 | --- | --- |
-| `residual_decision_burden` | fraction of meaningful decisions still delegated to the model |
-| `deterministic_coverage` | fraction represented by deterministic nodes |
-| `exact_dataflow_refs` | arguments replaced by verified refs |
-| `inputs` | run inputs inferred from varying unlinked arguments |
-| `replay_coverage` | deterministic refs and guards reproduced against traces |
+| `jdsl harness serve` | Run loopback ingest (default `127.0.0.1:8848`) |
+| `jdsl capture start / list / inspect / import / purge` | Manage observation evidence |
+| `jdsl compile CAPTURE --out FILE` | Compile and export restricted Behavior IR |
+| `jdsl package inspect / verify` | Read contracts/effects; check structure and digests |
+| `jdsl package run FILE -t tools.py` | Bind trusted tools and execute |
+| `jdsl tui` | Open the package authoring workbench, not the capture console |
 
-Static package metrics are structural. Runtime latency and true tokenizer counts
-require execution telemetry.
+For source APIs, see [Harness Compiler API](reference/compiler.md). For testing
+claims, see [Evaluation and telemetry](evaluation.md).

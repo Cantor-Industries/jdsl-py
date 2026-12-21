@@ -1,6 +1,6 @@
 # Runtime Interpreter
 
-The interpreter lives in [`jdsl/tree.py`](https://github.com/Cantor-Industries/jdsl-py/blob/harness/jdsl/tree.py).
+The interpreter lives in [`jdsl/tree.py`](https://github.com/Cantor-Industries/jdsl-py/blob/master/jdsl/tree.py).
 Every node implements `_tick(ctx) -> Status`. The public `tick(ctx)` wrapper adds
 trace events when tracing is enabled.
 
@@ -157,7 +157,7 @@ without permanently contaminating later leaves.
 
 ## Runtime State
 
-`RunContext` is defined in [`jdsl/context.py`](https://github.com/Cantor-Industries/jdsl-py/blob/harness/jdsl/context.py).
+`RunContext` is defined in [`jdsl/context.py`](https://github.com/Cantor-Industries/jdsl-py/blob/master/jdsl/context.py).
 It carries:
 
 - `blackboard`: shared values and write provenance

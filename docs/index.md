@@ -65,13 +65,13 @@ That split shows up everywhere in the code:
 
 | Problem | jdsl answer | Source |
 | --- | --- | --- |
-| Branching and sequencing | Behavior-tree nodes return `SUCCESS` or `FAILURE`. | [`jdsl/tree.py`](https://github.com/Cantor-Industries/jdsl-py/blob/harness/jdsl/tree.py) |
-| Values between steps | A per-run blackboard records values and write provenance. | [`jdsl/context.py`](https://github.com/Cantor-Industries/jdsl-py/blob/harness/jdsl/context.py) |
-| Simple model decisions | `predict` reads named inputs and writes named outputs. | [`jdsl/tree.py`](https://github.com/Cantor-Industries/jdsl-py/blob/harness/jdsl/tree.py) |
-| Tool-using model loops | `react` exposes scoped tools through native function calling. | [`jdsl/tree.py`](https://github.com/Cantor-Industries/jdsl-py/blob/harness/jdsl/tree.py) |
-| Capturing behavior | Runtime/hooks/proxies emit canonical `TraceEvent`s. | [`jdsl/trace/events.py`](https://github.com/Cantor-Industries/jdsl-py/blob/harness/jdsl/trace/events.py) |
-| Compiling behavior | Exact refs and fixed actions are recovered before residual model leaves. | [`jdsl_harness/compiler/`](https://github.com/Cantor-Industries/jdsl-py/tree/harness/jdsl_harness/compiler) |
-| Shipping behavior | `.jdsl` packages carry restricted IR, contracts, signatures, and provenance. | [`jdsl/package/`](https://github.com/Cantor-Industries/jdsl-py/tree/harness/jdsl/package) |
+| Branching and sequencing | Behavior-tree nodes return `SUCCESS` or `FAILURE`. | [`jdsl/tree.py`](https://github.com/Cantor-Industries/jdsl-py/blob/master/jdsl/tree.py) |
+| Values between steps | A per-run blackboard records values and write provenance. | [`jdsl/context.py`](https://github.com/Cantor-Industries/jdsl-py/blob/master/jdsl/context.py) |
+| Simple model decisions | `predict` reads named inputs and writes named outputs. | [`jdsl/tree.py`](https://github.com/Cantor-Industries/jdsl-py/blob/master/jdsl/tree.py) |
+| Tool-using model loops | `react` exposes scoped tools through native function calling. | [`jdsl/tree.py`](https://github.com/Cantor-Industries/jdsl-py/blob/master/jdsl/tree.py) |
+| Capturing behavior | Runtime/hooks/proxies emit canonical `TraceEvent`s. | [`jdsl/trace/events.py`](https://github.com/Cantor-Industries/jdsl-py/blob/master/jdsl/trace/events.py) |
+| Compiling behavior | Exact refs and fixed actions are recovered before residual model leaves. | [`jdsl_harness/compiler/`](https://github.com/Cantor-Industries/jdsl-py/tree/master/jdsl_harness/compiler) |
+| Shipping behavior | `.jdsl` packages carry restricted IR, contracts, signatures, and provenance. | [`jdsl/package/`](https://github.com/Cantor-Industries/jdsl-py/tree/master/jdsl/package) |
 
 The docs under [Code Walkthrough](code/authoring.md) follow those source files
 directly.
@@ -99,7 +99,7 @@ jdsl run examples/greeter.py
 ### Quick install (curl)
 
 ```bash
-curl -fsSL https://cantorindustries.com/jdsl-py/install.sh | bash
+curl -fsSL https://cantor-industries.github.io/jdsl-py/install.sh | bash
 ```
 
 The curl installer bundles the harness dependency alongside the CLI. See
@@ -125,8 +125,10 @@ package.
 capture -> normalize -> consolidate -> staticize -> verify -> package
 ```
 
-See [Harness Usage](harness_usage.md) for the hands-on flow and
-[Behavior Packages](packages.md) for package structure and binding.
+Start with the [Harness overview](harness.md) and [capture-to-package
+guide](harness_usage.md). Read [Behavior Packages](packages.md) for the format,
+[Security and operations](security.md) for host effects and retention, and
+[Evaluation and telemetry](evaluation.md) for measurements and evidence limits.
 
 ## Current Boundary
 

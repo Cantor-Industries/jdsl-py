@@ -31,13 +31,14 @@ nav:
       - Branching Triage: tutorials/branching.md
       - Tool-Using ReAct: tutorials/react-tools.md
       - Refinement Loops: tutorials/refinement.md
-  - Harness & Compiler:
+  - Harness:
       - Overview: harness.md
-      - Security Model: security.md
+      - Capture to Package: harness_usage.md
+      - Packages: packages.md
+      - Security, Storage & Retention: security.md
       - Compiler Pipeline: compiler.md
-      - Usage: harness_usage.md
-      - Behavior Packages: packages.md
-      - Plugins: plugins.md
+      - Evaluation & Telemetry: evaluation.md
+      - Host Plugins: plugins.md
       - OpenCode Capture: opencode.md
   - Developer:
       - Repository Layout: developer/layout.md

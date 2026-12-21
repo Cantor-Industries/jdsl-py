@@ -7,12 +7,12 @@ Source map:
 
 | Area | Implementation |
 | --- | --- |
-| event model | [`jdsl/trace/events.py`](https://github.com/Cantor-Industries/jdsl-py/blob/harness/jdsl/trace/events.py) |
-| sinks | [`jdsl/trace/sink.py`](https://github.com/Cantor-Industries/jdsl-py/blob/harness/jdsl/trace/sink.py) |
-| JSONL storage | [`jdsl/trace/jsonl.py`](https://github.com/Cantor-Industries/jdsl-py/blob/harness/jdsl/trace/jsonl.py) |
-| episode replay | [`jdsl/trace/replay.py`](https://github.com/Cantor-Industries/jdsl-py/blob/harness/jdsl/trace/replay.py) |
-| harness store | [`jdsl_harness/store.py`](https://github.com/Cantor-Industries/jdsl-py/blob/harness/jdsl_harness/store.py) |
-| ingest server | [`jdsl_harness/server.py`](https://github.com/Cantor-Industries/jdsl-py/blob/harness/jdsl_harness/server.py) |
+| event model | [`jdsl/trace/events.py`](https://github.com/Cantor-Industries/jdsl-py/blob/master/jdsl/trace/events.py) |
+| sinks | [`jdsl/trace/sink.py`](https://github.com/Cantor-Industries/jdsl-py/blob/master/jdsl/trace/sink.py) |
+| JSONL storage | [`jdsl/trace/jsonl.py`](https://github.com/Cantor-Industries/jdsl-py/blob/master/jdsl/trace/jsonl.py) |
+| episode replay | [`jdsl/trace/replay.py`](https://github.com/Cantor-Industries/jdsl-py/blob/master/jdsl/trace/replay.py) |
+| harness store | [`jdsl_harness/store.py`](https://github.com/Cantor-Industries/jdsl-py/blob/master/jdsl_harness/store.py) |
+| ingest server | [`jdsl_harness/server.py`](https://github.com/Cantor-Industries/jdsl-py/blob/master/jdsl_harness/server.py) |
 
 ## Event Envelope
 
@@ -117,8 +117,11 @@ the compiler learns a better interpretation.
 | `GET /captures` | capture list |
 | `GET /capture/<id>/summary` | capture summary |
 
-Bad hook payloads return `{ "ok": false }` with HTTP 200. Capture should fail
-open so observation does not break the host agent loop.
+Malformed body/auth/host/origin/size/rate failures have explicit
+400/401/403/413/429 responses. Unexpected adapter exceptions use HTTP 200 with
+`{ "ok": false }`; host-side capture shims fail open so observation does not
+break the agent loop. Capture-list/summary GETs are unauthenticated local
+reads; writes need the capture token. See [Security](../security.md).
 
 The server also separates two jobs:
 

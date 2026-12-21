@@ -60,7 +60,7 @@ Drive a task that performs tool calls, then inspect the capture:
 
 ```bash
 uv run jdsl capture list
-uv run jdsl capture inspect cap_opencode
+uv run jdsl capture inspect "$JDSL_CAPTURE_ID"
 ```
 
 ## What is recorded
@@ -83,9 +83,10 @@ session.error        -> annotation
 session.deleted      -> episode.finished
 ```
 
-Tool starts and completions are correlated by OpenCode `callID` when present.
-The canonical trace stores that value as `host_call_id` and links completion
-events with `parent_event_id`.
+Tool starts and completions use the OpenCode `callID` when the shim receives
+one. The stable envelope uses `call_id` (also accepting host `call_id`,
+`toolCallID`, or `tool_call_id`), stores it as `host_call_id`, and links
+completion events with `parent_event_id`.
 
 ## Failure behavior
 
@@ -95,10 +96,11 @@ warning for transport failures.
 
 ## Compile
 
-Once the capture contains enough successful episodes:
+Once the capture contains enough successful episodes, run these in the shell
+where the capture id and shared `JDSL_HARNESS_HOME` are set:
 
 ```bash
-uv run jdsl compile cap_opencode \
+uv run jdsl compile "$JDSL_CAPTURE_ID" \
   --name opencode-behavior \
   --out opencode-behavior.jdsl
 ```
@@ -107,8 +109,13 @@ Then inspect and run the package through jdsl:
 
 ```bash
 uv run jdsl package inspect opencode-behavior.jdsl
-uv run jdsl package run opencode-behavior.jdsl --tools <bindings.py> --input <input>=<value>
+uv run jdsl package run opencode-behavior.jdsl --tools <bindings.py> \
+  --input <input>=<value> --dry-run
 ```
+
+Dry-run still imports the bindings and can execute declared read-only calls and
+residual model calls. Review an operator effect policy in
+[Security and retention](security.md) before allowing effects.
 
 `<bindings.py>` must define `TOOLS = {logical_id: callable}` for every capability
 shown by `package inspect`. The input names are the keys printed in the compile
@@ -117,8 +124,9 @@ run with `--input command='...'`.
 
 ## Troubleshooting
 
-If `capture list` is empty, confirm `JDSL_CAPTURE_ID`, `JDSL_INGEST_URL`, and
-that `uv run jdsl harness serve` is still running.
+If `capture list` is empty, confirm `JDSL_CAPTURE_ID`, `JDSL_CAPTURE_TOKEN`,
+`JDSL_INGEST_URL`, the shared `JDSL_HARNESS_HOME`, and that
+`uv run jdsl harness serve` is still running.
 
 If events lack parent linkage, inspect whether the plugin envelope includes
 `call_id`. Without a host call id, jdsl marks correlation as inferred or

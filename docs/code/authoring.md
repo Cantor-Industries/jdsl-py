@@ -31,10 +31,10 @@ Source map:
 
 | Concept | Implementation |
 | --- | --- |
-| public exports | [`jdsl/__init__.py`](https://github.com/Cantor-Industries/jdsl-py/blob/harness/jdsl/__init__.py) |
-| combinators | [`jdsl/dsl.py`](https://github.com/Cantor-Industries/jdsl-py/blob/harness/jdsl/dsl.py) |
-| node classes | [`jdsl/tree.py`](https://github.com/Cantor-Industries/jdsl-py/blob/harness/jdsl/tree.py) |
-| blackboard/ref state | [`jdsl/context.py`](https://github.com/Cantor-Industries/jdsl-py/blob/harness/jdsl/context.py) |
+| public exports | [`jdsl/__init__.py`](https://github.com/Cantor-Industries/jdsl-py/blob/master/jdsl/__init__.py) |
+| combinators | [`jdsl/dsl.py`](https://github.com/Cantor-Industries/jdsl-py/blob/master/jdsl/dsl.py) |
+| node classes | [`jdsl/tree.py`](https://github.com/Cantor-Industries/jdsl-py/blob/master/jdsl/tree.py) |
+| blackboard/ref state | [`jdsl/context.py`](https://github.com/Cantor-Industries/jdsl-py/blob/master/jdsl/context.py) |
 
 ## `@tool`
 

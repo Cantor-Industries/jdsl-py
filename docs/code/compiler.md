@@ -1,12 +1,12 @@
 # Compiler Internals
 
 The compiler is implemented under
-[`jdsl_harness/compiler/`](https://github.com/Cantor-Industries/jdsl-py/tree/harness/jdsl_harness/compiler).
+[`jdsl_harness/compiler/`](https://github.com/Cantor-Industries/jdsl-py/tree/master/jdsl_harness/compiler).
 It is not a prompt-to-code generator. It is a deterministic evidence pipeline
 that turns canonical trace episodes into restricted Behavior IR.
 
 The top-level entry point is
-[`compile_behavior`](https://github.com/Cantor-Industries/jdsl-py/blob/harness/jdsl_harness/compiler/package.py):
+[`compile_behavior`](https://github.com/Cantor-Industries/jdsl-py/blob/master/jdsl_harness/compiler/package.py):
 
 ```text
 Episode[]
@@ -23,7 +23,7 @@ digests are produced by ordinary Python.
 
 ## 1. Normalize
 
-[`normalize.py`](https://github.com/Cantor-Industries/jdsl-py/blob/harness/jdsl_harness/compiler/normalize.py)
+[`normalize.py`](https://github.com/Cantor-Industries/jdsl-py/blob/master/jdsl_harness/compiler/normalize.py)
 converts a replayed `Episode` into a `NormEpisode`.
 
 The normalizer walks events in sequence order and maintains a trusted state map.
@@ -49,7 +49,7 @@ detected from `react.started`. Those decisions become residual signatures later.
 
 ## 2. Exact Lineage
 
-[`lineage.py`](https://github.com/Cantor-Industries/jdsl-py/blob/harness/jdsl_harness/compiler/lineage.py)
+[`lineage.py`](https://github.com/Cantor-Industries/jdsl-py/blob/master/jdsl_harness/compiler/lineage.py)
 is the main reason compiled behavior can shrink model responsibility.
 
 When a later tool argument is exactly equal to a meaningful value already in
@@ -75,7 +75,7 @@ the index, and deterministic code copies the actual id.
 
 ## 3. Candidate Extraction
 
-[`candidates.py`](https://github.com/Cantor-Industries/jdsl-py/blob/harness/jdsl_harness/compiler/candidates.py)
+[`candidates.py`](https://github.com/Cantor-Industries/jdsl-py/blob/master/jdsl_harness/compiler/candidates.py)
 extracts local facts from one normalized episode. The current atom families are:
 
 | Atom | Meaning |
@@ -91,7 +91,7 @@ episode, what was observed.
 
 ## 4. Consolidation
 
-[`consolidate.py`](https://github.com/Cantor-Industries/jdsl-py/blob/harness/jdsl_harness/compiler/consolidate.py)
+[`consolidate.py`](https://github.com/Cantor-Industries/jdsl-py/blob/master/jdsl_harness/compiler/consolidate.py)
 groups equivalent facts across episodes and assigns conservative evidence.
 
 The important rule is applicability. A missing fact is a counterexample only
@@ -114,7 +114,7 @@ can remain in reports, but they should not become hard deterministic policy.
 
 ## 5. Staticization
 
-[`staticize.py`](https://github.com/Cantor-Industries/jdsl-py/blob/harness/jdsl_harness/compiler/staticize.py)
+[`staticize.py`](https://github.com/Cantor-Industries/jdsl-py/blob/master/jdsl_harness/compiler/staticize.py)
 builds Behavior IR.
 
 First it chooses a control skeleton from explicitly successful episodes. A single
@@ -152,7 +152,7 @@ that accepted it.
 
 ## 5a. Guard Contrast Candidates and the Emission Gate
 
-[`guard_contrast.py`](https://github.com/Cantor-Industries/jdsl-py/blob/harness/jdsl_harness/compiler/guard_contrast.py)
+[`guard_contrast.py`](https://github.com/Cantor-Industries/jdsl-py/blob/master/jdsl_harness/compiler/guard_contrast.py)
 reports guard candidates from aligned pre-action snapshots, and gates which of
 them may reach the IR.
 Observations align by logical action occurrence, keep timeout / tool error /
@@ -184,7 +184,7 @@ is emitted before the actions it protects and `branch_choice.status` becomes
 
 ## 6. Residual Signatures
 
-[`residualize.py`](https://github.com/Cantor-Industries/jdsl-py/blob/harness/jdsl_harness/compiler/residualize.py)
+[`residualize.py`](https://github.com/Cantor-Industries/jdsl-py/blob/master/jdsl_harness/compiler/residualize.py)
 turns `ModelDecision` records into typed `Signature` objects plus an IR
 `predict` or `react` leaf.
 
@@ -201,7 +201,7 @@ the runtime then resolves the selected order id by ref.
 
 ## 7. Verify
 
-[`verify.py`](https://github.com/Cantor-Industries/jdsl-py/blob/harness/jdsl_harness/compiler/verify.py)
+[`verify.py`](https://github.com/Cantor-Industries/jdsl-py/blob/master/jdsl_harness/compiler/verify.py)
 checks the compiled behavior before packaging.
 
 Verification has two layers:
@@ -218,17 +218,19 @@ because replaying the same training episodes is circular, so passing replay
 checks is reported as consistency evidence only — never as verified execution,
 held-out generalization, or deployment authorization.
 
-One limitation to keep in mind when reading a replay percentage: coverage is
-`replay_passed / replay_checks` and reports `1.0` when there were **zero** checks,
-so a package with nothing replayable can show "full coverage". Check the
-`replay_checks` count alongside the fraction.
+The obligation ledger distinguishes `pass`, `fail`, `unknown`, and
+`not_applicable`. Fractions expose checked, pass-among-checked, and confirmed
+counts; every zero-denominator fraction is `None`, not `1.0`. Check the
+`admission` classification separately from `VerificationReport.ok`, which only
+means the artifact was not rejected. A `replay_supported` artifact is still not
+deployment-authorized or fresh-state verified.
 
 Replay verification is not a universal correctness proof. It proves that the
 deterministic parts reproduce the source evidence they were compiled from.
 
 ## 8. Package Assembly
 
-[`package.py`](https://github.com/Cantor-Industries/jdsl-py/blob/harness/jdsl_harness/compiler/package.py)
+[`package.py`](https://github.com/Cantor-Industries/jdsl-py/blob/master/jdsl_harness/compiler/package.py)
 turns verified compiled behavior into a `BehaviorPackage`.
 
 The package records:
@@ -248,7 +250,7 @@ no trusted host contract says otherwise.
 ## Retail Fixture
 
 The compiler tests in
-[`test/test_compiler.py`](https://github.com/Cantor-Industries/jdsl-py/blob/harness/test/test_compiler.py)
+[`test/test_compiler.py`](https://github.com/Cantor-Industries/jdsl-py/blob/master/test/test_compiler.py)
 show the intended behavior with a fake retail environment.
 
 The teacher behavior is:

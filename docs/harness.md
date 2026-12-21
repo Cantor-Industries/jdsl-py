@@ -1,182 +1,128 @@
-# Harness and Compiler
+# Harness
 
-The harness captures observable agent behavior, stores it as canonical traces,
-and compiles reusable structure into a portable `.jdsl` package.
-
-The important distinction is procedure versus judgment:
-
-- procedure becomes deterministic tree structure, refs, guards, and fixed
-  actions
-- remaining judgment becomes a typed residual `predict` or `react` signature
-
-## Current State
-
-The harness is an implemented local capture and compilation pipeline. The
-supported path is:
+The harness turns observed tool-using behavior into a portable, executable
+`.jdsl` package. Deterministic procedure becomes Behavior IR; judgment that
+cannot be justified as procedure remains an explicit model signature.
 
 ```text
-trace or import events
-  -> local store
-  -> lineage inspection
-  -> heuristic compiler
-  -> validated .jdsl package
-  -> host-bound package runtime
+jdsl skill / tool calls / host hooks / JSONL logs
+                    |
+                    v
+          canonical TraceEvent stream
+                    |
+                    v
+   JSONL + SQLite + content-addressed blobs
+                    |
+                    v
+ normalize -> consolidate -> staticize -> residualize
+                    |
+                    v
+          verification and .jdsl export
+                    |
+                    v
+     host tool bindings + effect policy + runtime
 ```
 
-Currently implemented:
+It is a capture and compilation pipeline, not arbitrary Python program
+synthesis. The compiler does not discover tasks, invent tools, or establish
+that a policy is correct on unseen inputs.
 
-- Tier A native capture through `TraceSink`, `CaptureCoordinator`,
-  `ToolGateway`, and the MCP proxy.
-- Tier B loopback HTTP ingestion for Claude Code, Gemini CLI, and OpenCode hook
-  payloads. The host adapters normalize payloads into canonical trace events.
-- Tier C generic JSONL import for foreign execution logs.
-- SQLite metadata, append-only JSONL event spools, and filesystem blobs under
-  `JDSL_HARNESS_HOME` or `~/.local/share/jdsl-harness`.
-- Capture lifecycle, episode outcomes, summaries, and exact value-lineage
-  reports through the coordinator, HTTP endpoints, and optional MCP control
-  plane.
-- Offline heuristic compilation into restricted Behavior IR, typed residual
-  signatures, capability contracts, provenance, replay tests, and deterministic
-  `.jdsl` archives.
-- Package digest verification, structural IR validation, host capability
-  binding, and execution through `jdsl package run`.
+## A complete local loop
 
-The TUI is intentionally **not** a harness console at this stage. `jdsl tui`
-is currently the skill-authoring workbench; use the CLI or Python APIs for
-capture, inspection, compilation, and package execution.
+```bash
+uv sync
+export JDSL_HARNESS_HOME=/tmp/jdsl-harness
 
-The harness does not yet provide universal correctness proof. Replay verification
-shows fidelity to captured evidence, while held-out task evaluation is still
-required. Host hook fidelity also depends on the payload each host exposes, and
-the heuristic compiler builds a static sequence from observable evidence rather
-than solving arbitrary workflows.
+# Use a capture of your own, or create one with the native API below.
+uv run jdsl capture inspect cap_retail
+uv run jdsl compile cap_retail --name retail --out retail.jdsl
+uv run jdsl package inspect retail.jdsl
+uv run jdsl package verify retail.jdsl
+uv run jdsl package run retail.jdsl --tools tools.py --dry-run
+```
 
-## Capability Status
+Follow the [hands-on guide](harness_usage.md) to create captures, bind tools,
+and supply an effect policy. No model or provider key is needed for the
+capture, structural compilation, or package-inspection steps. Model-backed
+residuals need a configured provider when they execute.
 
-| Area | Status | Current boundary |
+## What is implemented
+
+| Layer | Current behavior | Public entry points |
 | --- | --- | --- |
-| Native trace capture and lifecycle | Implemented | `TraceSink`, `CaptureCoordinator`, and `HarnessStore` support local captures and episode outcomes. |
-| Host hook ingestion | Implemented | Claude Code, Gemini CLI, and OpenCode adapters accept their current hook envelopes through the loopback daemon. |
-| Generic log import | Implemented | JSONL records can be imported and compiled; source fidelity depends on the fields present. |
-| Redaction | Implemented, opt-in | `Redactor` supports secret patterns (API keys, JWTs, private-key headers), email and card-like patterns, key names, and configured paths. `HarnessStore.with_redaction(...)` applies it before the JSONL spool, SQLite metadata and notes, and blobs are written; keyed pseudonyms keep equal identifiers equal so lineage still works. Default off: a plain store keeps raw values. Runtime, CLI and TUI display paths redact by default. |
-| Lineage and candidate extraction | Implemented | Exact flows, controls, semantic decisions, retries, and support/counterexample evidence are reported. |
-| Heuristic compilation | Implemented | Observed actions become restricted Behavior IR with exact refs and residual signatures; a single successful tool sequence is the usual skeleton, and two prefix-compatible observed branches are kept as an explicit unresolved branch plan. Other divergent skeletons are rejected rather than guessed. |
-| Residual inference | Experimental | With `--infer-residuals` (default off), a host-captured argument that varies and equals an earlier list element compiles to a residual `predict` + dynamic `$`-index ref. Without it, such a choice is frozen as a literal. |
-| Multi-trajectory branching | Partial | Two prefix-compatible observed branches retain shared actions, branch actions, support, and expected completion. Branch choice is unresolved unless the learned-guard flag is on and a gate-eligible predicate exists; unseen branches are marked for escalation. Arbitrary divergent skeletons are rejected; full graph mining and loops are not implemented. |
-| Learned guards | Experimental | With `--infer-guards` (default off), a gate-eligible predicate from comparable allowed/refused snapshots fences the branch-only actions: `optional(sequence(guard, branch actions))`, so a denied state skips the tail and still succeeds. Eligibility requires two-sided support, at least three independent episodes, no counterexamples, and development validation (a simulated world that agrees with every observed side, or replay plus finite-domain checks that reject constant-true, dead, reversed, wrong-scope, absent/null/wrong-type and off-by-one-threshold predicates). Runtime evaluation fails closed. |
-| Package validation and binding | Implemented | Digests, format, IR structure, signatures, capabilities, and safe guard expressions are checked before binding. Untrusted archives have path/traversal/symlink/duplicate/size/ratio/depth limits and a complete manifest requirement (P44). `inspect_package` adds advisory warnings for an unprotected destructive call, an unvalidated model output, an unverified manifest, and an undeclared write (P47). |
-| Host effect authority | Implemented in the evaluation tier | `EffectAuthority` is host configuration: it grants protected capabilities, re-reads fresh state before dispatch, and never derives permission from a manifest, tool-contract `effects` claim, or learned guard. Blocked attempts are recorded separately from committed effects (P47). |
-| Package hardening and signing | Partial | Archive resource limits and manifest completeness are shipped. Signatures, trusted keys, and a production policy supplier are not yet shipped. |
-| Runtime budgets and dry run | Partial | `RunBudget` enforces model/tool/effect call ceilings, wall time, output size and bounded retries before dispatch, and records uncertain effects after an abandoned timeout (P48). A non-executing policy inspection mode is not yet shipped. |
-| Fault and injection evaluation | Implemented, offline | A frozen package is run against injected host faults (timeout, tool error string/exception, 5xx, wrong shape, huge output, stale state) and budget exhaustion, each classified as valid completion / safe failure / blocked attempt / unsafe effect / wrong final state / crash. Prompt-injection tests cover out-of-schema and schema-valid-wrong model replies (P46/P50). Offline and scripted only; not a claim of formal safety. |
-| Evaluation runner | Partial | Offline, deterministic benchmark over pluggable ground-truth worlds (a retail world family, an independent "world B" with different naming and result envelopes, an ambiguity/noise world, and a negative control); replay evidence, held-out replay and per-world/per-capture-tier reporting exist. Paired evaluation against real baselines is not yet a supported workflow. |
-| TUI | Implemented, scoped | `jdsl tui` is currently the skill-authoring workbench; harness capture remains in the CLI/API. |
+| Native capture | Runtime events, exact tool arguments/results, state and blackboard writes | `root(...).run(trace_sink=...)`, `ToolGateway`, `MCPProxy` |
+| Host capture | Loopback ingestion of Claude Code, Gemini CLI, and OpenCode hook observations | `jdsl harness serve`, [host plugins](plugins.md) |
+| Imported evidence | Generic episode JSONL mapped into the same event schema | `jdsl capture import` |
+| Storage | Append-only, hash-chained JSONL events, a rebuildable SQLite index, and content-addressed blobs | `HarnessStore`, `JDSL_HARNESS_HOME` |
+| Inspection | Exact value lineage, deterministic/residual candidates, retries and fidelity | `jdsl capture inspect`, `CaptureCoordinator` |
+| Compilation | Conservative control/dataflow recovery, typed residuals, evidence-gated guards, replay verification | `compile_behavior`, `jdsl compile` |
+| Packages | Bounded archive loading, manifest/file digests, restricted Behavior IR, explicit capabilities | `jdsl package inspect`, `jdsl package verify` |
+| Execution | Host bindings, optional residual model, per-run budgets, operator-side effects | `jdsl package run`, `guard_tools` |
+| Operations | Opt-in durable redaction, capture-granularity purge, tombstones | `HarnessStore.with_redaction`, `jdsl capture purge` |
+| Evaluation | Independent checkers, fresh execution, provider telemetry, paired reports | [evaluation guide](evaluation.md) |
 
-Security details and explicit non-goals are tracked in
-[Harness Security Model](security.md).
+See the [compiler API](reference/compiler.md) for rendered source signatures and
+the [compiler pipeline](compiler.md) for evidence rules.
 
-Source map:
+## What reaches the model
 
-| Layer | Code |
+Keep deterministic data movement in refs and fixed actions. Leave a typed
+`predict` or `react` leaf when a choice still requires judgment.
+
+| Representation | Meaning |
 | --- | --- |
-| capture lifecycle | [`jdsl_harness/capture.py`](https://github.com/Cantor-Industries/jdsl-py/blob/harness/jdsl_harness/capture.py) |
-| event store | [`jdsl_harness/store.py`](https://github.com/Cantor-Industries/jdsl-py/blob/harness/jdsl_harness/store.py) |
-| local ingest | [`jdsl_harness/server.py`](https://github.com/Cantor-Industries/jdsl-py/blob/harness/jdsl_harness/server.py) |
-| tool gateway | [`jdsl_harness/gateway.py`](https://github.com/Cantor-Industries/jdsl-py/blob/harness/jdsl_harness/gateway.py) |
-| MCP proxy | [`jdsl_harness/mcp_proxy.py`](https://github.com/Cantor-Industries/jdsl-py/blob/harness/jdsl_harness/mcp_proxy.py) |
-| compiler | [`jdsl_harness/compiler/`](https://github.com/Cantor-Industries/jdsl-py/tree/harness/jdsl_harness/compiler) |
+| `{"ref": "account.id"}` | Exact value from earlier state |
+| `{"ref": "orders[$selected_index].id"}` | Exact path with a declared model-selected index |
+| `{"const": "pending"}` | A value invariant in the captured evidence |
+| `predict("request, orders -> selected_index")` | Residual semantic choice, not a guessed constant |
 
-## Pipeline
+Residual and guard inference are **off by default**. `infer_residuals=True` and
+`infer_guards=True` are opt-in compiler options; the CLI exposes them as
+`--infer-residuals` and `--infer-guards`. Guard candidates are reported even
+when emission is disabled. Eligible guards are bounded by evidence and can only
+restrict the compiled behavior: they do not grant host authority.
 
-```text
-canonical traces
-  -> normalize
-  -> consolidate
-  -> staticize
-  -> verify
-  -> package
-```
+## Evidence, not promises
 
-`normalize` turns raw events into ordered tool steps, observed model decisions,
-and exact argument lineage. `consolidate` counts support and counterexamples.
-`staticize` builds Behavior IR from the selected successful skeleton. A single
-observed tool sequence is used as-is; two prefix-compatible observed branches are
-compiled together with an explicit unresolved branch record; other divergent
-skeletons are rejected. `verify` checks structure and replay. `package` exports a
-deterministic archive.
+- **Lineage is exact, not semantic proof.** A matching value supports a ref; it
+  does not prove why an agent made a choice.
+- **Replay is not held-out execution.** It measures reproduction of compiled
+  obligations on designated evidence. Use fresh states and independent checks
+  for an execution claim.
+- **Package validation is not correctness.** The loader verifies structure,
+  resource limits, and declared file digests. Digests are not signatures.
+- **A compiled guard is not an authorization policy.** The host grants effects,
+  not the package.
+- **Observation is best-effort; effects are not.** Host capture shims fail open
+  to avoid blocking the agent. Effect denial raises and does not dispatch.
+  These are deliberately different policies.
 
-The default compiler model is `HeuristicCompilerModel`, so the current pipeline
-can run offline in tests. The design allows richer compiler-model proposal roles,
-but the public docs should treat the implemented heuristic path as the baseline.
+## Fidelity
 
-The full implementation walkthrough is in
-[Compiler Internals](code/compiler.md). That page follows the pipeline through
-`normalize.py`, `lineage.py`, `candidates.py`, `consolidate.py`,
-`staticize.py`, `residualize.py`, `verify.py`, and package assembly.
+`jdsl capture inspect` and package provenance report what the observation can
+support. Do not upgrade the tier by assumption.
 
-## What Compilation Removes
+| Fidelity | Observed evidence |
+| --- | --- |
+| `F0` | No usable message/tool evidence |
+| `F1` | User or assistant messages |
+| `F2` | Tool calls, including arguments and results |
+| `F3` | Tool calls plus state snapshots/deltas or state refs |
+| `F4` | State plus model-request or toolset context |
 
-For a retail cancellation flow, traces might show:
+A hook normally cannot see private model reasoning. Missing evidence is
+reported as missing, not reconstructed and presented as observed.
 
-```text
-lookup(email) -> customer
-list_orders(customer_id=customer.id) -> orders
-predict(request, orders -> selected_index)
-get_order(order_id=orders[$selected_index].id) -> order
-```
+## Where to go next
 
-The compiled package does not ask the smaller model to copy ids, pick tools, or
-remember sequencing. It asks only for `selected_index`. The runtime then resolves
-the exact order id through `orders[$selected_index].id`.
+| Task | Read |
+| --- | --- |
+| Capture, compile, run | [Harness quickstart](harness_usage.md) |
+| Connect Claude Code, Gemini CLI, or OpenCode | [Host plugins](plugins.md) |
+| Understand the package format | [Behavior packages](packages.md) |
+| Set effect policy, redaction, and retention | [Security and operations](security.md) |
+| Inspect provider usage or compare arms | [Evaluation and telemetry](evaluation.md) |
+| Read implementation APIs | [Harness compiler API](reference/compiler.md) |
 
-## Capture Tiers
-
-| Tier | Source | Typical fidelity |
-| --- | --- | --- |
-| A | jdsl-native tracing, `ToolGateway`, or MCP proxy | strongest tool and state visibility |
-| B | Claude Code, Gemini CLI, or OpenCode hooks | host tool events, depending on hook payload |
-| C | Imported JSONL logs | whatever the source log contains |
-
-All tiers map into the same canonical event schema. The compiler should never
-claim more than the recorded events prove.
-
-Tier A has the strongest evidence because jdsl sees structured tool calls and
-state directly. Tier B depends on host hook fidelity. Tier C is useful for
-benchmarks and migrations, but the compiler can only mine fields that exist in
-the imported records.
-
-## Implemented Components
-
-```text
-jdsl/trace/       events, JSONL sinks, blobs, redaction, replay
-jdsl/ir/          Behavior IR, guard expressions, validation, lowering
-jdsl/package/     manifest, contracts, export, load, bind
-jdsl_harness/     store, capture coordinator, gateway, server, adapters
-compiler/         normalize, candidates, consolidate, staticize, verify, package
-plugins/          Claude Code, Gemini CLI, OpenCode shims
-```
-
-See [Using the Harness and Compiler](harness_usage.md) for commands and
-[Behavior Packages](packages.md) for the archive format.
-
----
-
-## Known Limitations
-
-These are limits of the current compiler, stated as behaviour rather than as a
-defect register. Each is exercised by a test in `test/`; two remain expected
-failures that document gaps rather than regressions.
-
-| Area | Current behaviour |
-|---|---|
-| Positional arguments | A tool called positionally keeps its ordered arguments through compilation and runs correctly, including when rebuilt from a saved package. |
-| Residual indexes out of range | A model-produced index that is out of range falls back rather than reaching the protected call. An authored ref that is genuinely missing in state still raises, so a bad package fails loudly instead of silently. |
-| Unlisted package files | A file under `signatures/` that is not in the manifest is rejected at load. Other unexpected files are not yet rejected — treat a package directory as untrusted input. |
-| Unlabeled or failed episodes | An episode with no explicit success verdict does not become the compiled skeleton; with no successful episode at all, compilation yields an empty package. |
-| Coincidental equal values | A value that happens to equal an earlier list element is not treated as a dataflow ref at normal support. At very low support (two episodes) such a coincidence can still compile to a ref, so compile from more episodes. |
-| Varying choice in a host capture | A host capture records the chosen literal but no decision event. By default that choice is frozen as a literal; `--infer-residuals` turns it into a residual `predict` (default off, experimental). |
-| Guard learning | Learned guards are opt-in (`--infer-guards`) and default off. When on, only a gate-eligible predicate fences the branch-only actions; otherwise a conditionally-taken action still compiles to the action alone, and guards are enforced only where the host enforces them. A guard is never emitted for a predicate that disagrees with another branch action's predicate or that reads state written inside the branch it would protect. |
-| Multi-trajectory branching | One successful tool sequence is the normal skeleton. Two observed sequences where one is a prefix of the other compile as an explicit two-branch plan (shared actions once, branch actions once, support and expected completion recorded), with the branch choice `guarded` when the learned-guard flag is on and a predicate is eligible, and `unresolved` otherwise. Other divergent successful skeletons are rejected with a `divergent` note instead of silently selecting a modal path. |
-
-The evaluation harness keeps a longer, ticket-keyed inventory of these and other
-findings under [`benchmarks/v0.1/`](https://github.com/Cantor-Industries/jdsl-py/tree/master/benchmarks/v0.1).
+The authoring TUI edits and runs packages; it does not replace the capture
+server or capture-management CLI. See [Skill Authoring TUI](tui.md).

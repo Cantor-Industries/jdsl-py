@@ -6,7 +6,7 @@
 
 JDSL is a Python runtime and experimental compiler for intelligent behavior. Write explicit procedures, or recover reusable computational structure from agent traces.
 
-[Documentation](https://cantorindustries.com/jdsl-py/) · [Examples](examples/) · [Compiler](docs/compiler.md) · [JDSL-Bench](benchmarks/v0.1/) · [Issues](https://github.com/Cantor-Industries/jdsl-py/issues)
+[Documentation](https://cantor-industries.github.io/jdsl-py/) · [Harness guide](docs/harness.md) · [Examples](examples/) · [Compiler](docs/compiler.md) · [JDSL-Bench](benchmarks/v0.1/) · [Issues](https://github.com/Cantor-Industries/jdsl-py/issues)
 
 ## Quick start
 
@@ -79,13 +79,13 @@ uv run jdsl package inspect skill.jdsl
 uv run jdsl package verify skill.jdsl
 ```
 
-Execution requires host tool bindings and any declared inputs. Effectful tools require an operator policy. See [capture and execution](docs/harness_usage.md), [packages](docs/packages.md) and [compiler internals](docs/compiler.md).
+Execution requires trusted host tool bindings and declared inputs. The host policy controls calls classified as effectful; declared read-only calls are outside that gate. Dry-run still imports Python. See [capture and execution](docs/harness_usage.md), [packages](docs/packages.md), [security and operations](docs/security.md), and [evaluation and telemetry](docs/evaluation.md).
 
 ## Why not Python?
 
 Python is a baseline, not a problem to eliminate. JDSL makes state, tool dependencies, control flow and model decision points explicit in a portable representation. Whether recovering this structure offers an advantage over generated Python is an empirical question.
 
-[JDSL-Bench v0.1](benchmarks/v0.1/) evaluates structural recovery separately from fresh execution. Public development results are scripted or oracle-based; live comparative evaluation is in progress. No general inference savings or model portability claims are established yet.
+[JDSL-Bench v0.1](benchmarks/v0.1/) evaluates structural recovery separately from fresh execution. Provider usage, phase latency, construction costs, payback and paired all-repeat reliability have dedicated measurement paths. The reproducible six-arm runner currently provides offline, development-only infrastructure evidence; no live paired comparison, AppWorld result, general inference savings or model portability claim is established.
 
 ## Development
 
@@ -125,7 +125,7 @@ Start with a reproducible issue or a small change backed by tests. Compiler chan
 
 ## Status and trust boundaries
 
-Active research software. Package execution is not a Python sandbox. Host bindings are trusted local code. Effects are denied by default in the package CLI; learned guards do not grant authority. Capture redaction is opt-in, and packages are not cryptographically signed. Read the [security model](docs/security.md) before capturing real data or running packages.
+Active research software. Package execution is not a Python sandbox. Host bindings are trusted local code. Classified effectful calls are denied by default in the package CLI; read-only declarations still bind trusted code, and learned guards do not grant authority. Capture redaction is opt-in, and packages are not cryptographically signed. Read the [security model](docs/security.md) before capturing real data or running packages.
 
 ## License
 

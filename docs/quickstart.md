@@ -28,15 +28,15 @@ jdsl tui
 The curl installer bundles the harness dependency alongside the CLI:
 
 ```bash
-curl -fsSL https://cantorindustries.com/jdsl-py/install.sh | bash
+curl -fsSL https://cantor-industries.github.io/jdsl-py/install.sh | bash
 ```
 
 To replace an older curl installation, either run `jdsl uninstall` first or use
 the installer directly when the old CLI does not have that command:
 
 ```bash
-curl -fsSL https://cantorindustries.com/jdsl-py/install.sh | bash -s -- --uninstall
-curl -fsSL https://cantorindustries.com/jdsl-py/install.sh | bash -s -- --version 0.6.3
+curl -fsSL https://cantor-industries.github.io/jdsl-py/install.sh | bash -s -- --uninstall
+curl -fsSL https://cantor-industries.github.io/jdsl-py/install.sh | bash -s -- --version 0.6.3
 ```
 
 Uninstall removes the CLI and its PATH entry but preserves harness captures and
@@ -56,13 +56,14 @@ For a complete harness capture, start the local ingest server and then follow
 [Harness Usage](harness_usage.md). Host plugins are installed separately because
 Claude Code, Gemini CLI, and OpenCode each have their own plugin directory.
 
-For an interactive workflow, use the harness dashboard:
+For an interactive skill-authoring workbench:
 
 ```bash
 jdsl tui
 ```
 
-See [Harness TUI](tui.md) for the capture-to-package flow.
+See [Skill Authoring TUI](tui.md). Capture and compilation remain CLI/API
+workflows; the workbench does not start ingest or manage captures.
 
 ## Run a Deterministic Skill
 

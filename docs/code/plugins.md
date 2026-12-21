@@ -1,7 +1,7 @@
 # Host Plugins
 
 Host plugins live under
-[`plugins/`](https://github.com/Cantor-Industries/jdsl-py/tree/harness/plugins).
+[`plugins/`](https://github.com/Cantor-Industries/jdsl-py/tree/master/plugins).
 They are capture shims. They do not run `.jdsl` packages and they are not needed
 by the package runtime.
 
@@ -20,7 +20,7 @@ host hook payload
 The capture id and token come from `jdsl capture start`. The token is retained
 only as a hash by the store and must be sent in the
 `X-JDSL-Capture-Token` header. The local ingest server is implemented in
-[`jdsl_harness/server.py`](https://github.com/Cantor-Industries/jdsl-py/blob/harness/jdsl_harness/server.py).
+[`jdsl_harness/server.py`](https://github.com/Cantor-Industries/jdsl-py/blob/master/jdsl_harness/server.py).
 It rejects missing or invalid credentials, origins, oversized requests, and
 rate-limit violations. Authenticated malformed adapter payloads return HTTP 200
 with `{ "ok": false }` so capture does not break the host agent session.
@@ -28,7 +28,7 @@ with `{ "ok": false }` so capture does not break the host agent session.
 ## Correlation
 
 Many hosts send "before tool" and "after tool" as separate hook calls.
-[`adapters/correlation.py`](https://github.com/Cantor-Industries/jdsl-py/blob/harness/jdsl_harness/adapters/correlation.py)
+[`adapters/correlation.py`](https://github.com/Cantor-Industries/jdsl-py/blob/master/jdsl_harness/adapters/correlation.py)
 keeps short-lived in-memory state so completion events can point back to the
 started event with `parent_event_id`.
 
@@ -40,10 +40,10 @@ event is marked as ambiguous rather than pretending the linkage is exact.
 ## Claude Code
 
 The Claude Code shim is under
-[`plugins/jdsl-claude-plugin/`](https://github.com/Cantor-Industries/jdsl-py/tree/harness/plugins/jdsl-claude-plugin).
+[`plugins/jdsl-claude-plugin/`](https://github.com/Cantor-Industries/jdsl-py/tree/master/plugins/jdsl-claude-plugin).
 Its Python forwarder posts hook payloads to `/hook/claude`.
 
-[`claude_code.py`](https://github.com/Cantor-Industries/jdsl-py/blob/harness/jdsl_harness/adapters/claude_code.py)
+[`claude_code.py`](https://github.com/Cantor-Industries/jdsl-py/blob/master/jdsl_harness/adapters/claude_code.py)
 maps structured hook names into trace events:
 
 | Claude hook | jdsl event |
@@ -63,10 +63,10 @@ JSON-looking strings so lineage sees fields such as `id`, not only opaque text.
 ## Gemini CLI
 
 The Gemini CLI extension is under
-[`plugins/jdsl-gemini-extension/`](https://github.com/Cantor-Industries/jdsl-py/tree/harness/plugins/jdsl-gemini-extension).
+[`plugins/jdsl-gemini-extension/`](https://github.com/Cantor-Industries/jdsl-py/tree/master/plugins/jdsl-gemini-extension).
 It posts to `/hook/gemini`.
 
-[`gemini_cli.py`](https://github.com/Cantor-Industries/jdsl-py/blob/harness/jdsl_harness/adapters/gemini_cli.py)
+[`gemini_cli.py`](https://github.com/Cantor-Industries/jdsl-py/blob/master/jdsl_harness/adapters/gemini_cli.py)
 maps:
 
 | Gemini hook | jdsl event |
@@ -84,11 +84,11 @@ of the shipped path.
 ## OpenCode
 
 The OpenCode plugin is under
-[`plugins/jdsl-opencode-plugin/`](https://github.com/Cantor-Industries/jdsl-py/tree/harness/plugins/jdsl-opencode-plugin).
+[`plugins/jdsl-opencode-plugin/`](https://github.com/Cantor-Industries/jdsl-py/tree/master/plugins/jdsl-opencode-plugin).
 Its TypeScript entry point creates a stable jdsl envelope with schema
 `jdsl.opencode-hook.v1`.
 
-[`opencode.py`](https://github.com/Cantor-Industries/jdsl-py/blob/harness/jdsl_harness/adapters/opencode.py)
+[`opencode.py`](https://github.com/Cantor-Industries/jdsl-py/blob/master/jdsl_harness/adapters/opencode.py)
 validates the envelope before emitting events. Tool envelopes must include a
 tool name, before hooks must include `args`, and after hooks must include either
 `result` or `error`.
@@ -107,7 +107,7 @@ payload because those fields matter when compiling coding-agent behavior.
 
 ## MCP Proxy
 
-[`jdsl_harness/mcp_proxy.py`](https://github.com/Cantor-Industries/jdsl-py/blob/harness/jdsl_harness/mcp_proxy.py)
+[`jdsl_harness/mcp_proxy.py`](https://github.com/Cantor-Industries/jdsl-py/blob/master/jdsl_harness/mcp_proxy.py)
 is Tier-A capture for MCP-native tools.
 
 Instead of relying on a host-wide hook, jdsl can proxy an upstream MCP server:

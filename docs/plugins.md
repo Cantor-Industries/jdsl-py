@@ -11,13 +11,13 @@ Source map:
 
 | Host/path | Implementation |
 | --- | --- |
-| ingest server | [`jdsl_harness/server.py`](https://github.com/Cantor-Industries/jdsl-py/blob/harness/jdsl_harness/server.py) |
-| correlation | [`jdsl_harness/adapters/correlation.py`](https://github.com/Cantor-Industries/jdsl-py/blob/harness/jdsl_harness/adapters/correlation.py) |
-| Claude adapter | [`jdsl_harness/adapters/claude_code.py`](https://github.com/Cantor-Industries/jdsl-py/blob/harness/jdsl_harness/adapters/claude_code.py) |
-| Gemini adapter | [`jdsl_harness/adapters/gemini_cli.py`](https://github.com/Cantor-Industries/jdsl-py/blob/harness/jdsl_harness/adapters/gemini_cli.py) |
-| OpenCode adapter | [`jdsl_harness/adapters/opencode.py`](https://github.com/Cantor-Industries/jdsl-py/blob/harness/jdsl_harness/adapters/opencode.py) |
-| MCP proxy | [`jdsl_harness/mcp_proxy.py`](https://github.com/Cantor-Industries/jdsl-py/blob/harness/jdsl_harness/mcp_proxy.py) |
-| plugin files | [`plugins/`](https://github.com/Cantor-Industries/jdsl-py/tree/harness/plugins) |
+| ingest server | [`jdsl_harness/server.py`](https://github.com/Cantor-Industries/jdsl-py/blob/master/jdsl_harness/server.py) |
+| correlation | [`jdsl_harness/adapters/correlation.py`](https://github.com/Cantor-Industries/jdsl-py/blob/master/jdsl_harness/adapters/correlation.py) |
+| Claude adapter | [`jdsl_harness/adapters/claude_code.py`](https://github.com/Cantor-Industries/jdsl-py/blob/master/jdsl_harness/adapters/claude_code.py) |
+| Gemini adapter | [`jdsl_harness/adapters/gemini_cli.py`](https://github.com/Cantor-Industries/jdsl-py/blob/master/jdsl_harness/adapters/gemini_cli.py) |
+| OpenCode adapter | [`jdsl_harness/adapters/opencode.py`](https://github.com/Cantor-Industries/jdsl-py/blob/master/jdsl_harness/adapters/opencode.py) |
+| MCP proxy | [`jdsl_harness/mcp_proxy.py`](https://github.com/Cantor-Industries/jdsl-py/blob/master/jdsl_harness/mcp_proxy.py) |
+| plugin files | [`plugins/`](https://github.com/Cantor-Industries/jdsl-py/tree/master/plugins) |
 
 ## Common Flow
 
@@ -56,7 +56,11 @@ the host tool call should continue. Capture must not break the user’s agent
 session.
 
 This is implemented at two levels: forwarders use short timeouts, and
-`IngestServer` returns HTTP 200 with `{ "ok": false }` for adapter errors.
+`IngestServer` returns HTTP 200 with `{ "ok": false }` for unexpected adapter
+exceptions. Malformed request bodies, credentials, Host/Origin, size and rate
+limits instead have explicit non-200 responses. Capture listing and summaries
+are unauthenticated local reads; writes require the capture token. See
+[Security and retention](security.md#capture-server).
 
 ## Claude Code
 

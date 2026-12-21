@@ -8,14 +8,14 @@ Source map:
 
 | Stage | Implementation |
 | --- | --- |
-| orchestration | [`jdsl_harness/compiler/package.py`](https://github.com/Cantor-Industries/jdsl-py/blob/harness/jdsl_harness/compiler/package.py) |
-| normalization | [`jdsl_harness/compiler/normalize.py`](https://github.com/Cantor-Industries/jdsl-py/blob/harness/jdsl_harness/compiler/normalize.py) |
-| exact lineage | [`jdsl_harness/compiler/lineage.py`](https://github.com/Cantor-Industries/jdsl-py/blob/harness/jdsl_harness/compiler/lineage.py) |
-| fact extraction | [`jdsl_harness/compiler/candidates.py`](https://github.com/Cantor-Industries/jdsl-py/blob/harness/jdsl_harness/compiler/candidates.py) |
-| consolidation | [`jdsl_harness/compiler/consolidate.py`](https://github.com/Cantor-Industries/jdsl-py/blob/harness/jdsl_harness/compiler/consolidate.py) |
-| staticization | [`jdsl_harness/compiler/staticize.py`](https://github.com/Cantor-Industries/jdsl-py/blob/harness/jdsl_harness/compiler/staticize.py) |
-| residual signatures | [`jdsl_harness/compiler/residualize.py`](https://github.com/Cantor-Industries/jdsl-py/blob/harness/jdsl_harness/compiler/residualize.py) |
-| verification | [`jdsl_harness/compiler/verify.py`](https://github.com/Cantor-Industries/jdsl-py/blob/harness/jdsl_harness/compiler/verify.py) |
+| orchestration | [`jdsl_harness/compiler/package.py`](https://github.com/Cantor-Industries/jdsl-py/blob/master/jdsl_harness/compiler/package.py) |
+| normalization | [`jdsl_harness/compiler/normalize.py`](https://github.com/Cantor-Industries/jdsl-py/blob/master/jdsl_harness/compiler/normalize.py) |
+| exact lineage | [`jdsl_harness/compiler/lineage.py`](https://github.com/Cantor-Industries/jdsl-py/blob/master/jdsl_harness/compiler/lineage.py) |
+| fact extraction | [`jdsl_harness/compiler/candidates.py`](https://github.com/Cantor-Industries/jdsl-py/blob/master/jdsl_harness/compiler/candidates.py) |
+| consolidation | [`jdsl_harness/compiler/consolidate.py`](https://github.com/Cantor-Industries/jdsl-py/blob/master/jdsl_harness/compiler/consolidate.py) |
+| staticization | [`jdsl_harness/compiler/staticize.py`](https://github.com/Cantor-Industries/jdsl-py/blob/master/jdsl_harness/compiler/staticize.py) |
+| residual signatures | [`jdsl_harness/compiler/residualize.py`](https://github.com/Cantor-Industries/jdsl-py/blob/master/jdsl_harness/compiler/residualize.py) |
+| verification | [`jdsl_harness/compiler/verify.py`](https://github.com/Cantor-Industries/jdsl-py/blob/master/jdsl_harness/compiler/verify.py) |
 
 ## Inputs
 
@@ -148,17 +148,25 @@ runtime cannot evaluate refuses the branch instead of raising or admitting.
 
 ## Verify
 
-Verification checks two things:
-
-1. structural validity of the IR
-2. replay coverage of deterministic refs and guards against source traces
-
+Verification checks structural validity of the IR and records an obligation
+ledger for deterministic refs and guards against designated source traces.
 The package loader repeats structural checks and verifies file digests before
 binding tools.
 
-Replay verification does not prove the policy is universally correct. It proves
-that the deterministic refs and guards reproduce the source traces they were
-compiled from. Held-out evaluation is a separate step.
+Every replay obligation is `pass`, `fail`, `unknown`, or `not_applicable`.
+Missing evidence is unknown, not a disguised pass. Reports expose `checked`
+((pass+fail)/applicable), `pass_among_checked` (pass/(pass+fail)), and
+`confirmed` (pass/applicable). Each fraction is `None` for a zero denominator;
+no-observation compilation is not advertised as 100% replay coverage.
+
+`admission` separates `structural_candidate`, `replay_supported`, `experimental`,
+and `rejected`. An empty/no-success capture has no replay-supported artifact.
+`held_out_fraction` uses designated episodes separately from construction; it is
+still replay, not fresh-environment execution.
+
+Replay verification does not prove the policy is universally correct or
+authorized. It measures the listed obligations on source evidence. Fresh live
+execution with an independent checker is a separate tier.
 
 A learned guard fences a tail rather than one action, so replay derives the fenced
 scope from the IR shape -- the sequence inside the `optional` whose first child is
@@ -199,6 +207,8 @@ The core static metrics are:
 - `visible_tool_branching_factor`
 - `active_policy_tokens`
 
-`active_policy_tokens` is currently a structural approximation based on
-instruction text splitting. Runtime telemetry is needed for true tokenizer
-counts and latency attribution.
+`active_policy_tokens` is a structural approximation from instruction word
+counts, not tokenizer-native usage. `LanguageModel(telemetry=...)` records
+provider-reported input/output/cached/reasoning usage, attempts and latency
+when configured. See [Evaluation and telemetry](evaluation.md); missing
+usage and prices remain `None`, not zero.

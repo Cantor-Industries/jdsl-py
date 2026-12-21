@@ -1,49 +1,82 @@
-# Behavior Packages
+# Behavior packages
 
-A `.jdsl` file is a deterministic zip archive containing executable policy,
-contracts, provenance, and replay evidence. It does not contain Python tool
-implementations.
+A `.jdsl` archive contains a restricted policy, logical tool contracts,
+verification evidence and provenance. It does not contain the Python tool
+implementations that perform host actions.
 
-## Package Contents
+## Contents
 
 | File | Role |
 | --- | --- |
-| `manifest.json` | Package name, format, required capabilities, verification, file digests. |
-| `behavior.json` | Behavior IR tree. |
-| `tools.json` | Logical capability contracts and effect flags. |
-| `signatures/*.json` | Residual model signatures. |
-| `provenance.json` | Evidence and rationale for compiled nodes. |
-| `tests/*.jsonl` | Replay, signature, or guard evidence when present. |
+| `manifest.json` | Identity, format, required capabilities, verification, file hashes and input evidence |
+| `behavior.json` | Behavior IR—not arbitrary Python |
+| `tools.json` | Logical capability schemas and effect declarations |
+| `signatures/*.json` | Typed residual `predict`/`react` inputs and outputs |
+| `provenance.json` | Observed support, rationale, lineage and compiler metadata |
+| `tests/*.jsonl` | Replay, signature or guard evidence when present |
 
-`load_package` verifies the format, file digests, and IR structure before any
-tool is bound.
+The loader validates the complete manifest, path/entry/file-set limits,
+compression and archive structure, IR and digests. It does not prove task
+correctness or publisher identity. Packages are not cryptographically signed.
 
-## Binding Tools
+## From capture to archive
 
-The host provides trusted callables by logical capability id:
+```bash
+jdsl capture inspect cap_retail
+jdsl compile cap_retail --name retail --out retail.jdsl
+jdsl package inspect retail.jdsl
+jdsl package verify retail.jdsl
+```
+
+Compilation rejects unsupported/divergent structure rather than inventing
+procedure. Replay obligations distinguish pass, fail, unknown and
+not-applicable; empty denominators are unknown. Inspect
+[Compiler Pipeline](compiler.md) before reading a replay score as evidence.
+
+## Bind trusted capabilities
+
+Create a local Python file with callables keyed by the **logical ids** reported
+in `package inspect`:
 
 ```python
+# tools.py
+
+def lookup_customer(email: str):
+    return {"id": "C1", "email": email}
+
+
+def list_orders(customer_id: str):
+    return [{"id": "O1", "status": "pending"}]
+
+
+def get_order(order_id: str):
+    return {"id": order_id, "status": "pending"}
+
+
 TOOLS = {
-    "lookup": lookup_customer,
+    "lookup_customer": lookup_customer,
     "list_orders": list_orders,
     "get_order": get_order,
 }
 ```
 
-Then run:
+`PREDICATES` is optional for packages with named host guard functions. Missing
+required tool bindings fail before execution. Package code never imports host
+tool implementations itself; the CLI imports the file you explicitly supply.
 
 ```bash
-uv run jdsl package inspect retail.jdsl
-uv run jdsl package verify retail.jdsl
-uv run jdsl package run retail.jdsl --tools examples/harness/retail_tools.py \
-  -i email=ada@example.com -i request="cancel my order"
+jdsl package inspect retail.jdsl --policy policy.json
+jdsl package run retail.jdsl --tools tools.py \
+  --input email=ada@example.com --input request='cancel my order' \
+  --policy policy.json --dry-run
 ```
 
-If a required capability is missing, binding fails before execution.
+These names and inputs are illustrative. Use your package's actual capability
+ids and inputs. Declared `read_only` calls bypass effect gating; dry-run skips
+only classified effectful dispatch and still imports Python, executes reads and
+can call residual models. See [Security, storage and retention](security.md).
 
-## Refs and Residual Decisions
-
-Compiled actions use argument specs:
+## Refs and residual judgment
 
 ```json
 {"customer_id": {"ref": "customer.id"}}
@@ -51,19 +84,26 @@ Compiled actions use argument specs:
 {"region": {"const": "us-east"}}
 ```
 
-The first is exact dataflow. The second combines exact dataflow with a residual
-model decision: the small model writes `selected_index`, and deterministic path
-resolution extracts the matching order id. The third is an invariant constant
-observed across episodes.
+The first value is exact dataflow. The second pairs exact path resolution with
+a declared model-selected index. The third is an invariant represented as a
+constant. A residual `predict` or `react` signature is used when evidence does
+not justify replacing judgment with structure.
 
-## Safety Boundaries
+A residual is explicit in the IR and can require a configured model at runtime.
+It does not turn into hidden Python code. Policy guards in the IR and operator
+effect authorization are separate: the former shapes behavior; only the latter
+grants protected effects.
 
-Packages can express only the restricted Behavior IR:
+## What packages do not promise
 
-- bounded tree nodes
-- action calls to named host capabilities
-- safe JSON guard expressions
-- residual `predict` or `react` signatures
+- source traces or digests prove universal correctness;
+- a read-only declaration makes arbitrary Python safe;
+- a package sandbox isolates bindings, environment, filesystem or model calls;
+- replay is held-out fresh execution;
+- a well-typed model output is correct;
+- package provenance authenticates a publisher.
 
-They cannot ship arbitrary Python code. Host tools and guard predicates are
-bound explicitly by the runtime.
+Use trusted bindings, measured execution on fresh cases, and an operator-owned
+policy. The full practical workflow is in [Capture, compile and
+run](harness_usage.md), and the package runtime source is covered in
+[Package Runtime](code/packages.md).

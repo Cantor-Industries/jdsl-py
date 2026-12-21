@@ -1,7 +1,7 @@
 # CLI and Providers
 
 The CLI lives in
-[`jdsl/cli.py`](https://github.com/Cantor-Industries/jdsl-py/blob/harness/jdsl/cli.py).
+[`jdsl/cli.py`](https://github.com/Cantor-Industries/jdsl-py/blob/master/jdsl/cli.py).
 It exposes the runtime and harness without making the core runtime depend on the
 harness extra at import time.
 
@@ -43,7 +43,7 @@ writer.
 ## Showing Trees
 
 `jdsl show` uses
-[`jdsl/render.py`](https://github.com/Cantor-Industries/jdsl-py/blob/harness/jdsl/render.py)
+[`jdsl/render.py`](https://github.com/Cantor-Industries/jdsl-py/blob/master/jdsl/render.py)
 to display the tree shape. It does not call tools or models.
 
 This is useful before running an LLM-backed skill:
@@ -55,9 +55,9 @@ uv run jdsl show examples/triage.py
 ## Provider Inference
 
 Provider configuration lives in
-[`jdsl/config.py`](https://github.com/Cantor-Industries/jdsl-py/blob/harness/jdsl/config.py)
+[`jdsl/config.py`](https://github.com/Cantor-Industries/jdsl-py/blob/master/jdsl/config.py)
 and
-[`jdsl/provider.py`](https://github.com/Cantor-Industries/jdsl-py/blob/harness/jdsl/provider.py).
+[`jdsl/provider.py`](https://github.com/Cantor-Industries/jdsl-py/blob/master/jdsl/provider.py).
 
 `provider_for_model(model_id)` uses model-name prefixes:
 
@@ -95,7 +95,7 @@ deduplicates them.
 
 ## Key Rotation
 
-[`jdsl/router.py`](https://github.com/Cantor-Industries/jdsl-py/blob/harness/jdsl/router.py)
+[`jdsl/router.py`](https://github.com/Cantor-Industries/jdsl-py/blob/master/jdsl/router.py)
 implements `RoundRobinRouter`.
 
 `LanguageModel.generate` and `LanguageModel.converse` ask the router for the
