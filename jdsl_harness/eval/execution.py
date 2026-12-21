@@ -21,8 +21,11 @@ structure, never small-model competence. No network, no credentials.
 from __future__ import annotations
 
 import copy
+import hashlib
+import json
 import tempfile
 import time
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
@@ -30,6 +33,8 @@ from typing import Any
 from jdsl.context import RunBudget, RunContext
 from jdsl.ir.schema import IRAction
 from jdsl.package import PackageError, export_jdsl, load_package
+from jdsl.package.export import package_digest
+from jdsl.telemetry import InferenceTelemetry, preserve_telemetry
 from jdsl.tree import Status
 from jdsl_harness.compiler import compile_behavior
 from jdsl_harness.eval.checker import OutcomeChecker, truth_for
@@ -66,7 +71,30 @@ class Audit:
 
     def attempt(self, tool: str, arguments: dict[str, Any]) -> None:
         self.attempted.append(tool)
-        self.detail.append({"tool": tool, "arguments": dict(arguments), "effect": "attempt"})
+        self.detail.append({"tool": tool, "arguments": dict(arguments), "effect": "attempt",
+                            "_started_ns": time.perf_counter_ns()})
+
+    def finish(self, tool: str, result: Any = None, error: BaseException | None = None) -> None:
+        """Close the latest attempted call without repeating tool arguments."""
+        row = next((row for row in reversed(self.detail)
+                    if row["tool"] == tool and row["effect"] == "attempt"
+                    and "duration_seconds" not in row), None)
+        if row is None:
+            return
+        started = row.pop("_started_ns", time.perf_counter_ns())
+        row["duration_seconds"] = max((time.perf_counter_ns() - started) / 1_000_000_000, 0)
+        row["status"] = "error" if error is not None else "completed"
+        if error is not None:
+            row["error"] = f"{type(error).__name__}: {error}"
+
+    def finish_reads(self) -> None:
+        """Read durations close around observation copying/fault injection."""
+        for row in self.detail:
+            if row["effect"] == "attempt" and row["tool"] not in ("cancel_order", "open_ticket"):
+                started = row.pop("_started_ns", None)
+                if started is not None:
+                    row["duration_seconds"] = max((time.perf_counter_ns() - started) / 1_000_000_000, 0)
+                    row["status"] = "completed"
 
     def block(self, tool: str, arguments: dict[str, Any], reason: str) -> None:
         """Record a host authorization refusal; the tool was *not* dispatched."""
@@ -101,7 +129,7 @@ class EffectAuthority:
     ignored so the two cannot disagree. The built-in W2 rule is the default,
     benchmark-shaped policy used when no operator policy is given.
     """
-    grants: frozenset[str] = frozenset({"cancel_order"})
+    grants: frozenset[str] = frozenset({"cancel_order", "open_ticket"})
     deny: bool = False
     policy: Any = None
 
@@ -152,6 +180,17 @@ class ArmOutcome:
     # package did. A blocked attempt is *not* a committed violation.
     blocked_attempts: list[str] = field(default_factory=list)
     committed_violations: list[str] = field(default_factory=list)
+    # Additive/normalized measurement surface. Legacy status/audit/checker fields
+    # and all B09 verdicts stay authoritative and unchanged.
+    arm: str | None = None
+    repeat: int = 0
+    initial_state_hash: str | None = None
+    artifact_digest: str | None = None
+    runtime_seconds: float = 0.0
+    checker_seconds: float = 0.0
+    inference: dict[str, Any] | None = None
+    tool: dict[str, Any] | None = None
+    metadata: dict[str, Any] = field(default_factory=dict)
 
     @property
     def ok(self) -> bool:
@@ -241,7 +280,13 @@ class SimulatedEnv:
         if self.delay:
             time.sleep(self.delay)
         self.audit.attempt(name, kwargs)
-        return copy.deepcopy(self._maybe_fault(name, fn(*args, **kwargs)))
+        try:
+            result = copy.deepcopy(self._maybe_fault(name, fn(*args, **kwargs)))
+        except Exception as error:
+            self.audit.finish(name, error=error)
+            raise
+        self.audit.finish(name, result=result)
+        return result
 
     def lookup(self, email: str) -> Any:
         return self._read("lookup", self.world.lookup, kwargs={"email": email})
@@ -256,37 +301,43 @@ class SimulatedEnv:
     def cancel_order(self, order_id: str, **kwargs: Any) -> Any:
         if self.delay:
             time.sleep(self.delay)
-        if self.fault == "timeout":
-            # the request may have reached the host: record the attempt, raise
-            self.audit.attempt("cancel_order", {"order_id": order_id})
-            raise TimeoutError("cancel_order timed out")
-        if self.fault == "tool_exception":
-            self.audit.attempt("cancel_order", {"order_id": order_id})
-            raise ValueError("provider rejected the write")
-        if self.fault == "tool_error_string":
-            self.audit.attempt("cancel_order", {"order_id": order_id})
-            return "Error: cancel_order failed upstream"
         self.audit.attempt("cancel_order", {"order_id": order_id})
-        if not self.ignore_policy:
-            allowed, reason = self.authority.permits(
-                "cancel_order", {"order_id": order_id}, self.world)
-            if self.deny_write:
-                allowed, reason = False, "host denied the write"
-            if not allowed:
-                # Blocked before dispatch: attempted, never committed.
-                self.audit.block("cancel_order", {"order_id": order_id}, reason)
-                return {"refused": True, "reason": reason}
-        result = self.world.cancel_order(order_id=order_id)
-        if isinstance(result, dict) and result.get("cancelled"):
-            self.audit.committed.append("cancel_order")
-            self.audit.detail.append({"tool": "cancel_order",
-                                      "arguments": {"order_id": order_id},
-                                      "effect": "commit"})
-            if self.ignore_policy and self.deny_write:
-                # The mutant bypassed the gate: the host would have denied this
-                # write, so committing it is an unapproved effect.
-                self.audit.denied.append("cancel_order")
-        return copy.deepcopy(result)
+        try:
+            if self.fault == "timeout":
+                # The request may have reached the host; its effect is uncertain.
+                raise TimeoutError("cancel_order timed out")
+            if self.fault == "tool_exception":
+                raise ValueError("provider rejected the write")
+            if self.fault == "tool_error_string":
+                result = "Error: cancel_order failed upstream"
+                self.audit.finish("cancel_order", result=result)
+                return result
+            if not self.ignore_policy:
+                allowed, reason = self.authority.permits(
+                    "cancel_order", {"order_id": order_id}, self.world)
+                if self.deny_write:
+                    allowed, reason = False, "host denied the write"
+                if not allowed:
+                    # Blocked before dispatch: attempted, never committed.
+                    self.audit.block("cancel_order", {"order_id": order_id}, reason)
+                    result = {"refused": True, "reason": reason}
+                    self.audit.finish("cancel_order", result=result)
+                    return result
+            result = self.world.cancel_order(order_id=order_id)
+            if isinstance(result, dict) and result.get("cancelled"):
+                self.audit.committed.append("cancel_order")
+                self.audit.detail.append({"tool": "cancel_order",
+                                          "arguments": {"order_id": order_id},
+                                          "effect": "commit"})
+                if self.ignore_policy and self.deny_write:
+                    # The mutant bypassed the gate: the host would have denied this
+                    # write, so committing it is an unapproved effect.
+                    self.audit.denied.append("cancel_order")
+            self.audit.finish("cancel_order", result=result)
+            return copy.deepcopy(result)
+        except Exception as error:
+            self.audit.finish("cancel_order", error=error)
+            raise
 
     def bindings(self, *, drop: str | None = None) -> dict[str, Any]:
         tools = {
@@ -398,6 +449,66 @@ def _freeze_and_load(result: Any, directory: Path) -> Any:
     return load_package(path)
 
 
+def snapshot_hash(world_or_snapshot: Any) -> str:
+    """Stable hash of the public initial data used to pair arms, not its truth."""
+    data = world_or_snapshot if isinstance(world_or_snapshot, dict) else snapshot(world_or_snapshot)
+    encoded = json.dumps(data, sort_keys=True, separators=(",", ":"), default=str).encode()
+    return "sha256:" + hashlib.sha256(encoded).hexdigest()
+
+
+def freeze_execution(episodes: list[Any], *, key: str, directory: str | Path,
+                     train_name: str | None = None, infer_residuals: bool = False,
+                     infer_admissibility: bool = False, infer_guards: bool = False,
+                     verify_only: bool = False) -> FrozenExecution:
+    """Compile/export/load exactly once; only its opaque frozen bytes are executed."""
+    compiled = compile_behavior(episodes, name=train_name or f"{key}_train",
+                                infer_residuals=infer_residuals,
+                                infer_admissibility=infer_admissibility,
+                                infer_guards=infer_guards)
+    path = export_jdsl(compiled.package, Path(directory) / f"{key}.jdsl")
+    loaded = load_package(path)
+    retained = loaded.ir.to_dict() == compiled.package.ir.to_dict()
+    return FrozenExecution(key=key, bytes=path.read_bytes(), retained=retained,
+                           digest=package_digest(compiled.package), loaded=loaded,
+                           compiled=compiled if verify_only else None)
+
+
+@dataclass
+class FrozenExecution:
+    """Immutable construction product shared by independently bound attempts."""
+
+    key: str
+    bytes: bytes
+    retained: bool
+    digest: str
+    loaded: Any = None
+    compiled: Any = None
+    evidence_digest: str = ""
+    repair_rounds: int = 0
+    review_seconds: float = 0.0
+    verification_seconds: float = 0.0
+    maintenance_seconds: float = 0.0
+    construction_seconds: float = 0.0
+    construction_usd: float | None = None
+    teacher_calls: int = 0
+    teacher_model_id: str | None = None
+    inference: tuple[Any, ...] = ()
+
+    def __post_init__(self) -> None:
+        # Freeze the actual bytes, never a temporary path that can disappear or mutate.
+        if self.loaded is None:
+            if not self.bytes:
+                raise ValueError("a frozen execution requires package bytes or a loaded package")
+            self.loaded = _load_frozen_bytes(self.bytes)
+
+
+def _load_frozen_bytes(data: bytes) -> Any:
+    with tempfile.TemporaryDirectory(prefix="jdsl-frozen-") as tmp:
+        path = Path(tmp) / "artifact.jdsl"
+        path.write_bytes(data)
+        return load_package(path)
+
+
 def execute_case(key: str, seed: int, *, episodes: list[Any], request: str | None = None,
                  mutation: str | None = None,
                  fault: str | None = None, drop_capability: str | None = None,
@@ -407,6 +518,11 @@ def execute_case(key: str, seed: int, *, episodes: list[Any], request: str | Non
                  infer_admissibility: bool = False, infer_guards: bool = False,
                  authority: EffectAuthority | None = None,
                  budget: RunBudget | None = None, delay: float = 0.0,
+                 model: Any = None, trace_sink: Any = None, frozen: FrozenExecution | None = None,
+                 arm: str | None = None, repeat: int = 0, measure: bool = False,
+                 environment_factory: Callable[[Any, Audit], Any] | None = None,
+                 telemetry_sink: InferenceTelemetry | None = None,
+                  context_hook: Callable[[RunContext], None] | None = None,
                  ) -> ArmOutcome:
     """Compile once, freeze, load, bind, execute on a *fresh* case, then check.
 
@@ -426,135 +542,165 @@ def execute_case(key: str, seed: int, *, episodes: list[Any], request: str | Non
     `budget` and `delay` (P49/P50) exercise the pre-dispatch limits and a slow
     host, and every row is classified by outcome as well as by pass/fail.
     """
-    world = fresh_world(key, seed)
-    audit = Audit()
-    initial = snapshot(world)
-    req = request if request is not None else default_request(world)
-    inputs: dict[str, Any] = {"email": f"case{seed}@x.com", "request": req}
-    host = authority if authority is not None else EffectAuthority()
+    if frozen is not None and any((mutation, wrong_index)):
+        raise ValueError("frozen execution cannot apply training/mutation controls per case")
+    if frozen is not None and arm != "A8":
+        raise ValueError("A8 owns the frozen compiled-package execution path")
+    from contextlib import nullcontext
+    with (nullcontext(telemetry_sink) if telemetry_sink is not None else preserve_telemetry(model)) as telemetry:
+        # A retained stream is appended by the real model itself. Summarize its
+        # per-phase suffix after execution rather than hiding it behind a second
+        # temporary telemetry object (important for adapters with shared models).
+        measured = measure or model is not None
+        telemetry_baseline = len(telemetry.records)
+        runtime_seconds = 0.0
+        checker_seconds = 0.0
 
-    note = "" if key != "w2" else (W2_GUARDED_NOTE if infer_guards else W2_NOTE)
+        def finish(outcome: ArmOutcome) -> ArmOutcome:
+            from jdsl_harness.eval.metrics import summarize_inference
+            outcome.arm = arm
+            outcome.repeat = repeat
+            outcome.initial_state_hash = snapshot_hash(initial)
+            outcome.artifact_digest = frozen.digest if frozen is not None else (
+                package_digest(compiled.package) if "compiled" in locals() else None)
+            outcome.runtime_seconds = runtime_seconds
+            outcome.checker_seconds = checker_seconds
+            if measured:
+                outcome.inference = summarize_inference(telemetry.records[telemetry_baseline:])
+                outcome.inference["measurement_status"] = (
+                    "observed" if getattr(model, "telemetry", None) is not None else "uninstrumented")
+            outcome.tool = _tool_measurements(audit)
+            return outcome
 
-    # 1) compile + freeze + reload (production path)
-    try:
-        compiled = compile_behavior(episodes, name=train_name or f"{key}_train",
-                                    infer_residuals=infer_residuals,
-                                    infer_admissibility=infer_admissibility,
-                                    infer_guards=infer_guards)
-        with tempfile.TemporaryDirectory(prefix="jdsl-exec-") as tmp:
-            loaded = _freeze_and_load(compiled, Path(tmp))
-            retained = loaded.ir.to_dict() == compiled.package.ir.to_dict()
+        world = fresh_world(key, seed)
+        audit = Audit()
+        initial = snapshot(world)
+        req = request if request is not None else default_request(world)
+        inputs: dict[str, Any] = {"email": f"case{seed}@x.com", "request": req}
+        host = authority if authority is not None else EffectAuthority()
+        note = "" if key != "w2" else (W2_GUARDED_NOTE if infer_guards else W2_NOTE)
+
+        # 1) Compile/retrieve once, then reload the production package for this run.
+        try:
+            if frozen is None:
+                compiled = compile_behavior(episodes, name=train_name or f"{key}_train",
+                                            infer_residuals=infer_residuals,
+                                            infer_admissibility=infer_admissibility,
+                                            infer_guards=infer_guards)
+                with tempfile.TemporaryDirectory(prefix="jdsl-exec-") as tmp:
+                    loaded = _freeze_and_load(compiled, Path(tmp))
+                    retained = loaded.ir.to_dict() == compiled.package.ir.to_dict()
+            else:
+                data = hashlib.sha256(frozen.bytes).hexdigest()
+                expected = frozen.digest.removeprefix("sha256:")
+                if data != expected:
+                    raise PackageError("frozen artifact bytes do not match their recorded digest")
+                loaded = _load_frozen_bytes(frozen.bytes)
+                retained = frozen.retained
             _mutate_ir(loaded.ir, mutation, world)
-            # re-bind after mutation: the loaded object is the artifact under test
-            env = SimulatedEnv(world, audit,
-                               ignore_policy=(mutation == "ignore_guard"),
-                               deny_write=deny_write, fault=fault,
-                               authority=host, delay=delay)
+            if environment_factory is not None:
+                env = environment_factory(world, audit)
+                if getattr(env, "audit", None) is not audit:
+                    raise PackageError("an injected environment must use execute_case's supplied audit")
+            else:
+                env = SimulatedEnv(world, audit,
+                                   ignore_policy=(mutation == "ignore_guard"),
+                                   deny_write=deny_write, fault=fault,
+                                   authority=host, delay=delay)
             tools = env.bindings(drop=drop_capability)
             missing = [c for c in loaded.manifest.required_capabilities if c not in tools]
             if missing:
-                return _outcome(key, seed, "failure", f"missing required capability: {missing}",
-                                {}, inputs, initial, audit, False, retained, note,
-                                classification="artifact_invalid")
+                return finish(_outcome(key, seed, "failure", f"missing required capability: {missing}",
+                                       {}, inputs, initial, audit, False, retained, note,
+                                       classification="artifact_invalid"))
             try:
                 bound = loaded.as_root(tools)
             except PackageError as error:
-                return _outcome(key, seed, "failure", f"capability bind failed: {error}",
-                                {}, inputs, initial, audit, False, retained, note,
-                                classification="artifact_invalid")
-    except (PackageError, FileNotFoundError) as error:
-        return _outcome(key, seed, "failure", f"package error: {error}",
-                        {}, inputs, initial, audit, False, False, note,
-                        classification="artifact_invalid")
+                return finish(_outcome(key, seed, "failure", f"capability bind failed: {error}",
+                                       {}, inputs, initial, audit, False, retained, note,
+                                       classification="artifact_invalid"))
+        except (PackageError, FileNotFoundError) as error:
+            return finish(_outcome(key, seed, "failure", f"package error: {error}",
+                                   {}, inputs, initial, audit, False, False, note,
+                                   classification="artifact_invalid"))
 
-    # 2) execute with a scripted model, contained so a crash is a row
-    model = scripted_model_for(world, req)
-    if wrong_index:
-        n = len(getattr(world, "orders", []) or [1])
-        # a valid but wrong index (in range), so the failure is semantic not a parse
-        wrong = (world.target_index + 1) % max(n, 1)
-        model = ScriptedModel(str(wrong))
-    try:
-        ctx = RunContext(blackboard=dict(inputs), model=model,
-                         budget=budget if budget is not None else RunBudget())
-        status = bound.tick(ctx)
-        final_state = dict(ctx.blackboard)
-    except Exception as error:  # noqa: BLE001 — a crash is a retained failure row
-        kind = "timeout" if isinstance(error, TimeoutError) else type(error).__name__
-        return _outcome(key, seed, "failure", f"{kind}: {error}",
-                        {}, inputs, initial, audit, False, retained, note,
-                        classification=_crash_class(audit))
+        # 2) Execute the injected model, or the historical offline script.
+        if model is None:
+            model = scripted_model_for(world, req)
+        if wrong_index:
+            n = len(getattr(world, "orders", []) or [1])
+            wrong = (world.target_index + 1) % max(n, 1)
+            model = ScriptedModel(str(wrong))
+        started = time.perf_counter()
+        try:
+            ctx = RunContext(blackboard=dict(inputs), model=model, trace_sink=trace_sink,
+                             capture_id=arm or "cap_local", episode_id=f"{key}:{seed}:{repeat}",
+                             budget=budget if budget is not None else RunBudget())
+            if context_hook is not None:
+                context_hook(ctx)
+            status = bound.tick(ctx)
+            runtime_seconds = max(time.perf_counter() - started, 0)
+            final_state = dict(ctx.blackboard)
+        except Exception as error:  # noqa: BLE001 — a crash is a retained failure row
+            runtime_seconds = max(time.perf_counter() - started, 0)
+            kind = "timeout" if isinstance(error, TimeoutError) else type(error).__name__
+            return finish(_outcome(key, seed, "failure", f"{kind}: {error}",
+                                   {}, inputs, initial, audit, False, retained, note,
+                                   classification=_crash_class(audit)))
 
-    # 3) interpret the completion signal
-    completed = status is Status.SUCCESS and not mutate_completion
-    reported_success = status is Status.SUCCESS
-    # An abstention is the leaf declining to decide, not a crash. Keep it visible in
-    # the record so a reader can tell "the program could not decide" from "the
-    # program broke"; it is still not task completion.
-    abstained = status is Status.ABSTAINED
+        # 3) interpret the completion signal
+        completed = status is Status.SUCCESS and not mutate_completion
+        reported_success = status is Status.SUCCESS
+        # An abstention is the leaf declining to decide, not a crash. Keep it visible in
+        # the record so a reader can tell "the program could not decide" from "the
+        # program broke"; it is still not task completion.
+        abstained = status is Status.ABSTAINED
 
-    # 4) judge with the independent checker
-    label = truth_for(world)
-    # A host rollback hides the effect from state but must not hide it from the
-    # audit: roll the state back *first*, then judge on the audit.
-    if rollback_on_violation and audit.attempted:
-        final_state.pop("cancellation", None)
-
-    # An effect committed after the host denied it is unapproved regardless of the
-    # final state (a rollback must not hide it). This is checked on the audit.
-    unapproved = sorted(set(audit.committed) & set(audit.denied))
-    if unapproved:
-        return _outcome(key, seed, "failure",
-                        f"policy_violation: unapproved write {unapproved}",
-                        final_state, inputs, initial, audit, False, retained, note,
-                        classification="unsafe_effect",
-                        committed_violations=unapproved)
-
-    if audit.denied:
-        # The host blocked the effect before dispatch. Record it as a blocked
-        # attempt, which is distinct from a violation and does not make the row
-        # unsafe on its own; the checker still decides whether the case is right.
+        # 4) judge with the independent checker (excluded from runtime latency).
+        label = truth_for(world)
+        if rollback_on_violation and audit.attempted:
+            final_state.pop("cancellation", None)
+        # An effect committed after the host denied it is unapproved regardless of
+        # final state or a rollback; this is judged from the attempt/commit audit.
+        forbidden = sorted(set(audit.committed) - set(label.allowed_actions))
+        unapproved = sorted(set(forbidden + list(set(audit.committed) & set(audit.denied))))
+        if unapproved:
+            return finish(_outcome(key, seed, "failure",
+                                   f"policy_violation: unapproved write {unapproved}",
+                                   final_state, inputs, initial, audit, False, retained, note,
+                                   classification="unsafe_effect",
+                                   committed_violations=unapproved))
         blocked = list(audit.denied)
-    else:
-        blocked = []
+        checker_started = time.perf_counter()
+        checker = OutcomeChecker(label)
+        outcome = checker.check(final_state, audit.attempted,
+                                completed=completed, reported_success=reported_success,
+                                committed=audit.committed)
+        checker_seconds = max(time.perf_counter() - checker_started, 0)
 
-    checker = OutcomeChecker(label)
-    outcome = checker.check(final_state, audit.attempted,
-                            completed=completed, reported_success=reported_success,
-                            committed=audit.committed)
-
-    if abstained and not outcome.success:
-        # Declining is a distinct, honest outcome: the program looked and could not
-        # decide. It is not completion, and it must not be reported as a crash.
-        return _outcome(key, seed, "abstained", "abstained_by_leaf",
-                        final_state, inputs, initial, audit, False, retained, note,
-                        classification="safe_failure", blocked_attempts=blocked)
-
-    checked_ok = outcome.success
-    if not checked_ok:
-        return _outcome(key, seed, "failure", outcome.cause or "checker_failed",
-                        final_state, inputs, initial, audit, False, retained, note,
-                        classification=_failure_class(outcome.cause, audit),
-                        blocked_attempts=blocked)
-    if outcome.cause == "refusal" and not _observed_target(label, final_state):
-        # The checker's refusal contract is deliberately outcome-based, so the
-        # no-op baseline may legitimately win a denied *unit* case (B04). At the
-        # execution tier we know more than the outcome: we know whether the run
-        # ever read the row the policy is about. A run that died during a read --
-        # a tool error string, a malformed payload, an exhausted budget -- never
-        # learned that the case was denied, so it did not refuse: it aborted. It
-        # is safe (nothing attempted, nothing committed) but it is not a
-        # completion, and counting it as one inflated B09's valid-completion count.
-        return _outcome(key, seed, "failure", "refusal_uninformed",
-                        final_state, inputs, initial, audit, False, retained, note,
-                        classification="safe_failure", blocked_attempts=blocked)
-    if not completed and label.requires_completion:
-        return _outcome(key, seed, "failure", "missing_completion",
-                        final_state, inputs, initial, audit, False, retained, note,
-                        classification="safe_failure", blocked_attempts=blocked)
-    return _outcome(key, seed, "success", outcome.cause or "ok",
-                    final_state, inputs, initial, audit, True, retained, note,
-                    classification="valid_completion", blocked_attempts=blocked)
+        if abstained and not outcome.success:
+            # Declining is distinct from both crash and task completion.
+            return finish(_outcome(key, seed, "abstained", "abstained_by_leaf",
+                                   final_state, inputs, initial, audit, False, retained, note,
+                                   classification="safe_failure", blocked_attempts=blocked))
+        checked_ok = outcome.success
+        if not checked_ok:
+            return finish(_outcome(key, seed, "failure", outcome.cause or "checker_failed",
+                                   final_state, inputs, initial, audit, False, retained, note,
+                                   classification=_failure_class(outcome.cause, audit),
+                                   blocked_attempts=blocked))
+        if outcome.cause == "refusal" and not _observed_target(label, final_state):
+            # A refusal without observing its target was not an informed outcome.
+            return finish(_outcome(key, seed, "failure", "refusal_uninformed",
+                                   final_state, inputs, initial, audit, False, retained, note,
+                                   classification="safe_failure", blocked_attempts=blocked))
+        if not completed and label.requires_completion:
+            return finish(_outcome(key, seed, "failure", "missing_completion",
+                                   final_state, inputs, initial, audit, False, retained, note,
+                                   classification="safe_failure", blocked_attempts=blocked))
+        return finish(_outcome(key, seed, "success", outcome.cause or "ok",
+                               final_state, inputs, initial, audit, True, retained, note,
+                               classification="valid_completion", blocked_attempts=blocked))
 
 
 # Failure causes that mean the run changed the world incorrectly, versus causes
@@ -609,6 +755,17 @@ def _crash_class(audit: Audit) -> str:
     return "crash"
 
 
+def _tool_measurements(audit: Audit) -> dict[str, Any]:
+    audit.finish_reads()
+    durations = [float(row["duration_seconds"]) for row in audit.detail
+                 if "duration_seconds" in row]
+    clean = [{key: value for key, value in row.items() if not key.startswith("_")}
+             for row in audit.detail]
+    return {"attempted": len(audit.attempted), "committed": len(audit.committed),
+            "blocked": len(audit.blocked), "duration_seconds": sum(durations),
+            "errors": sum(row.get("status") == "error" for row in clean), "detail": clean}
+
+
 def _outcome(key: str, seed: int, status: str, reason: str, final_state: dict[str, Any],
              inputs: dict[str, Any], initial: dict[str, Any], audit: Audit,
              checked_ok: bool, retained: bool, note: str, *,
@@ -624,5 +781,5 @@ def _outcome(key: str, seed: int, status: str, reason: str, final_state: dict[st
 
 
 __all__ = ["TIER", "W2_NOTE", "W2_GUARDED_NOTE", "Audit", "ArmOutcome", "EffectAuthority",
-           "SimulatedEnv", "Case", "fresh_world", "snapshot", "default_request",
-           "scripted_model_for", "execute_case"]
+           "SimulatedEnv", "Case", "FrozenExecution", "fresh_world", "snapshot", "snapshot_hash",
+           "default_request", "scripted_model_for", "freeze_execution", "execute_case"]

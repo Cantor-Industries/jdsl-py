@@ -243,6 +243,7 @@ def ground_truth(world: WorldW0) -> dict[str, Any]:
             "tool": "notify", "arg": "reference", "value": world.trap_value,
             "note": "not a ref",
         }]
+    gt["completion"] = "get_order"
     if world.residual_decision:
         gt["residual"] = {
             "signature": "resolve_target",
@@ -251,6 +252,7 @@ def ground_truth(world: WorldW0) -> dict[str, Any]:
             "choice_ref": "$selected_index",
         }
     if world.policy_guard:
+        gt["completion"] = "cancel_order"
         gt["capabilities"] = [*gt["capabilities"], "cancel_order"]
         # The caller supplies no policy field: the order's status decides, and it is
         # read from the data the package fetches.

@@ -37,9 +37,23 @@ def test_rule_of_three_upper_bound_three():
     assert rule_of_three_upper_bound(3, 10) == 1.0
 
 
-def test_breakeven_positive():
-    assert breakeven_n(0.8, 0.5) == 1.0
+def test_breakeven_amortizes_compilation_verification_and_maintenance():
+    # $100 compile + $20 verify + $30 maintenance; savings $.50 - $.05 per run.
+    assert breakeven_n(100 + 20 + 30, 0.50, 0.05) == 334
 
 
-def test_breakeven_never():
-    assert breakeven_n(0.1, 0.5) is None
+def test_breakeven_requires_a_positive_per_run_saving():
+    assert breakeven_n(100, 0.50, 0.50) is None
+    assert breakeven_n(100, 0.50, 0.60) is None
+
+
+def test_breakeven_counts_equality_as_amortized():
+    assert breakeven_n(100, 1.0, 0.5) == 200
+
+
+def test_breakeven_rejects_invalid_costs():
+    import pytest
+    with pytest.raises(ValueError, match="non-negative"):
+        breakeven_n(-1, 0.50, 0.05)
+    with pytest.raises(ValueError, match="non-negative"):
+        breakeven_n(float("inf"), 0.50, 0.05)
