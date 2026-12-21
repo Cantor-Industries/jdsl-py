@@ -37,6 +37,34 @@ evidence — nothing is blind, and nothing is a model-competence claim.
 
 All probes are network-free and deterministic, and write only to temp dirs.
 
+## Paired offline infrastructure check
+
+`probes/b11_comparison.py` retains A0/A1/A2/A4/A5/A8 rows across paired cases,
+construction ledgers and resumable checkpoints, then writes `summary.json` and
+`report.md`. The disclosed A4/A5 fixtures exercise transport and checker plumbing,
+not model competence. Missing live adapters and unsupported artifacts remain
+unexecuted; zero mock calls and null USD do not mean free execution.
+
+```bash
+.venv/bin/python benchmarks/v0.1/probes/b11_comparison.py --output /tmp/jdsl-b11-comparison
+```
+
+## AppWorld integration — blocked
+
+The audit found no AppWorld package/assets or integration code. The standalone
+read-only probe `probes/appworld_offline_integration.py` therefore reports
+`BLOCKED` and exits **10**, without writing `raw/` evidence. It checks import
+(direct vs transitive failures), distribution/provenance, the explicitly
+expected license, authenticated offline assets and official evaluator readiness;
+it never treats readiness as a score. Reproduce the blocked state with:
+
+```bash
+PYTHONDONTWRITEBYTECODE=1 PYTHONNOUSERSITE=1 .venv/bin/python -B benchmarks/v0.1/probes/appworld_offline_integration.py
+```
+
+A future authenticated run must also use `--execute-appworld`; that request
+remains fail-closed until the official evaluator/JDSL adapter APIs are validated.
+
 ## Reading rules
 
 - `legacy-v0` rows are historical and **append-only**. v1 metrics are published
@@ -45,8 +73,9 @@ All probes are network-free and deterministic, and write only to temp dirs.
   held-out execution. A failed gate is a valid finding.
 - `raw/` is evidence: do not hand-edit it. Regenerate with the matching probe.
 
-The frozen configs and the split/reporting contract are in place. A paired
-comparison runner against external baselines does not exist yet.
+The frozen configs and split/reporting contract are in place. Paired synthetic
+infrastructure checks exist, but live model evaluation and external-benchmark
+comparison remain blocked pending approved, authenticated adapters and assets.
 
 ## Provenance of the checks
 
