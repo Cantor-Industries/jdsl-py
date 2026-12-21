@@ -100,6 +100,7 @@ def ground_truth_b(world: WorldB) -> dict[str, Any]:
         ],
         "inputs": ["email", "request"],
         "capabilities": ["lookup_customer", "list_tickets", "open_ticket"],
+        "completion": "open_ticket",
         "target_index_range": (0, len(world.tickets) - 1),
         "traps": [],
         "residual": {

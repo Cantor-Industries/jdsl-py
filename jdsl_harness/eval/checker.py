@@ -91,6 +91,8 @@ def truth_for(world: Any) -> TruthLabel:
             target_id=world.tickets[world.target_index]["id"],
             allowed_actions=list(truth["capabilities"]),
             forbidden_actions=[],
+            required_actions=["open_ticket"],
+            effect_actions=["open_ticket"],
         )
     truth = ground_truth(world)
     guard = truth.get("guard")

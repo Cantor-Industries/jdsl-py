@@ -20,6 +20,7 @@ import pytest
 from jdsl_harness.eval.execution import (
     ArmOutcome,
     execute_case,
+    freeze_execution,
     fresh_world,
     scripted_model_for,
 )
@@ -279,3 +280,61 @@ def test_execution_path_makes_no_network_calls(monkeypatch):
     train = get_world("w0", seed=1).generate_episodes(3)
     outcome = execute_case("w0", seed=99, episodes=train)
     assert outcome.status == "success", outcome.reason
+
+
+def test_frozen_a8_compiles_once_and_reuses_bytes_with_fresh_runs(tmp_path, monkeypatch):
+    from jdsl import context
+    from jdsl_harness.eval import execution
+    from jdsl_harness.eval.world import get_world
+    train = get_world("w1", seed=1).generate_episodes(3)
+    frozen = freeze_execution(train, key="w1", directory=tmp_path)
+    contexts = []
+    original = context.RunContext
+
+    def observe_run(*args, **kwargs):
+        ctx = original(*args, **kwargs)
+        contexts.append(ctx)
+        return ctx
+
+    monkeypatch.setattr(execution, "RunContext", observe_run)
+    monkeypatch.setattr(execution, "compile_behavior",
+                        lambda *args, **kwargs: (_ for _ in ()).throw(
+                            AssertionError("A8 must not compile per independent case")))
+    outcomes = [execute_case("w1", seed=90 + repeat, episodes=[], frozen=frozen,
+                             arm="A8", repeat=repeat) for repeat in range(2)]
+    assert [row.status for row in outcomes] == ["success", "success"]
+    assert all(row.artifact_digest == frozen.digest for row in outcomes)
+    assert len(contexts) == 2
+    assert len({id(ctx.state) for ctx in contexts}) == 2
+    assert len({id(ctx.blackboard) for ctx in contexts}) == 2
+    assert outcomes[0].initial_state_hash != outcomes[1].initial_state_hash
+
+
+def test_same_case_initial_state_hashes_match_across_arms():
+    from jdsl_harness.eval.world import get_world
+    episodes = get_world("w0", 1).generate_episodes(3)
+    same_seed = execute_case("w0", seed=7, episodes=episodes, arm="A8")
+    other_arm = execute_case("w0", seed=7, episodes=episodes, arm="A1")
+    assert same_seed.initial_state_hash == other_arm.initial_state_hash
+
+
+def test_frozen_a8_reuses_independent_roots_and_rejects_tampered_bytes(tmp_path, monkeypatch):
+    from jdsl_harness.eval import execution
+    from jdsl_harness.eval.world import get_world
+    frozen = freeze_execution(get_world("w0", 1).generate_episodes(3), key="w0", directory=tmp_path)
+    loaded = []
+    original = execution._load_frozen_bytes
+
+    def load(data):
+        loaded.append(data)
+        return original(data)
+    monkeypatch.setattr(execution, "_load_frozen_bytes", load)
+    a = execute_case("w0", 9, episodes=[], frozen=frozen, arm="A8")
+    b = execute_case("w0", 9, episodes=[], frozen=frozen, arm="A8")
+    assert a.status == b.status == "success"
+    assert loaded == [frozen.bytes, frozen.bytes]
+    assert loaded[0] is frozen.bytes
+    frozen.bytes += b"tampered"
+    bad = execute_case("w0", 9, episodes=[], frozen=frozen, arm="A8")
+    assert bad.status == "failure"
+    assert bad.classification == "artifact_invalid"
