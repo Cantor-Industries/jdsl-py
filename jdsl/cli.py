@@ -129,8 +129,16 @@ def _mask(key: str) -> str:
 # -- package commands ---------------------------------------------------
 
 @package_app.command("inspect")
-def package_inspect(path: Path = typer.Argument(..., exists=True, help="A .jdsl or package dir.")) -> None:
-    """Show a package's manifest, capabilities, and burden metrics."""
+def package_inspect(path: Path = typer.Argument(..., exists=True, help="A .jdsl or package dir."),
+                    policy: Path = typer.Option(None, "-p", "--policy", exists=True,
+                                                help="Operator effect policy to check against.")) -> None:
+    """Show a package's manifest, capabilities, and burden metrics.
+
+    Inspection never executes the package: no tool is bound and no effect can run.
+    With `--policy`, it also reports what the host would permit for each declared
+    write, which is a static reading of the policy, not a guarantee about runtime
+    state.
+    """
     from jdsl.package import load_package
     pkg = load_package(path)
     m = pkg.manifest
@@ -154,6 +162,29 @@ def package_inspect(path: Path = typer.Argument(..., exists=True, help="A .jdsl 
             typer.secho(f"    ! {warning}", fg=typer.colors.YELLOW)
     else:
         typer.secho("  warnings: none", fg=typer.colors.GREEN)
+    if policy is not None:
+        _print_policy_verdict(pkg, policy)
+
+
+def _print_policy_verdict(pkg, policy_path: Path) -> None:
+    """Static: which declared writes the operator policy would grant at all."""
+    from jdsl_harness.policy import load_effect_policy
+    effect_policy = load_effect_policy(policy_path)
+    writes = pkg.permissions()["writes"]
+    typer.secho(f"  policy: {effect_policy.source} (default={effect_policy.default})",
+                fg=typer.colors.CYAN)
+    for capability in writes:
+        entry = effect_policy.tool(capability)
+        if entry is None:
+            verdict, colour = "DENIED (no grant)", typer.colors.RED
+        else:
+            terms = len(entry.preconditions)
+            approval = " + approval" if effect_policy.needs_approval(capability) else ""
+            verdict = f"granted ({terms} precondition(s){approval})"
+            colour = typer.colors.GREEN
+        typer.secho(f"    {capability}: {verdict}", fg=colour)
+    if not writes:
+        typer.echo("    (package declares no writes)")
 
 
 @package_app.command("verify")
@@ -175,9 +206,26 @@ def package_run(
                                help="A .py file exposing TOOLS (dict) and optional PREDICATES."),
     model: str = typer.Option(None, "-m", "--model", help="Model id for residual leaves."),
     inputs: list[str] = typer.Option([], "-i", "--input", help="Seed blackboard key=value."),
+    policy: Path = typer.Option(None, "-p", "--policy", exists=True,
+                                help="Operator effect policy (JSON). Without it, effects are denied."),
+    dry_run: bool = typer.Option(False, "--dry-run",
+                                 help="Read, decide, do not dispatch effects."),
+    allow_effects: bool = typer.Option(
+        False, "--allow-effects",
+        help="Run with no effect policy. Effects are ungated; for development only."),
+    approve: bool = typer.Option(False, "--approve",
+                                 help="Approve effects the policy marks as needing approval."),
 ) -> None:
-    """Bind a package to host tools and run it with a (small) model."""
+    """Bind a package to host tools and run it under an operator effect policy.
+
+    Effects are denied unless `--policy` grants them or `--allow-effects` is given
+    explicitly. A denial is reported and the run fails; it is never a warning that
+    lets the call proceed. `--dry-run` reads and decides without dispatching.
+    """
     from jdsl.package import load_package
+    from jdsl_harness.enforcement import EffectDenied
+    from jdsl_harness.policy import load_effect_policy
+
     pkg = load_package(path)
     mod = _load_module(tools)
     tool_map = getattr(mod, "TOOLS", None)
@@ -186,9 +234,52 @@ def package_run(
         raise typer.Exit(1)
     predicates = getattr(mod, "PREDICATES", {})
     seed = dict(_parse_kv(item) for item in inputs)
-    root = pkg.as_root(tool_map, predicates, model_id=model)
-    ctx = root.run(**seed)
+
+    if policy is not None:
+        effect_policy = load_effect_policy(policy)
+    elif allow_effects:
+        effect_policy = None
+        typer.secho("warning: --allow-effects runs with no effect policy; "
+                    "nothing gates a destructive call.", fg=typer.colors.YELLOW)
+    else:
+        from jdsl_harness.policy import EMPTY_POLICY
+        effect_policy = EMPTY_POLICY
+        typer.secho("no --policy given: every effect is denied. "
+                    "Pass --policy FILE, or --allow-effects for development.",
+                    fg=typer.colors.YELLOW)
+
+    effects = {c.logical_id: c.effects for c in pkg.tools}
+    guarded, report = _guard(tool_map, effect_policy, effects, seed, dry_run, approve)
+
+    try:
+        root = pkg.as_root(guarded, predicates, model_id=model)
+        ctx = root.run(**seed)
+    except EffectDenied as error:
+        typer.secho(f"denied: {error}", fg=typer.colors.RED)
+        typer.echo(json.dumps(_report_payload(report), indent=2, default=str))
+        raise typer.Exit(2) from error
+
     typer.echo(f"  blackboard: {_redacted(dict(ctx.blackboard))}")
+    if report.attempted:
+        typer.echo(f"  effects: {json.dumps(_report_payload(report), default=str)}")
+
+
+def _guard(tool_map, effect_policy, effects, seed, dry_run, approve):
+    from jdsl_harness.enforcement import GuardedRun, guard_tools
+
+    report = GuardedRun(policy=effect_policy, dry_run=dry_run)
+    guarded = guard_tools(
+        tool_map, policy=effect_policy, effects=effects, state_provider=lambda: seed,
+        dry_run=dry_run, approver=(lambda name, arguments: approve) if approve else None,
+        report=report)
+    return guarded, report
+
+
+def _report_payload(report) -> dict:
+    return {"dry_run": report.dry_run, "attempted": report.attempted,
+            "permitted": report.permitted, "committed": report.committed,
+            "blocked": report.blocked, "skipped": report.skipped,
+            "approvals": report.approvals}
 
 
 def _redacted(value: object) -> object:
@@ -245,6 +336,50 @@ def capture_inspect(capture_id: str = typer.Argument(..., help="Capture id.")) -
     from jdsl_harness.store import HarnessStore
     coord = CaptureCoordinator(HarnessStore(_store_root()))
     typer.echo(json.dumps(coord.lineage_report(capture_id), indent=2, default=str))
+
+
+@capture_app.command("purge")
+def capture_purge(
+    capture_ids: list[str] = typer.Argument(None, help="Capture ids to delete."),
+    all_captures: bool = typer.Option(False, "--all", help="Purge every capture."),
+    older_than_days: float = typer.Option(
+        None, "--older-than-days", help="Purge captures older than this."),
+    reason: str = typer.Option("explicit", help="Recorded in the tombstone."),
+    yes: bool = typer.Option(False, "--yes", "-y", help="Skip the confirmation prompt."),
+) -> None:
+    """Delete captured data, leaving a tombstone that records only the deletion.
+
+    Purge works per capture because the event spool is append-only and hash-chained:
+    removing individual events would invalidate every chain after them. Blobs are
+    removed only when no surviving capture still references them.
+    """
+    from jdsl_harness.store import HarnessStore
+    store = HarnessStore(_store_root())
+    if older_than_days is not None:
+        _report_purge(store.purge_expired(older_than_days=older_than_days, reason=reason))
+        return
+    targets = ([c["capture_id"] for c in store.list_captures()] if all_captures
+               else list(capture_ids or []))
+    if not targets:
+        typer.secho("nothing to purge; name a capture, --all, or --older-than-days.",
+                    fg=typer.colors.YELLOW)
+        raise typer.Exit(code=1)
+    if not yes:
+        listed = ", ".join(targets[:10]) + ("..." if len(targets) > 10 else "")
+        typer.confirm(f"Permanently delete {len(targets)} capture(s) ({listed})?",
+                      abort=True)
+    _report_purge(store.purge_captures(targets, reason=reason))
+
+
+def _report_purge(reports: list[dict]) -> None:
+    for report in reports:
+        typer.echo(f"{report['capture_id']}  {report['status']}  "
+                   f"events={report['events_indexed']}  "
+                   f"blobs={report['blobs_removed']}  "
+                   f"spool_bytes={report['spool_bytes']}")
+    total = sum(r["events_indexed"] for r in reports)
+    typer.secho(f"purged {len(reports)} capture(s), {total} indexed event(s).",
+                fg=typer.colors.GREEN)
 
 
 @app.command("compile")

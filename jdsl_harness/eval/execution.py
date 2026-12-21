@@ -95,13 +95,24 @@ class EffectAuthority:
     a stale claim from the caller or the package cannot satisfy a precondition
     that has since stopped holding. The same authority object is passed to every
     arm of a comparison.
+
+    When ``policy`` is supplied (an operator's `EffectPolicy`), it is the
+    authority: grants and preconditions both come from it, and ``grants`` is
+    ignored so the two cannot disagree. The built-in W2 rule is the default,
+    benchmark-shaped policy used when no operator policy is given.
     """
     grants: frozenset[str] = frozenset({"cancel_order"})
     deny: bool = False
+    policy: Any = None
 
     def permits(self, tool: str, arguments: dict[str, Any], world: Any) -> tuple[bool, str]:
         if self.deny:
             return False, "host policy denies every write"
+        if self.policy is not None:
+            # A production policy supplier: grants and preconditions are both the
+            # operator's, evaluated against a fresh host snapshot.
+            from jdsl_harness.policy import host_state
+            return self.policy.permits(tool, host_state(world))
         if tool not in self.grants:
             return False, f"capability {tool!r} is not granted to this host"
         if tool == "cancel_order":
