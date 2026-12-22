@@ -7,6 +7,9 @@ uv.lock
 
 dist/
 
+# Benchmarks
+/benchmarks/
+
 # Environments & secrets
 .venv/
 .env
