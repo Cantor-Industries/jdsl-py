@@ -19,7 +19,10 @@ def _config(**changes):
                                   "max_input_tokens": 50, "provider": "deepseek", "price_version": "reviewed-v1"})
               for role in ("frontier", "small", "teacher")}
     options = {"backend": "live", "live_approval": True, "max_spend_usd": 0.1,
-               "max_provider_calls": 4, "price_version": "reviewed-v1"}
+               "max_provider_calls": 4, "price_version": "reviewed-v1",
+               "max_transport_attempts": 20, "request_timeout_seconds": 30.0,
+               "construction_digest": "sha256:" + "0" * 64,
+               "evidence_scope": "development_live_exploratory"}
     values.update(options | changes)
     return ExperimentConfig(**values)
 
@@ -60,8 +63,8 @@ def test_admitted_generate_and_converse_have_one_owned_dispatch():
     assert wrapped.generate(system="", messages=[], model_id="deepseek-small-v1") == "one"
     assert wrapped.converse(system="", messages=[], tools=[], model_id="deepseek-small-v1").text == "turn"
     assert [call["operation"] for call in calls] == ["generate", "converse"]
-    assert all(call["request_options"] == {"temperature": 0.0, "max_tokens": 24, "seed": 0}
-               for call in calls)
+    assert all(call["request_options"] == {"temperature": 0.0, "max_tokens": 24, "seed": 0,
+                                            "timeout_seconds": 30.0} for call in calls)
     # Re-resolving the same concrete adapter must not wrap the wrapper again.
     guard.registry().small_factory(None).generate(system="", messages=[], model_id="deepseek-small-v1")
     assert len(calls) == 3

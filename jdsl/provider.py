@@ -5,6 +5,7 @@ failures. Tinker models use its OpenAI-compatible chat-completions API."""
 from __future__ import annotations
 
 import json
+import math
 import time
 from typing import Any
 
@@ -15,7 +16,7 @@ from jdsl.telemetry import InferenceRecord, InferenceTelemetry, response_metadat
 
 DEFAULT_MODEL = "claude-opus-4-8"
 _MAX_ATTEMPTS = 5
-_TRANSIENT_ATTEMPTS = 3
+_TRANSIENT_ATTEMPTS = 5
 _BACKOFF_BASE_SECONDS = 0.5
 
 # Tinker chat models burn reasoning tokens from the same budget as the answer
@@ -29,6 +30,10 @@ class _RetryableAuthError(Exception):
     """Marker: an auth/balance/rate-limit failure worth rotating keys for."""
 
 
+class _AdmissionDenied(Exception):
+    """A local guard denied this transport attempt; it must never be retried."""
+
+
 class _RetryableTransientError(Exception):
     """Marker: a timeout, connection failure, or 5xx worth retrying with backoff."""
 
@@ -36,35 +41,57 @@ class _RetryableTransientError(Exception):
 class LanguageModel:
     """Provider-dispatching language model with key rotation."""
 
-    def __init__(self, *, telemetry: InferenceTelemetry | None = None,
-                 clock=None, sleep=None, admission=None) -> None:
+    def __init__(self, *, telemetry: InferenceTelemetry | None = None, clock=None, sleep=None, admission=None) -> None:
         self._routers: dict[str, RoundRobinRouter] = {}
         self._request_options: dict[str, Any] | None = None
+        self._provider_options: dict[str, Any] = {}
         self.telemetry = telemetry if telemetry is not None else InferenceTelemetry()
         self._clock = clock or time.monotonic
         self._sleep = sleep or time.sleep
         # Optional shared pre-dispatch policy for a separately authorized live
         # evaluator. None keeps the established no-cap API exactly as before.
         self._admission = admission
-        self.last_responses = []
+        self._attempt_admission = None
+        self._request_guard = None
+
+    def _admit_request(self, kwargs: dict[str, Any]) -> None:
+        if self._request_guard is not None:
+            # An offline or non-generating tokenizer validates the exact request;
+            # this callback never performs provider inference itself.
+            self._request_guard(**kwargs)
+
+    def _timed_request_options(self, options: dict[str, Any] | None) -> dict[str, Any] | None:
+        timeout = getattr(self, "_transport_timeout_seconds", None)
+        if timeout is None:
+            return options
+        return {**(options or {}), "timeout_seconds": timeout}
 
     @classmethod
-    def from_config(cls) -> LanguageModel: return cls()
+    def from_config(cls) -> LanguageModel:
+        return cls()
 
     def _router(self, provider: str) -> RoundRobinRouter:
-        if provider not in self._routers: self._routers[provider] = RoundRobinRouter(provider)
+        if provider not in self._routers:
+            self._routers[provider] = RoundRobinRouter(provider)
         return self._routers[provider]
 
-    def _generate_request(self, *, provider: str, model: str, system: str,
-                          messages: list[dict], operation: str, tools=None) -> dict:
+    def _generate_request(
+        self, *, provider: str, model: str, system: str, messages: list[dict], operation: str, tools=None
+    ) -> dict:
         """Resolve optional decoding values shared with budget reservations.
 
         No configured guard means ``request_options=None`` and preserves the
         established public APIs' limits and zero-temperature sampling.
         """
-        return {"provider": provider, "model": model, "system": system,
-                "messages": messages, "operation": operation, "tools": tools,
-                "request_options": self._request_options}
+        return {
+            "provider": provider,
+            "model": model,
+            "system": system,
+            "messages": messages,
+            "operation": operation,
+            "tools": tools,
+            "request_options": self._request_options,
+        }
 
     def generate(self, *, system: str, messages: list[dict[str, str]], model_id: str | None = None) -> str:
         model = model_id or DEFAULT_MODEL
@@ -75,31 +102,41 @@ class LanguageModel:
             backend = _tinker_generate
         else:
             backend = _openai_compatible_generate
-        request = self._generate_request(provider=provider, model=model, system=system,
-                                         messages=messages, operation="generate")
-        if request["request_options"] is None:
-            return self._infer(backend, "generate", provider, model,
-                               system=system, messages=messages)
-        return self._infer(backend, "generate", provider, model,
-                           system=system, messages=messages,
-                           request_options=request["request_options"])
+        request = self._generate_request(
+            provider=provider, model=model, system=system, messages=messages, operation="generate"
+        )
+        return self._infer(
+            backend,
+            "generate",
+            provider,
+            model,
+            system=system,
+            messages=messages,
+            request_options=self._timed_request_options(request["request_options"]),
+        )
 
-    def converse(self, *, system: str, messages: list[dict], tools: list[dict],
-                 model_id: str | None = None) -> ModelTurn:
+    def converse(
+        self, *, system: str, messages: list[dict], tools: list[dict], model_id: str | None = None
+    ) -> ModelTurn:
         """One tool-calling turn. `messages` is neutral history (user/assistant/tool
         items), `tools` is neutral specs (name/description/parameters). Returns a
         ModelTurn: final text, or tool calls to run and feed back. Used by react."""
         model = model_id or DEFAULT_MODEL
         provider = config.provider_for_model(model)
         backend = _anthropic_converse if provider == "anthropic" else _openai_converse
-        request = self._generate_request(provider=provider, model=model, system=system,
-                                         messages=messages, operation="converse", tools=tools)
-        if request["request_options"] is None:
-            return self._infer(backend, "converse", provider, model,
-                               system=system, messages=messages, tools=tools)
-        return self._infer(backend, "converse", provider, model,
-                           system=system, messages=messages, tools=tools,
-                           request_options=request["request_options"])
+        request = self._generate_request(
+            provider=provider, model=model, system=system, messages=messages, operation="converse", tools=tools
+        )
+        return self._infer(
+            backend,
+            "converse",
+            provider,
+            model,
+            system=system,
+            messages=messages,
+            tools=tools,
+            request_options=self._timed_request_options(request["request_options"]),
+        )
 
     def _infer(self, backend, operation, provider, model, **kwargs):
         """Make one observable model call using the established retry policy."""
@@ -111,16 +148,35 @@ class LanguageModel:
         started = self._clock()
         try:
             while attempts < _MAX_ATTEMPTS:
-                attempts += 1
                 self.last_responses = []
-                # Resolve credentials inside the loop so NoKeysError retains its
-                # historical type, including after an attempted key rotation.
-                api_key = router.current()
+                # Resolve credentials after reserving this specific HTTP attempt:
+                # a missing/rotated key cannot evade transport or usage accounting.
+                api_key = None
                 try:
-                    reply = backend(api_key=api_key, provider=provider, model=model,
-                                    telemetry=self.last_responses, **kwargs)
+                    # Every first request and retry consumes one independent
+                    # transport reservation before the backend can be entered.
+                    if self._attempt_admission is not None and not self._attempt_admission(model, operation):
+                        raise _AdmissionDenied("provider transport-attempt budget denied this request")
+                    attempts += 1
+                    self._admit_request(kwargs)
+                    api_key = router.current()
+                    reply = backend(
+                        api_key=api_key, provider=provider, model=model, telemetry=self.last_responses, **kwargs
+                    )
+                    for response in self.last_responses:
+                        self.telemetry.validate_response(response, provider, model)
                     responses.extend(self.last_responses)
                     return reply
+                except _AdmissionDenied as error:
+                    # Local cap denial stops retrying immediately, before the
+                    # next transport. RuntimeError preserves the public guard API.
+                    responses.extend(self.last_responses)
+                    failure = RuntimeError(str(error))
+                    raise failure from error
+                except ValueError as error:
+                    responses.extend(self.last_responses)
+                    failure = error
+                    raise
                 except _RetryableAuthError as err:
                     last_error = err.__cause__ or err
                     auth_retries += 1
@@ -141,31 +197,51 @@ class LanguageModel:
                     responses.extend(self.last_responses)
                     failure = error
                     raise
-            failure = RuntimeError(f"LanguageModel.{operation} failed after {attempts} attempts "
-                                   f"for provider {provider!r}.")
+                finally:
+                    release_attempt = getattr(self, "_release_attempt", None)
+                    if release_attempt is not None:
+                        release_attempt()
+                    # Auth rotation is process-local and can outlive this call;
+                    # do not leave credential material in a persisted snapshot.
+                    self.last_responses = []
+            failure = RuntimeError(
+                f"LanguageModel.{operation} failed after {attempts} attempts for provider {provider!r}."
+            )
             raise failure from last_error
         except BaseException as error:
             failure = failure if failure is not None else error
             raise
         finally:
             runtime_cost = [row.runtime_cost for row in responses if row.runtime_cost is not None]
-            self.telemetry.append(InferenceRecord(
-                provider=provider, model_id=model, operation=operation, attempts=attempts,
-                auth_retries=auth_retries, transient_retries=transient_retries,
-                latency_seconds=max(self._clock() - started, 0.0), responses=responses,
-                endpoint_fallbacks=sum(row.endpoint == "completions" for row in responses),
-                ok=failure is None, error=repr(failure) if failure is not None else None,
-                runtime_cost=runtime_cost or None))
+            self.telemetry.append(
+                InferenceRecord(
+                    provider=provider,
+                    model_id=model,
+                    operation=operation,
+                    attempts=attempts,
+                    auth_retries=auth_retries,
+                    transient_retries=transient_retries,
+                    latency_seconds=max(self._clock() - started, 0.0),
+                    responses=responses,
+                    endpoint_fallbacks=sum(row.endpoint == "completions" for row in responses),
+                    ok=failure is None,
+                    error=repr(failure) if failure is not None else None,
+                    runtime_cost=runtime_cost or None,
+                )
+            )
 
 
-def _anthropic_generate(*, api_key, provider, model, system, messages, telemetry=None,
-                        request_options=None) -> str:
+def _anthropic_generate(*, api_key, provider, model, system, messages, telemetry=None, request_options=None) -> str:
     import anthropic
+
     client = anthropic.Anthropic(api_key=api_key)
     try:
-        response = client.messages.create(model=model, max_tokens=(request_options or {}).get("max_tokens", 16000),
-                                           system=system or anthropic.NOT_GIVEN,
-                                           messages=messages)  # type: ignore[arg-type]
+        response = client.messages.create(
+            model=model,
+            max_tokens=(request_options or {}).get("max_tokens", 16000),
+            system=system or anthropic.NOT_GIVEN,
+            messages=messages,
+        )  # type: ignore[arg-type]
     except (anthropic.AuthenticationError, anthropic.PermissionDeniedError, anthropic.RateLimitError) as err:
         raise _RetryableAuthError from err
     except (anthropic.APITimeoutError, anthropic.APIConnectionError, anthropic.InternalServerError) as err:
@@ -175,15 +251,25 @@ def _anthropic_generate(*, api_key, provider, model, system, messages, telemetry
     return "".join(b.text for b in response.content if getattr(b, "type", None) == "text")
 
 
-def _openai_compatible_generate(*, api_key, provider, model, system, messages, telemetry=None,
-                                request_options=None) -> str:
+def _openai_compatible_generate(
+    *, api_key, provider, model, system, messages, telemetry=None, request_options=None
+) -> str:
     import openai
-    client = openai.OpenAI(api_key=api_key, base_url=config.BASE_URLS.get(provider))
+
+    client = openai.OpenAI(
+        api_key=api_key,
+        base_url=(config.tinker_base_url_for_model(model) if provider == "tinker" else config.BASE_URLS.get(provider)),
+        **_transport_kwargs(request_options),
+    )
     chat = ([{"role": "system", "content": system}] if system else []) + list(messages)
     try:
         # temperature=0 so predict leaves decode deterministically
-        options = {"model": model, "max_tokens": (request_options or {}).get("max_tokens", 16000),
-                   "temperature": (request_options or {}).get("temperature", 0), "messages": chat}
+        options = {
+            "model": model,
+            "max_tokens": (request_options or {}).get("max_tokens", 16000),
+            "temperature": (request_options or {}).get("temperature", 0),
+            "messages": chat,
+        }
         if request_options is not None and "seed" in request_options:
             options["seed"] = request_options["seed"]
         response = client.chat.completions.create(**options)  # type: ignore[arg-type]
@@ -196,8 +282,7 @@ def _openai_compatible_generate(*, api_key, provider, model, system, messages, t
     return response.choices[0].message.content or ""
 
 
-def _tinker_generate(*, api_key, provider, model, system, messages, telemetry=None,
-                     request_options=None) -> str:
+def _tinker_generate(*, api_key, provider, model, system, messages, telemetry=None, request_options=None) -> str:
     """Generate from Tinker's OpenAI-compatible inference API.
 
     Tinker serves chat/instruction-tuned models on `/chat/completions`, which is
@@ -206,12 +291,21 @@ def _tinker_generate(*, api_key, provider, model, system, messages, telemetry=No
     `/completions` text-continuation endpoint.
     """
     import openai
-    client = openai.OpenAI(api_key=api_key, base_url=config.BASE_URLS[provider])
+
+    client = openai.OpenAI(
+        api_key=api_key, base_url=config.tinker_base_url_for_model(model), **_transport_kwargs(request_options)
+    )
     chat = ([{"role": "system", "content": system}] if system else []) + [
-        {"role": m["role"], "content": m["content"]} for m in messages]
+        {"role": m["role"], "content": m["content"]} for m in messages
+    ]
     max_tokens = (request_options or {}).get("max_tokens", _TINKER_MAX_TOKENS)
     temperature = (request_options or {}).get("temperature", 0)
-    options = {"model": model, "max_tokens": max_tokens, "temperature": temperature}
+    options = {
+        "model": model,
+        "max_tokens": max_tokens,
+        "temperature": temperature,
+        **((request_options or {}).get("provider_options") or {}),
+    }
     if request_options is not None and "seed" in request_options:
         options["seed"] = request_options["seed"]
     try:
@@ -220,10 +314,11 @@ def _tinker_generate(*, api_key, provider, model, system, messages, telemetry=No
             if telemetry is not None:
                 telemetry.append(response_metadata(response, "chat.completions"))
         except openai.BadRequestError as err:
-            if "is not a chat model" not in str(err):
+            # Exact serving deployments are chat-only in the guarded pilot. A
+            # second SDK request cannot be hidden inside one admitted attempt.
+            if "is not a chat model" not in str(err) or model.endswith(":serving"):
                 raise
-            response = client.completions.create(
-                **options, prompt=_to_completion_prompt(system, messages))
+            response = client.completions.create(**options, prompt=_to_completion_prompt(system, messages))
             if telemetry is not None:
                 telemetry.append(response_metadata(response, "completions"))
             return response.choices[0].text or ""
@@ -240,22 +335,39 @@ def _tinker_generate(*, api_key, provider, model, system, messages, telemetry=No
         raise RuntimeError(
             f"Tinker model {model!r} hit its {max_tokens}-token limit while still "
             "reasoning and returned no answer text; raise max_tokens or pass "
-            "reasoning_effort=False for a hybrid model.")
+            "reasoning_effort=False for a hybrid model."
+        )
     return text
 
 
-def _anthropic_converse(*, api_key, provider, model, system, messages, tools, telemetry=None,
-                        request_options=None) -> ModelTurn:
+def _transport_kwargs(request_options: dict[str, Any] | None) -> dict[str, float]:
+    """Apply only an explicitly admitted request timeout; preserve legacy defaults."""
+    if request_options is None or request_options.get("timeout_seconds") is None:
+        return {}
+    timeout = request_options["timeout_seconds"]
+    if isinstance(timeout, bool) or not isinstance(timeout, (int, float)) or not math.isfinite(timeout) or timeout <= 0:
+        raise ValueError("an admitted transport timeout must be a positive finite number")
+    # The guarded pilot owns one admission reservation per actual SDK request.
+    # SDK-internal retrying would bypass transport counters and USD reservations.
+    return {"timeout": timeout, "max_retries": 0}
+
+
+def _anthropic_converse(
+    *, api_key, provider, model, system, messages, tools, telemetry=None, request_options=None
+) -> ModelTurn:
     import anthropic
+
     client = anthropic.Anthropic(api_key=api_key)
     specs = [{"name": t["name"], "description": t["description"], "input_schema": t["parameters"]} for t in tools]
     try:
         response = client.messages.create(
-            model=model, max_tokens=(request_options or {}).get("max_tokens", 16000),
+            model=model,
+            max_tokens=(request_options or {}).get("max_tokens", 16000),
             temperature=(request_options or {}).get("temperature", 0),
             system=system or anthropic.NOT_GIVEN,
-                                           tools=specs,  # type: ignore[arg-type]
-                                           messages=_to_anthropic(messages))  # type: ignore[arg-type]
+            tools=specs,  # type: ignore[arg-type]
+            messages=_to_anthropic(messages),
+        )  # type: ignore[arg-type]
     except (anthropic.AuthenticationError, anthropic.PermissionDeniedError, anthropic.RateLimitError) as err:
         raise _RetryableAuthError from err
     except (anthropic.APITimeoutError, anthropic.APIConnectionError, anthropic.InternalServerError) as err:
@@ -263,20 +375,34 @@ def _anthropic_converse(*, api_key, provider, model, system, messages, tools, te
     if telemetry is not None:
         telemetry.append(response_metadata(response, "messages"))
     text = "".join(b.text for b in response.content if getattr(b, "type", None) == "text")
-    calls = [ToolCall(id=b.id, name=b.name, arguments=dict(b.input))  # type: ignore[arg-type]
-             for b in response.content if getattr(b, "type", None) == "tool_use"]
+    calls = [
+        ToolCall(id=b.id, name=b.name, arguments=dict(b.input))  # type: ignore[arg-type]
+        for b in response.content
+        if getattr(b, "type", None) == "tool_use"
+    ]
     return ModelTurn(text=text, tool_calls=calls)
 
 
-def _openai_converse(*, api_key, provider, model, system, messages, tools, telemetry=None,
-                     request_options=None) -> ModelTurn:
+def _openai_converse(
+    *, api_key, provider, model, system, messages, tools, telemetry=None, request_options=None
+) -> ModelTurn:
     import openai
-    client = openai.OpenAI(api_key=api_key, base_url=config.BASE_URLS.get(provider))
+
+    client = openai.OpenAI(
+        api_key=api_key,
+        base_url=(config.tinker_base_url_for_model(model) if provider == "tinker" else config.BASE_URLS.get(provider)),
+        **_transport_kwargs(request_options),
+    )
     specs = [{"type": "function", "function": t} for t in tools]
     chat = ([{"role": "system", "content": system}] if system else []) + _to_openai(messages)
-    options = {"model": model, "max_tokens": (request_options or {}).get("max_tokens", 16000),
-               "temperature": (request_options or {}).get("temperature", 0),
-               "tools": specs, "messages": chat}
+    options = {
+        "model": model,
+        "max_tokens": (request_options or {}).get("max_tokens", 16000),
+        "temperature": (request_options or {}).get("temperature", 0),
+        "tools": specs,
+        "messages": chat,
+        **((request_options or {}).get("provider_options") or {}),
+    }
     if request_options is not None and "seed" in request_options:
         options["seed"] = request_options["seed"]
     try:
@@ -288,8 +414,10 @@ def _openai_converse(*, api_key, provider, model, system, messages, tools, telem
     if telemetry is not None:
         telemetry.append(response_metadata(response, "chat.completions"))
     msg = response.choices[0].message
-    calls = [ToolCall(id=c.id, name=c.function.name, arguments=json.loads(c.function.arguments or "{}"))
-             for c in (msg.tool_calls or [])]
+    calls = [
+        ToolCall(id=c.id, name=c.function.name, arguments=json.loads(c.function.arguments or "{}"))
+        for c in (msg.tool_calls or [])
+    ]
     return ModelTurn(text=msg.content or "", tool_calls=calls)
 
 
@@ -302,9 +430,11 @@ def _to_anthropic(messages: list[dict]) -> list[dict]:
             out.append({"role": "user", "content": m["content"]})
         elif m["role"] == "assistant":
             content: list[dict] = []
-            if m.get("content"): content.append({"type": "text", "text": m["content"]})
-            content += [{"type": "tool_use", "id": c.id, "name": c.name, "input": c.arguments}
-                        for c in m.get("tool_calls", [])]
+            if m.get("content"):
+                content.append({"type": "text", "text": m["content"]})
+            content += [
+                {"type": "tool_use", "id": c.id, "name": c.name, "input": c.arguments} for c in m.get("tool_calls", [])
+            ]
             out.append({"role": "assistant", "content": content})
         else:  # tool result
             block = {"type": "tool_result", "tool_use_id": m["tool_call_id"], "content": m["content"]}
@@ -324,9 +454,10 @@ def _to_openai(messages: list[dict]) -> list[dict]:
         elif m["role"] == "assistant":
             entry: dict = {"role": "assistant", "content": m.get("content") or ""}
             if m.get("tool_calls"):
-                entry["tool_calls"] = [{"id": c.id, "type": "function",
-                                        "function": {"name": c.name, "arguments": json.dumps(c.arguments)}}
-                                       for c in m["tool_calls"]]
+                entry["tool_calls"] = [
+                    {"id": c.id, "type": "function", "function": {"name": c.name, "arguments": json.dumps(c.arguments)}}
+                    for c in m["tool_calls"]
+                ]
             out.append(entry)
         else:  # tool result
             out.append({"role": "tool", "tool_call_id": m["tool_call_id"], "content": m["content"]})
