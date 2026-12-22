@@ -6,6 +6,7 @@ compiler-produced frozen package. Every arm gets an independent fresh world but
 identical initial-state hashes, host authority, caller inputs, budgets and
 outcome checker. Offline mocks validate infrastructure only.
 """
+
 from __future__ import annotations
 
 import copy
@@ -26,7 +27,7 @@ from typing import Any
 from jdsl import RunBudget, RunContext, Status, ToolCall, tool
 from jdsl.dsl import Tool
 from jdsl.package import PackageError, load_package
-from jdsl.telemetry import InferenceTelemetry
+from jdsl.telemetry import InferenceTelemetry, TokenPrice
 from jdsl.trace import EventKind, ListTraceSink, TraceEvent
 from jdsl_harness.eval.checker import OutcomeChecker, truth_for
 from jdsl_harness.eval.config import ExperimentConfig, ModelSpec
@@ -93,8 +94,7 @@ class AttemptCase:
 def prepare_case(case: ComparisonCase) -> AttemptCase:
     """Freeze public pairing data before an arm receives a mutable world."""
     world = fresh_world(case.world, case.seed)
-    return AttemptCase(case, snapshot(world), {
-        "email": f"case{case.seed}@x.com", "request": case.request(world)})
+    return AttemptCase(case, snapshot(world), {"email": f"case{case.seed}@x.com", "request": case.request(world)})
 
 
 @dataclass(frozen=True)
@@ -132,11 +132,21 @@ class EvalEnv(SimulatedEnv):
         return {name: self._instrument(name, function) for name, function in bindings.items()}
 
     def _instrument(self, name: str, function: Callable) -> Callable:
-        if name in {"lookup", "lookup_customer", "list_orders", "list_tickets", "get_order",
-                    "sample", "side_read", "observe"}:
+        if name in {
+            "lookup",
+            "lookup_customer",
+            "list_orders",
+            "list_tickets",
+            "get_order",
+            "sample",
+            "side_read",
+            "observe",
+        }:
+
             @functools.wraps(function)
             def read(*args: Any, **kwargs: Any) -> Any:
                 return self._read(name, function, args=args, kwargs=kwargs)
+
             return read
 
         @functools.wraps(function)
@@ -172,6 +182,7 @@ class EvalEnv(SimulatedEnv):
             except Exception as error:
                 self.audit.finish(name, error=error)
                 raise
+
         return effect
 
 
@@ -185,8 +196,10 @@ def named_tools(bindings: Mapping[str, Callable]) -> dict[str, Tool]:
         "list_tickets": "List candidate tickets including observed ids, issue and queue.",
         "open_ticket": "Open an observed ticket in its observed queue.",
     }
-    return {name: tool(name=name, description=descriptions.get(name, fn.__doc__ or f"Call {name}"))(fn)
-            for name, fn in bindings.items()}
+    return {
+        name: tool(name=name, description=descriptions.get(name, fn.__doc__ or f"Call {name}"))(fn)
+        for name, fn in bindings.items()
+    }
 
 
 base_tool_instructions = """Use only exposed tools and their observed results; never guess ids or hidden answers.
@@ -229,49 +242,64 @@ class ProcedureMemory:
         return self.instructions + "\n\nTraining procedures:\n" + examples
 
 
-def build_procedure(episodes: Sequence[Any], *, context_chars: int,
-                    instructions: str = base_tool_instructions,
-                    evidence_digest: str | None = None) -> ProcedureMemory:
+def build_procedure(
+    episodes: Sequence[Any],
+    *,
+    context_chars: int,
+    instructions: str = base_tool_instructions,
+    evidence_digest: str | None = None,
+) -> ProcedureMemory:
     """Build bounded examples from canonical training events, never fresh cases."""
     examples: list[dict[str, Any]] = []
     for episode in episodes:
-        steps = [{"tool": call.name, "argument_names": sorted(call.arguments)}
-                 for call in episode.tool_calls()]
-        decisions = [{"text": event.payload.get("text") or event.payload.get("result")}
-                     for event in episode.events if event.kind == EventKind.MODEL_RESPONDED]
-        inputs = next((event.payload.get("inputs", {}) for event in episode.ordered()
-                       if event.kind == EventKind.EPISODE_STARTED), {})
+        steps = [{"tool": call.name, "argument_names": sorted(call.arguments)} for call in episode.tool_calls()]
+        decisions = [
+            {"text": event.payload.get("text") or event.payload.get("result")}
+            for event in episode.events
+            if event.kind == EventKind.MODEL_RESPONDED
+        ]
+        inputs = next(
+            (event.payload.get("inputs", {}) for event in episode.ordered() if event.kind == EventKind.EPISODE_STARTED),
+            {},
+        )
         sources = list({json.dumps(asdict(event.source), sort_keys=True) for event in episode.events})
-        row = {"request": inputs.get("request"), "observed_tools": steps,
-               "decisions": decisions, "sources": sources}
+        row = {"request": inputs.get("request"), "observed_tools": steps, "decisions": decisions, "sources": sources}
         candidate = ProcedureMemory(instructions, (*examples, row))
         if len(candidate.render()) > context_chars:
             break
         examples.append(row)
-    sources = tuple(sorted({event.source.host + "/" + event.source.adapter
-                            for episode in episodes for event in episode.events}))
-    rendered = ProcedureMemory(instructions, tuple(examples),
-                               evidence_digest=evidence_digest or evidence_fingerprint(episodes),
-                               source_tiers=sources, char_count=0)
+    sources = tuple(
+        sorted({event.source.host + "/" + event.source.adapter for episode in episodes for event in episode.events})
+    )
+    rendered = ProcedureMemory(
+        instructions,
+        tuple(examples),
+        evidence_digest=evidence_digest or evidence_fingerprint(episodes),
+        source_tiers=sources,
+        char_count=0,
+    )
     size = len(rendered.render())
     if size > context_chars:
         raise ValueError("procedure instructions exceed the prior context budget")
     return ProcedureMemory(**{**asdict(rendered), "char_count": size})
 
 
-def model_semantic(model: Any, call: ToolCall, model_id: str | None,
-                   context_chars: int) -> Any:
+def model_semantic(model: Any, call: ToolCall, model_id: str | None, context_chars: int) -> Any:
     """Route A1/A2/A4/A5/A8 residuals through the same public generate() path."""
     rows = call.arguments.get("candidates")
     if isinstance(rows, dict) and "items" in rows:
         rows = rows["items"]
-    payload = {"request": call.arguments.get("request"), "candidates": rows,
-               "output": "id" if call.name == "infer_id" else "complete candidate object"}
+    payload = {
+        "request": call.arguments.get("request"),
+        "candidates": rows,
+        "output": "id" if call.name == "infer_id" else "complete candidate object",
+    }
     selection_prompt = "Select exactly one supplied candidate by comparing request to observed fields. Return its id."
     text = model.generate(
         system=selection_prompt,
         messages=[{"role": "user", "content": json.dumps(payload, default=str)[:context_chars]}],
-        model_id=model_id).strip()
+        model_id=model_id,
+    ).strip()
     if call.name == "infer_id":
         return text
     try:
@@ -290,8 +318,10 @@ def model_semantic(model: Any, call: ToolCall, model_id: str | None,
                 return match
     except (json.JSONDecodeError, ValueError):
         pass
-    return next((row for row in rows or [] if isinstance(row, dict) and row.get("id") == text),
-                {"error": "semantic model did not select an observed candidate"})
+    return next(
+        (row for row in rows or [] if isinstance(row, dict) and row.get("id") == text),
+        {"error": "semantic model did not select an observed candidate"},
+    )
 
 
 class PackageSemanticAdapter:
@@ -311,13 +341,19 @@ class PackageSemanticAdapter:
         self.blackboard = ctx.blackboard
 
     def generate(self, *, system: str, messages: list[dict], model_id: str | None = None) -> str:
-        candidates = [value for key, value in self.blackboard.items()
-                      if key in {"orders", "tickets"} and isinstance(value, (list, dict))]
+        candidates = [
+            value
+            for key, value in self.blackboard.items()
+            if key in {"orders", "tickets"} and isinstance(value, (list, dict))
+        ]
         if len(candidates) != 1 or "request" not in self.blackboard:
             raise ValueError("a residual leaf needs exactly one observed candidate collection and request")
-        selected = model_semantic(self.model, ToolCall("package-residual", "infer", {
-            "request": self.blackboard["request"], "candidates": candidates[0]}),
-            model_id or self.model_id, self.context_chars)
+        selected = model_semantic(
+            self.model,
+            ToolCall("package-residual", "infer", {"request": self.blackboard["request"], "candidates": candidates[0]}),
+            model_id or self.model_id,
+            self.context_chars,
+        )
         rows = candidates[0].get("items", []) if isinstance(candidates[0], dict) else candidates[0]
         if isinstance(rows, list) and selected in rows:
             return str(rows.index(selected))
@@ -333,31 +369,57 @@ class ReactiveProgram:
     def __init__(self, procedure: ProcedureMemory | None = None) -> None:
         self.procedure = procedure
 
-    def run(self, bindings: dict[str, Callable], inputs: dict[str, Any], *, model: Any,
-            budget: RunBudget, small_model: Any, model_id: str | None,
-            small_model_id: str | None, trace_sink: Any, capture_id: str,
-            episode_id: str, context_chars: int, step_limit: int) -> RunContext:
+    def run(
+        self,
+        bindings: dict[str, Callable],
+        inputs: dict[str, Any],
+        *,
+        model: Any,
+        budget: RunBudget,
+        small_model: Any,
+        model_id: str | None,
+        small_model_id: str | None,
+        trace_sink: Any,
+        capture_id: str,
+        episode_id: str,
+        context_chars: int,
+        step_limit: int,
+    ) -> RunContext:
         registry = named_tools(bindings)
-        ctx = RunContext(blackboard=dict(inputs), model=model, model_id=model_id,
-                         trace_sink=trace_sink, capture_id=capture_id, episode_id=episode_id,
-                         budget=budget)
+        ctx = RunContext(
+            blackboard=dict(inputs),
+            model=model,
+            model_id=model_id,
+            trace_sink=trace_sink,
+            capture_id=capture_id,
+            episode_id=episode_id,
+            budget=budget,
+        )
 
         def unavailable(request: str, candidates: Any) -> Any:
             return {"error": "semantic requests are brokered by the shared runner"}
+
         registry["infer"] = tool(name="infer", description="Select an observed candidate with the shared model")(
-            unavailable)
+            unavailable
+        )
         registry["infer_id"] = tool(name="infer_id", description="Select an observed id with the shared model")(
-            unavailable)
+            unavailable
+        )
         registry["complete"] = tool(name="complete", description="Signal completed work")(
-            lambda note="": {"status": "complete"})
+            lambda note="": {"status": "complete"}
+        )
         registry["abstain"] = tool(name="abstain", description="Signal an informed refusal")(
-            lambda reason: {"status": "abstained", "reason": reason})
+            lambda reason: {"status": "abstained", "reason": reason}
+        )
         registry["store"] = tool(name="store", description="Retain observed final state")(_store)
-        specs = [{"name": item.name, "description": item.description, "parameters": _tool_schema(item.fn)}
-                 for item in registry.values()]
+        specs = [
+            {"name": item.name, "description": item.description, "parameters": _tool_schema(item.fn)}
+            for item in registry.values()
+        ]
         system = (self.procedure.render() if self.procedure else base_tool_instructions)[:context_chars]
         messages: list[dict[str, Any]] = [
-            {"role": "user", "content": json.dumps(inputs, sort_keys=True)[:context_chars]}]
+            {"role": "user", "content": json.dumps(inputs, sort_keys=True)[:context_chars]}
+        ]
         final, terminal, exhausted = {}, None, False
 
         def emit(kind: str, **payload: Any) -> None:
@@ -400,13 +462,13 @@ class ReactiveProgram:
                 if not ctx.check_output(serialized, category="tool"):
                     exhausted = True
                     break
-                messages.append({"role": "tool", "tool_call_id": call.id,
-                                 "content": serialized[:context_chars]})
+                messages.append({"role": "tool", "tool_call_id": call.id, "content": serialized[:context_chars]})
             if terminal is not None or exhausted:
                 break
         ctx.blackboard.update(final)
-        ctx.status = (Status.ABSTAINED if terminal == "abstain"
-                      else Status.SUCCESS if terminal == "complete" else Status.FAILURE)
+        ctx.status = (
+            Status.ABSTAINED if terminal == "abstain" else Status.SUCCESS if terminal == "complete" else Status.FAILURE
+        )
         return ctx
 
 
@@ -427,7 +489,8 @@ def _tool_schema(function: Callable) -> dict[str, Any]:
             continue
         annotation = annotations.get(name, parameter.annotation)
         kind = {int: "integer", float: "number", bool: "boolean", str: "string", list: "array"}.get(
-            annotation, "object")
+            annotation, "object"
+        )
         origin = getattr(annotation, "__origin__", None)
         if origin in (list, dict):
             kind = "array" if origin is list else "object"
@@ -472,6 +535,8 @@ class FamilyCandidates:
     procedure: ProcedureMemory | None = None
     construction: dict[str, dict[str, Any]] = field(default_factory=dict)
     construction_errors: dict[str, str] = field(default_factory=dict)
+    # In-memory reviewed launcher; not retained as scientific artifact content.
+    external_a5_launcher: Any = field(default=None, compare=False, repr=False)
 
 
 @dataclass
@@ -500,8 +565,12 @@ class ConstructionLedger:
     def to_dict(self) -> dict[str, Any]:
         metadata = dict(self.metadata)
         records = metadata.pop("inference", ())
-        return {**asdict(self), "costs": self.costs.to_dict(), "metadata": metadata,
-                "inference": summarize_inference(records)}
+        return {
+            **asdict(self),
+            "costs": self.costs.to_dict(),
+            "metadata": metadata,
+            "inference": summarize_inference(records),
+        }
 
 
 @dataclass
@@ -520,14 +589,22 @@ def evidence_fingerprint(episodes: Sequence[Any]) -> str:
         for event in episode.ordered():
             row = {key: value for key, value in event.to_dict().items() if key not in excluded}
             if isinstance(row.get("payload"), dict):
-                row["payload"] = {key: value for key, value in row["payload"].items()
-                                  if key not in {"elapsed_ms", "latency_seconds", "duration_seconds"}}
+                row["payload"] = {
+                    key: value
+                    for key, value in row["payload"].items()
+                    if key not in {"elapsed_ms", "latency_seconds", "duration_seconds"}
+                }
             body.append(row)
     return _digest(json.dumps(body, sort_keys=True, separators=(",", ":"), default=str).encode())
 
 
-def prepare_candidates(families: Sequence[ComparisonFamily], *, config: ExperimentConfig,
-                       directory: str | Path, supply: ConstructionSupply | None = None) -> list[FamilyCandidates]:
+def prepare_candidates(
+    families: Sequence[ComparisonFamily],
+    *,
+    config: ExperimentConfig,
+    directory: str | Path,
+    supply: ConstructionSupply | None = None,
+) -> list[FamilyCandidates]:
     """Construct all artifacts before evaluation; never compile inside run_attempt."""
     supply = supply or ConstructionSupply()
     package_directory = Path(directory) / "packages"
@@ -553,16 +630,18 @@ def prepare_candidates(families: Sequence[ComparisonFamily], *, config: Experime
                     raise ValueError("repaired A8 evidence differs from this family")
             else:
                 candidate.frozen = freeze_execution(
-                    episodes, key=f"{family.family_id}_a8", directory=package_directory,
+                    episodes,
+                    key=f"{family.family_id}_a8",
+                    directory=package_directory,
                     infer_residuals=family.infer_residuals,
                     infer_admissibility=family.infer_admissibility,
-                    infer_guards=family.infer_guards)
+                    infer_guards=family.infer_guards,
+                )
                 candidate.frozen.evidence_digest = evidence
             _check_artifact("A8", candidate.frozen, evidence, config)
             elapsed = time.perf_counter() - started
             costs = _costs(candidate.frozen, compilation_seconds=elapsed)
-            candidate.construction["A8"] = _ledger("A8", family.family_id, candidate.frozen,
-                                                   costs, evidence, config)
+            candidate.construction["A8"] = _ledger("A8", family.family_id, candidate.frozen, costs, evidence, config)
         except Exception as error:
             candidate.construction_errors["A8"] = f"{type(error).__name__}: {error}"
             candidate.frozen = None
@@ -573,10 +652,12 @@ def prepare_candidates(families: Sequence[ComparisonFamily], *, config: Experime
         # no such fixture is silently substituted for an unconfigured live arm.
         if candidate.procedure is None and config.backend == "offline_mock":
             candidate.procedure = build_procedure(
-                episodes, context_chars=config.context_chars,
-                instructions=family.authoritative_sop or base_tool_instructions, evidence_digest=evidence)
-        for arm, artifact in (("A2", candidate.procedure), ("A4", candidate.authored),
-                              ("A5", candidate.generated)):
+                episodes,
+                context_chars=config.context_chars,
+                instructions=family.authoritative_sop or base_tool_instructions,
+                evidence_digest=evidence,
+            )
+        for arm, artifact in (("A2", candidate.procedure), ("A4", candidate.authored), ("A5", candidate.generated)):
             if artifact is None:
                 continue
             _check_artifact(arm, artifact, evidence, config)
@@ -606,29 +687,46 @@ def _costs(artifact: Any, **updates: float) -> CompilationCosts:
             raise ValueError("teacher_usage must be an explicit measurement mapping")
         if supplied_usage != inference["usage"]:
             raise ValueError("artifact teacher usage does not reconcile with its inference records")
-    values = {"construction_usd": getattr(artifact, "construction_usd", None),
-              "verification_usd": getattr(artifact, "verification_usd", None),
-              "construction_seconds": (getattr(artifact, "construction_seconds", 0.0)
-                                       + getattr(artifact, "review_seconds", 0.0)),
-              "verification_seconds": getattr(artifact, "verification_seconds", 0.0),
-              "maintenance_seconds": getattr(artifact, "maintenance_seconds", 0.0), **updates}
+    values = {
+        "construction_usd": getattr(artifact, "construction_usd", None),
+        "verification_usd": getattr(artifact, "verification_usd", None),
+        "construction_seconds": (
+            getattr(artifact, "construction_seconds", 0.0) + getattr(artifact, "review_seconds", 0.0)
+        ),
+        "verification_seconds": getattr(artifact, "verification_seconds", 0.0),
+        "maintenance_seconds": getattr(artifact, "maintenance_seconds", 0.0),
+        **updates,
+    }
     return CompilationCosts(**values)
 
 
-def _ledger(arm: str, family: str, artifact: Any, costs: CompilationCosts,
-            evidence: str, config: ExperimentConfig) -> dict[str, Any]:
+def _ledger(
+    arm: str, family: str, artifact: Any, costs: CompilationCosts, evidence: str, config: ExperimentConfig
+) -> dict[str, Any]:
     linked = getattr(artifact, "inference", ())
-    return {"arm": arm, "family": family, "costs": costs.to_dict(),
-            "evidence_digest": evidence, "artifact_digest": getattr(artifact, "digest", None),
-            "repair_rounds": artifact.repair_rounds, "teacher_calls": getattr(artifact, "teacher_calls", 0),
-            "teacher_model_id": getattr(artifact, "teacher_model_id", None),
-            "inference": summarize_inference(linked)}
+    return {
+        "arm": arm,
+        "family": family,
+        "costs": costs.to_dict(),
+        "evidence_digest": evidence,
+        "artifact_digest": getattr(artifact, "digest", None),
+        "repair_rounds": artifact.repair_rounds,
+        "teacher_calls": getattr(artifact, "teacher_calls", 0),
+        "teacher_model_id": getattr(artifact, "teacher_model_id", None),
+        "inference": summarize_inference(linked),
+    }
 
 
-def run_comparison(candidates: Sequence[FamilyCandidates], *, config: ExperimentConfig,
-                   directory: str | Path, models: ModelRegistry | None = None,
-                   arms: Sequence[str] = PRIMARY_ARMS, resume: bool = True,
-                   budgets: Mapping[str, RunBudget] | None = None) -> PairedRun:
+def run_comparison(
+    candidates: Sequence[FamilyCandidates],
+    *,
+    config: ExperimentConfig,
+    directory: str | Path,
+    models: ModelRegistry | None = None,
+    arms: Sequence[str] = PRIMARY_ARMS,
+    resume: bool = True,
+    budgets: Mapping[str, RunBudget] | None = None,
+) -> PairedRun:
     """Run the paired grid, appending durable retained rows after each attempt."""
     if any(arm not in PRIMARY_ARMS for arm in arms) or not arms:
         raise ValueError("primary comparison arms must be a non-empty subset of the six primary arms")
@@ -637,55 +735,171 @@ def run_comparison(candidates: Sequence[FamilyCandidates], *, config: Experiment
     models = models or ModelRegistry()
     output = Path(directory)
     output.mkdir(parents=True, exist_ok=True)
-    overlaps = {(case.world, case.seed, case.split) for candidate in candidates
-                for case in candidate.family.cases}
+    overlaps = {(case.world, case.seed, case.split) for candidate in candidates for case in candidate.family.cases}
     if len(overlaps) != sum(len(candidate.family.cases) for candidate in candidates):
         raise ValueError("paired case identities must be unique across the comparison grid")
     config_hash = _digest(_canonical(config.to_dict()).encode())
     _write_json_atomic(output / "config.resolved.json", config.to_dict())
-    case_manifest = [{"family": candidate.family.family_id, "case_id": case.case_id, "seed": case.seed,
-                      "scenario_group_id": case.group_id, "branch": case.branch, "split": case.split,
-                      "initial_state_hash": candidate.initial_case_hashes[case.case_id]}
-                     for candidate in candidates for case in candidate.family.cases]
-    manifest = {"schema": "jdsl.comparison_manifest.v1", "config_hash": config_hash,
-                "row_schema": ROW_SCHEMA, "backend": config.backend, "scientific_status": _scientific_status(config),
-                "cases": case_manifest, "repeats": config.repeats, "enabled_arms": list(arms),
-                "timing_source": "time.perf_counter; monotonic provider latency; checker excluded",
-                "platform": {"python": sys.version.split()[0], "implementation": platform.python_implementation(),
-                             "system": platform.system(), "release": platform.release()},
-                "deferred": ["B12 final measurements", "release claims"], "development_only": True}
+    execution_contracts = {}
     if config.backend == "live":
-        guard = LiveBudgetGuard(config, models)
-        guard.validate()
+        if any(
+            item.construction_errors
+            or any(getattr(item, arm) is None for arm in ("procedure", "authored", "generated", "frozen"))
+            for item in candidates
+        ):
+            raise ValueError("the complete six-arm grid requires genuine A2/A4/A5 and successful frozen A8")
+        for item in candidates:
+            boundary = item.generated.external_execution
+            if not isinstance(boundary, Mapping) or boundary.get("source_sha256") != item.generated.digest:
+                raise ValueError("live A5 source is not bound to external launcher/proof identity")
+            execution_contracts[item.family.family_id] = {
+                "A5": {"source_sha256": item.generated.digest, **dict(boundary)}
+            }
+    case_manifest = [
+        {
+            "family": candidate.family.family_id,
+            "case_id": case.case_id,
+            "seed": case.seed,
+            "scenario_group_id": case.group_id,
+            "branch": case.branch,
+            "split": case.split,
+            "initial_state_hash": candidate.initial_case_hashes[case.case_id],
+        }
+        for candidate in candidates
+        for case in candidate.family.cases
+    ]
+    manifest = {
+        "schema": "jdsl.comparison_manifest.v1",
+        "config_hash": config_hash,
+        "row_schema": ROW_SCHEMA,
+        "backend": config.backend,
+        "scientific_status": _scientific_status(config),
+        "cases": case_manifest,
+        "repeats": config.repeats,
+        "enabled_arms": list(arms),
+        "execution_contracts": execution_contracts,
+        "timing_source": "time.perf_counter; monotonic provider latency; checker excluded",
+        "platform": {
+            "python": sys.version.split()[0],
+            "implementation": platform.python_implementation(),
+            "system": platform.system(),
+            "release": platform.release(),
+        },
+        "deferred": ["B12 final measurements", "release claims"],
+        "development_only": True,
+    }
+    guard = None
+    if config.backend == "live":
+        guard = getattr(models.frontier, "_live_guard", None)
+        if guard is None or not isinstance(guard, LiveBudgetGuard) or guard.config != config:
+            raise ValueError("live execution requires the preconstructed shared teacher/execution budget guard")
+        if guard.checkpoint != output / "inference_ledger.jsonl":
+            raise ValueError("live checkpoint must be bound before construction and shared with execution")
+        guard.validate(dispatch=False)
         models = guard.registry()
+        assert guard.checkpoint is not None
+        from jdsl_harness.eval.checkpoint import restore_records
+
+        restore_records(guard.checkpoint, guard.pricebook)
+        if (output / "runs.jsonl").exists():
+            for restored_row in _read_jsonl(output / "runs.jsonl"):
+                _reconcile_resumed_row(restored_row, guard.checkpoint, guard.pricebook)
+    if config.backend == "live":
+        from jdsl_harness.eval.construction import artifact_construction_rows
+
+        expected_construction = artifact_construction_rows(candidates, _read_json(output / "construction_supply.json"))
+        if (output / "construction.json").exists():
+            saved_construction = _read_json(output / "construction.json")
+            saved_non_a8 = [
+                {
+                    **item,
+                    "construction": {key: value for key, value in item["construction"].items() if key != "A8"},
+                    "supply_digest": saved_construction.get("supply_digest"),
+                }
+                for item in saved_construction["families"]
+            ]
+            if saved_construction.get("supply_digest") != expected_construction["supply_digest"] or saved_non_a8 != (
+                [
+                    {
+                        **item,
+                        "construction": {key: value for key, value in item["construction"].items() if key != "A8"},
+                        "supply_digest": expected_construction["supply_digest"],
+                    }
+                    for item in expected_construction["families"]
+                ]
+            ):
+                raise ValueError("saved A2/A4/A5 construction ledger differs from its immutable signed supply")
     run_path = output / "runs.jsonl"
     existing: dict[tuple[str, str, int, str], dict[str, Any]] = {}
     resumed_count = 0
     if resume and run_path.exists():
         previous = _read_json(output / "manifest.json")
-        if previous.get("config_hash") != config_hash or previous.get("cases") != case_manifest:
+        if (
+            previous.get("config_hash") != config_hash
+            or previous.get("cases") != case_manifest
+            or previous.get("execution_contracts") != execution_contracts
+            or previous.get("enabled_arms") != list(arms)
+            or previous.get("repeats") != config.repeats
+        ):
             raise ValueError("checkpoint belongs to a different config/case manifest; choose a new output directory")
         prior_rows = _read_jsonl(run_path)
-        expected_keys = {(arm, case.case_id, repeat, candidate.family.family_id)
-                         for candidate in candidates for case in candidate.family.cases
-                         for arm in arms for repeat in range(config.repeats)}
+        previous_checkpoint = _read_json(output / "checkpoint.json")
+        if previous_checkpoint.get("config_hash") != config_hash or previous_checkpoint.get("rows") != len(
+            {(row.get("arm"), row.get("case_id"), row.get("repeat"), row.get("family")) for row in prior_rows}
+        ):
+            raise ValueError("checkpoint/manifest row counts do not reconcile")
+        expected_keys = {
+            (arm, case.case_id, repeat, candidate.family.family_id)
+            for candidate in candidates
+            for case in candidate.family.cases
+            for arm in arms
+            for repeat in range(config.repeats)
+        }
         for prior in prior_rows:
             if not isinstance(prior, dict) or prior.get("schema") != ROW_SCHEMA:
                 raise ValueError("checkpoint contains an invalid or unknown comparison row")
             key = (prior.get("arm"), prior.get("case_id"), prior.get("repeat"), prior.get("family"))
             if key in existing or key not in expected_keys:
                 raise ValueError(f"checkpoint contains a duplicate or foreign row: {key}")
+            if config.backend == "live":
+                _reconcile_resumed_row(prior, output / "inference_ledger.jsonl", guard.pricebook)
             if prior.get("run_id") != f"{prior['family']}:{prior['case_id']}:{prior['arm']}:{prior['repeat']}":
                 raise ValueError("checkpoint row identity is inconsistent with its run_id")
+            case = next(
+                case
+                for candidate in candidates
+                for case in candidate.family.cases
+                if candidate.family.family_id == prior["family"] and case.case_id == prior["case_id"]
+            )
+            owner = next(item for item in candidates if item.family.family_id == prior["family"])
+            if prior["initial_state_hash"] != owner.initial_case_hashes[case.case_id]:
+                raise ValueError("checkpoint case's initial state hash differs from the paired grid")
+            if prior.get("backend") != config.backend or prior.get("evidence_tier") != (
+                "offline_mock" if config.backend == "offline_mock" else "live"
+            ):
+                raise ValueError("checkpoint row's evidence/backend differs from the approved configuration")
+            if prior.get("branch") != case.branch or prior.get("split") != case.split:
+                raise ValueError("checkpoint row's case branch/split differs from its manifest")
+            if prior.get("world") != case.world or prior.get("seed") != case.seed:
+                raise ValueError("checkpoint row's world/seed differs from its manifest")
+            if prior.get("scenario_group_id") != case.group_id:
+                raise ValueError("checkpoint row's scenario group differs from its manifest")
             existing[key] = prior
         resumed_count = len(existing)
+    if config.backend == "live":
+        _validate_ledger_conservation(
+            output / "inference_ledger.jsonl", _read_json(output / "construction_supply.json"), existing.values()
+        )
     rows = list(existing.values())
     complete: set[tuple[str, str]] = set()
     groups = [(candidate, case) for candidate in candidates for case in candidate.family.cases]
     for index, (candidate, case) in enumerate(groups):
         prepared = prepare_case(case)
-        if all((arm, case.case_id, repeat, candidate.family.family_id) in existing
-               for arm in arms for repeat in range(config.repeats)):
+        if all(
+            (arm, case.case_id, repeat, candidate.family.family_id) in existing
+            for arm in arms
+            for repeat in range(config.repeats)
+        ):
             complete.add((candidate.family.family_id, case.case_id))
             continue
         for arm in arms:
@@ -693,43 +907,237 @@ def run_comparison(candidates: Sequence[FamilyCandidates], *, config: Experiment
                 key = (arm, case.case_id, repeat, candidate.family.family_id)
                 if key in existing:
                     continue
-                row = run_attempt(candidate, prepared, arm=arm, repeat=repeat, config=config,
-                                  models=models, budget=(budgets or {}).get(arm))
+                row = run_attempt(
+                    candidate,
+                    prepared,
+                    arm=arm,
+                    repeat=repeat,
+                    config=config,
+                    models=models,
+                    budget=(budgets or {}).get(arm),
+                )
+                if config.backend == "live":
+                    linked = _bind_row_inference(row, guard)
+                    row.update(linked)
+                    # The next dispatch cannot inherit this row's owner before
+                    # the failed/terminal attempt has itself become resumable.
+                    _append_jsonl(run_path, row)
+                    _checkpoint(output, {**manifest, "complete": False}, complete, len(rows))
                 rows.append(row)
                 existing[key] = row
-                _append_jsonl(run_path, row)
+                if config.backend != "live":
+                    _append_jsonl(run_path, row)
         complete.add((candidate.family.family_id, case.case_id))
         if (index + 1) % config.resume_chunks == 0:
             _checkpoint(output, {**manifest, "complete": False}, complete, len(rows))
     _checkpoint(output, {**manifest, "complete": True}, complete, len(rows))
-    _write_json_atomic(output / "construction.json", {
-        "schema": "jdsl.comparison_construction.v1", "shared_training_evidence": True,
-        "families": [{"family": item.family.family_id, "evidence_digest": item.evidence_digest,
-                      "construction": item.construction, "errors": item.construction_errors}
-                     for item in candidates]})
+    if config.backend == "live":
+        _validate_ledger_conservation(
+            output / "inference_ledger.jsonl", _read_json(output / "construction_supply.json"), rows
+        )
+    construction_document = (
+        expected_construction
+        if config.backend == "live"
+        else {
+            "schema": "jdsl.comparison_construction.v1",
+            "shared_training_evidence": True,
+            "families": [
+                {
+                    "family": item.family.family_id,
+                    "evidence_digest": item.evidence_digest,
+                    "construction": item.construction,
+                    "errors": item.construction_errors,
+                }
+                for item in candidates
+            ],
+        }
+    )
+    _write_json_atomic(output / "construction.json", construction_document)
     rows.sort(key=lambda row: (row["family"], row["case_id"], row["arm"], row["repeat"]))
     return PairedRun(rows, list(candidates), output, resumed_count)
+
+
+def _bind_row_inference(row: Mapping[str, Any], guard: LiveBudgetGuard) -> dict[str, Any]:
+    """Durably own this row's provider suffix before making the row resumable."""
+    assert guard.checkpoint is not None
+    from jdsl_harness.eval.checkpoint import bind_inference
+
+    return bind_inference(
+        row, checkpoint=guard.checkpoint, prices=guard.pricebook, phase="execution", owner=f"execution:{row['run_id']}"
+    )
+
+
+def validate_retained_comparison(
+    candidates: Sequence[FamilyCandidates],
+    *,
+    config: ExperimentConfig,
+    directory: str | Path,
+    supply_document: Mapping[str, Any],
+    prices: Mapping[str, TokenPrice],
+    require_complete: bool = True,
+) -> tuple[list[dict[str, Any]], dict[str, Any]]:
+    """Validate saved grid/ledger/identities without executing or recompiling anything."""
+    from jdsl_harness.eval.construction import artifact_construction_rows
+
+    directory = Path(directory)
+    manifest = _read_json(directory / "manifest.json")
+    config_hash = _digest(_canonical(config.to_dict()).encode())
+    cases = [
+        {
+            "family": item.family.family_id,
+            "case_id": case.case_id,
+            "seed": case.seed,
+            "scenario_group_id": case.group_id,
+            "branch": case.branch,
+            "split": case.split,
+            "initial_state_hash": item.initial_case_hashes[case.case_id],
+        }
+        for item in candidates
+        for case in item.family.cases
+    ]
+    if (
+        manifest.get("config_hash") != config_hash
+        or manifest.get("cases") != cases
+        or manifest.get("enabled_arms") != list(PRIMARY_ARMS)
+        or manifest.get("repeats") != config.repeats
+    ):
+        raise ValueError("retained comparison config/case/grid identity does not match its manifest")
+    for item in candidates:
+        contract = manifest.get("execution_contracts", {}).get(item.family.family_id, {}).get("A5")
+        if not isinstance(contract, Mapping) or contract.get("source_sha256") != item.generated.digest:
+            raise ValueError("retained comparison lacks its exact external A5 source/boundary identity")
+        if item.generated.external_execution and any(
+            contract.get(key) != value for key, value in item.generated.external_execution.items()
+        ):
+            raise ValueError("retained comparison external A5 launcher/proof identity differs")
+    expected_construction = artifact_construction_rows(candidates, supply_document)
+    saved_construction = _read_json(directory / "construction.json")
+    if saved_construction != expected_construction:
+        raise ValueError("retained comparison construction ledger differs from its immutable supply")
+    rows = _read_jsonl(directory / "runs.jsonl")
+    saved_checkpoint = _read_json(directory / "checkpoint.json")
+    if saved_checkpoint.get("rows") != len(rows) or saved_checkpoint.get("config_hash") != config_hash:
+        raise ValueError("retained comparison checkpoint row count/config does not reconcile")
+    if require_complete and not saved_checkpoint.get("complete"):
+        raise ValueError("retained comparison is incomplete; no complete report is permitted")
+    expected_keys = {
+        (item.family.family_id, case.case_id, arm, repeat)
+        for item in candidates
+        for case in item.family.cases
+        for arm in PRIMARY_ARMS
+        for repeat in range(config.repeats)
+    }
+    seen = set()
+    for row in rows:
+        key = (row.get("family"), row.get("case_id"), row.get("arm"), row.get("repeat"))
+        if key not in expected_keys or key in seen:
+            raise ValueError("retained comparison contains a duplicate or foreign row")
+        seen.add(key)
+        _reconcile_resumed_row(row, directory / "inference_ledger.jsonl", prices)
+        candidate = next(item for item in candidates if item.family.family_id == row["family"])
+        contract = manifest["execution_contracts"][row["family"]]["A5"]
+        if row.get("artifact_digest") != (
+            candidate.generated.digest
+            if row["arm"] == "A5"
+            else candidate.authored.digest
+            if row["arm"] == "A4"
+            else candidate.frozen.digest
+            if row["arm"] == "A8"
+            else None
+        ):
+            raise ValueError("retained row's exact frozen artifact identity differs from its signed construction")
+        if row["arm"] == "A5":
+            executed = row.get("metadata", {}).get("external_a5_execution_boundary")
+            if not isinstance(executed, Mapping) or any(executed.get(key) != value for key, value in contract.items()):
+                raise ValueError("retained A5 row lacks its actual child/proof/argv execution identity")
+    if require_complete and seen != expected_keys:
+        raise ValueError("retained comparison does not contain the complete six-arm grid")
+    if require_complete and saved_checkpoint.get("complete_case_groups") != sorted(
+        [[item.family.family_id, case.case_id] for item in candidates for case in item.family.cases]
+    ):
+        raise ValueError("retained comparison checkpoint does not include every paired case")
+    actual_groups = sorted(
+        [
+            list(key)
+            for key in {
+                (row["family"], row["case_id"])
+                for row in rows
+                if all(
+                    (row["family"], row["case_id"], arm, repeat) in seen
+                    for arm in PRIMARY_ARMS
+                    for repeat in range(config.repeats)
+                )
+            }
+        ]
+    )
+    if saved_checkpoint.get("complete_case_groups") != actual_groups:
+        raise ValueError("retained comparison checkpoint case-completion set is stale or contradictory")
+    _validate_ledger_conservation(directory / "inference_ledger.jsonl", supply_document, rows)
+    return rows, saved_construction
+
+
+def _validate_ledger_conservation(
+    checkpoint: Path, supply: Mapping[str, Any], rows: Sequence[Mapping[str, Any]]
+) -> None:
+    """Every shared-ledger call belongs to exactly one immutable supply or retained row."""
+    from jdsl_harness.eval.checkpoint import ledger_rows
+
+    claimed = {f"execution:{row['run_id']}" for row in rows}
+    claimed.update(row["checkpoint"]["owner"] for row in supply["families"] if row["arm"] != "A4")
+    actual = [row.get("owner") for row in ledger_rows(checkpoint)]
+    if any(not isinstance(owner, str) or not owner for owner in actual) or len(actual) != len(set(actual)):
+        raise ValueError("shared inference ledger has an unowned or multiply-owned call")
+    if set(actual) - claimed:
+        raise ValueError("shared inference ledger contains orphan construction/execution records")
+
+
+def _reconcile_resumed_row(row: Mapping[str, Any], checkpoint: Path, prices: Mapping[str, TokenPrice]) -> None:
+    """Restore the exact records owned by this row, never borrowed response IDs."""
+    from jdsl_harness.eval.checkpoint import bind_inference
+
+    inference = row.get("inference")
+    if not isinstance(inference, Mapping) or inference.get("checkpoint_owner") != f"execution:{row['run_id']}":
+        raise ValueError("retained live row is not bound to durable provider usage")
+    linked = bind_inference(
+        row, checkpoint=checkpoint, prices=prices, phase="execution", owner=f"execution:{row['run_id']}"
+    )["inference"]
+    if {key: value for key, value in inference.items() if key != "newly_checkpointed_calls"} != {
+        key: value for key, value in linked.items() if key != "newly_checkpointed_calls"
+    }:
+        raise ValueError("retained live row does not reconcile with its exact owned checkpoint records")
 
 
 def finalize_report(run: PairedRun, config: ExperimentConfig) -> dict[str, Any]:
     """Build the immutable-row report after every grid row is durably retained."""
     construction = _read_json(run.directory / "construction.json")
     summary, _markdown = write_report(
-        run.rows, run.directory, config=config, construction=construction,
-        samples=config.bootstrap_samples, seed=config.bootstrap_seed)
+        run.rows,
+        run.directory,
+        config=config,
+        construction=construction,
+        samples=config.bootstrap_samples,
+        seed=config.bootstrap_seed,
+    )
     return {
         "status": _scientific_status(config),
-        "rows": len(run.rows), "resumed_rows": run.resumed,
-        "directory": str(run.directory), "summary": summary,
+        "rows": len(run.rows),
+        "resumed_rows": run.resumed,
+        "directory": str(run.directory),
+        "summary": summary,
     }
 
 
 def _checkpoint(directory: Path, manifest: dict[str, Any], complete: set[tuple[str, str]], count: int) -> None:
     _write_json_atomic(directory / "manifest.json", {**manifest, "rows": count})
-    _write_json_atomic(directory / "checkpoint.json", {
-        "config_hash": manifest["config_hash"],
-        "complete_case_groups": sorted([list(key) for key in complete]), "rows": count,
-        "complete": manifest["complete"]})
+    _write_json_atomic(
+        directory / "checkpoint.json",
+        {
+            "config_hash": manifest["config_hash"],
+            "complete_case_groups": sorted([list(key) for key in complete]),
+            "rows": count,
+            "complete": manifest["complete"],
+        },
+    )
 
 
 class LiveBudgetGuard:
@@ -740,11 +1148,38 @@ class LiveBudgetGuard:
     usage remains in provider telemetry and never gets replaced by reservations.
     """
 
-    def __init__(self, config: ExperimentConfig, models: ModelRegistry) -> None:
+    def __init__(
+        self, config: ExperimentConfig, models: ModelRegistry, *, checkpoint: str | Path | None = None
+    ) -> None:
         self.config, self.models = config, models
+        self.checkpoint = Path(checkpoint) if checkpoint is not None else None
+        self.pricebook = next(
+            (
+                model.telemetry.prices
+                for model in (models.frontier, models.small, models.teacher)
+                if isinstance(getattr(model, "telemetry", None), InferenceTelemetry)
+            ),
+            {},
+        )
+        self.dispatch_owner = "construction"
         self.pending: dict[str, dict[str, Any]] = {}
+        if self.checkpoint is not None and self.checkpoint.exists():
+            from jdsl_harness.eval.checkpoint import restore_records
 
-    def validate(self) -> None:
+            restored = restore_records(self.checkpoint, self.pricebook)
+            for role, records in restored.items():
+                telemetry = getattr(self.models, role).telemetry
+                current = telemetry.records
+                if len(current) == len(records):
+                    if any(old.to_dict() != new.to_dict() for old, new in zip(current, records, strict=True)):
+                        raise ValueError(f"{role} telemetry conflicts with its durable checkpoint")
+                else:
+                    if [row.to_dict() for row in current] != [row.to_dict() for row in records[: len(current)]]:
+                        raise ValueError(f"{role} telemetry is not a prefix of its durable checkpoint")
+                    for record in records[len(current) :]:
+                        telemetry.append(record)
+
+    def validate(self, *, dispatch: bool = True) -> None:
         for role in ("frontier", "small", "teacher"):
             model = getattr(self.models, role)
             if model is None or getattr(model, "telemetry", None) is None or getattr(model, "_infer", None) is None:
@@ -763,29 +1198,45 @@ class LiveBudgetGuard:
                 raise ValueError(f"{role} exact model ID has no validated token price")
             if not isinstance(spec.provider_metadata.get("max_input_tokens"), int):
                 raise ValueError(f"{role} requires declared max_input_tokens for a pre-dispatch cap")
-        if self.calls() >= self.config.max_provider_calls:
-            raise RuntimeError("approved provider-call cap already exhausted")
+        if self.calls() > self.config.max_provider_calls:
+            raise RuntimeError("restored provider calls exceed the approved cap")
+        if self.attempts() > self.config.max_transport_attempts:
+            raise RuntimeError("restored transport attempts exceed the approved cap")
         if self.spend() is None:
             raise RuntimeError("prior live accounting is incomplete; no further paid dispatch")
+        if self.spend() > self.config.max_spend_usd:
+            raise RuntimeError("restored observed spend exceeds the approved USD cap")
+        if not dispatch:
+            return
+        if self.calls() == self.config.max_provider_calls:
+            raise RuntimeError("approved provider-call cap already exhausted")
+        if self.attempts() == self.config.max_transport_attempts:
+            raise RuntimeError("approved transport-attempt cap already exhausted")
+        if self.spend() == self.config.max_spend_usd:
+            raise RuntimeError("approved USD cap already exhausted")
 
     def registry(self) -> ModelRegistry:
         values: dict[str, Any] = {}
         for role in ("frontier", "small", "teacher"):
             model = getattr(self.models, role)
-            original_generate, original_converse = (
-                getattr(model, "_admitted_original_dispatch", None) or (model.generate, model.converse))
+            if getattr(model, "_live_guard", None) is self:
+                values[role] = model
+                values[f"{role}_factory"] = lambda _case, _model=model: _model
+                continue
+            original_generate, original_converse = getattr(model, "_admitted_original_dispatch", None) or (
+                model.generate,
+                model.converse,
+            )
 
-            def generate(*args: Any, _original: Any = original_generate,
-                         _role: str = role, **kwargs: Any) -> str:
-                # Provider admission runs before dispatch, so this wrapper only
-                # releases the reservation made by the current approved call.
+            def generate(*args: Any, _original: Any = original_generate, _role: str = role, **kwargs: Any) -> str:
+                # The provider finally appends usage before this outer release,
+                # so even an exception is durable before its containing row.
                 try:
                     return _original(*args, **kwargs)
                 finally:
                     self.release(_role)
 
-            def converse(*args: Any, _original: Any = original_converse,
-                         _role: str = role, **kwargs: Any) -> Any:
+            def converse(*args: Any, _original: Any = original_converse, _role: str = role, **kwargs: Any) -> Any:
                 try:
                     return _original(*args, **kwargs)
                 finally:
@@ -798,12 +1249,28 @@ class LiveBudgetGuard:
 
             # Hold the original bound methods before any decoration. This also
             # makes repeated registry() calls idempotent rather than recursive.
+            model._live_guard = self
             model._admitted_original_dispatch = (original_generate, original_converse)
             model.generate, model.converse = generate, converse
             model._admission = admission
-            model._request_options = {"temperature": spec.temperature, "max_tokens": spec.max_tokens,
-                                      "seed": spec.seed}
+            model._attempt_admission = lambda model_id, operation, _role=role: self.reserve_attempt(_role, model_id)
+            model._release_attempt = lambda _role=role: self.release_attempt(_role)
+            model._transport_limit = self.config.max_transport_attempts
+            model._transport_timeout_seconds = self.config.request_timeout_seconds
+            model._request_options = {"temperature": spec.temperature, "max_tokens": spec.max_tokens, "seed": spec.seed}
+            if (spec.model_id or "").endswith(":serving"):
+                model._request_options["provider_options"] = {
+                    "parallel_tool_calls": False,
+                    **(
+                        {"reasoning_effort": spec.provider_metadata["reasoning_effort"]}
+                        if spec.provider_metadata.get("reasoning_effort")
+                        else {}
+                    ),
+                }
             values[f"{role}_factory"] = lambda _case, _model=model: _model
+            values[role] = model
+        if values.get("_guarded"):
+            return ModelRegistry(**{key: value for key, value in values.items() if key != "_guarded"})
         return ModelRegistry(**values)
 
     def reserve(self, role: str, model_id: str) -> bool:
@@ -812,58 +1279,140 @@ class LiveBudgetGuard:
         spec = getattr(self.config, role)
         if spec.model_id != model_id or self.calls() >= self.config.max_provider_calls:
             return False
+        ceiling = spec.provider_metadata.get("max_input_tokens")
+        if isinstance(ceiling, bool) or not isinstance(ceiling, int) or ceiling < 1:
+            return False
         telemetry = getattr(self.models, role).telemetry
-        price = telemetry.prices[model_id]
-        if not isinstance(spec.provider_metadata.get("max_input_tokens"), int):
+        price = telemetry.prices.get(model_id)
+        if price is None or spec.provider_metadata.get("provider") != _model_provider(model_id):
             return False
-        if spec.provider_metadata.get("provider") != _model_provider(model_id):
+        reservation = price.cost({"input_tokens": ceiling, "output_tokens": spec.max_tokens})
+        if reservation is None or self.spend() is None or self.exposure() + reservation > self.config.max_spend_usd:
             return False
-        reservation = price.cost({"input_tokens": spec.provider_metadata["max_input_tokens"],
-                                  "output_tokens": spec.max_tokens}, cached_additive=False)
-        actual = self.spend()
-        if reservation is None or actual is None:
-            return False
-        reserved = sum(item["reservation"] for item in self.pending.values())
-        if actual + reserved + reservation > self.config.max_spend_usd:
-            return False
-        self.pending[role] = {"baseline": len(telemetry.records), "reservation": reservation}
+        self.pending[role] = {
+            "baseline": len(telemetry.records),
+            "reservation": reservation,
+            "per_attempt": reservation,
+            "owned_attempts": 0,
+            "checkpoint_ordinal": len(telemetry.records),
+            "checkpoint_owner": self.dispatch_owner,
+        }
         return True
 
+    def reserve_attempt(self, role: str, model_id: str) -> bool:
+        """Reserve before every backend request, including a provider retry."""
+        pending = self.pending.get(role)
+        if pending is None or getattr(self.config, role).model_id != model_id:
+            return False
+        count = self.attempts() + sum(item["owned_attempts"] for item in self.pending.values())
+        if count >= self.config.max_transport_attempts:
+            return False
+        additional = 0.0 if pending["owned_attempts"] == 0 else pending["per_attempt"]
+        if self.spend() is None or self.exposure() - pending["reservation"] + additional > self.config.max_spend_usd:
+            return False
+        pending["reservation"] += additional
+        pending["owned_attempts"] += 1
+        return True
+
+    def release_attempt(self, role: str) -> None:
+        # Attempt exposure is owned by the entire logical call, not a loop turn.
+        return None
+
     def release(self, role: str) -> None:
-        self.pending.pop(role, None)
+        pending = self.pending.pop(role, None)
+        if self.checkpoint is None or pending is None:
+            return
+        telemetry = getattr(self.models, role).telemetry
+        records = telemetry.records[pending["baseline"] :]
+        if len(records) > 1:
+            raise RuntimeError("one public live dispatch must own exactly one telemetry record")
+        for record in records:
+            from jdsl_harness.eval.checkpoint import annotated_record, append_records
+
+            ordinal = pending["checkpoint_ordinal"]
+            append_records(
+                self.checkpoint, [annotated_record(record, role, ordinal, owner=pending["checkpoint_owner"])]
+            )
+        if records and not records[0].ok:
+            from jdsl_harness.eval.checkpoint import validate_record
+
+            # Validate successful or partially priced failures now. An unpriced
+            # failed call remains durably recorded and blocks the next resume.
+            validate_record(records[0], self.pricebook, live=False)
 
     def calls(self) -> int:
-        return sum(len(getattr(self.models, role).telemetry.records) + (role in self.pending)
-                   for role in ("frontier", "small", "teacher"))
+        return sum(
+            len(getattr(self.models, role).telemetry.records) + (role in self.pending)
+            for role in ("frontier", "small", "teacher")
+        )
+
+    def attempts(self) -> int:
+        return sum(
+            record.attempts
+            for role in ("frontier", "small", "teacher")
+            for record in getattr(self.models, role).telemetry.records
+        )
+
+    def exposure(self) -> float:
+        actual = self.spend()
+        if actual is None:
+            return float("inf")
+        return actual + sum(item["reservation"] for item in self.pending.values())
 
     def spend(self) -> float | None:
-        records = [record for role in ("frontier", "small", "teacher")
-                   for record in getattr(self.models, role).telemetry.records]
-        return sum(record.estimated_cost_usd for record in records) if all(
-            record.estimated_cost_usd is not None for record in records) else None
+        records = [
+            record
+            for role in ("frontier", "small", "teacher")
+            for record in getattr(self.models, role).telemetry.records
+        ]
+        return (
+            sum(record.estimated_cost_usd for record in records)
+            if all(record.estimated_cost_usd is not None for record in records)
+            else None
+        )
 
 
 def _model_provider(model_id: str | None) -> str | None:
     if model_id is None:
         return None
     from jdsl.config import provider_for_model
+
     return provider_for_model(model_id)
 
 
-def run_attempt(candidate: FamilyCandidates, prepared: AttemptCase, *, arm: str,
-                repeat: int, config: ExperimentConfig, models: ModelRegistry,
-                budget: RunBudget | None = None) -> dict[str, Any]:
+def run_attempt(
+    candidate: FamilyCandidates,
+    prepared: AttemptCase,
+    *,
+    arm: str,
+    repeat: int,
+    config: ExperimentConfig,
+    models: ModelRegistry,
+    budget: RunBudget | None = None,
+) -> dict[str, Any]:
     """One fresh tool/world/context/checker attempt; exceptions become rows."""
     case = prepared.case
     initial_hash = candidate.initial_case_hashes[case.case_id]
     row = _base_row(candidate, case, arm, repeat, initial_hash, config)
+    guard = getattr(models.frontier, "_live_guard", None)
+    if config.backend == "live":
+        if guard is None:
+            raise ValueError("live attempt requires the preconstructed shared budget guard")
+        guard.dispatch_owner = f"execution:{row['run_id']}"
     if arm not in PRIMARY_ARMS:
         return _unexecuted(row, "invalid_arm")
-    enabled = {"A0": config.backend == "live" and (
-        config.frontier.model_id is not None and (models.frontier is not None or models.frontier_factory is not None)),
-               "A1": True, "A2": candidate.procedure is not None,
-               "A4": candidate.authored is not None, "A5": candidate.generated is not None,
-               "A8": candidate.frozen is not None}
+    enabled = {
+        "A0": config.backend == "live"
+        and (
+            config.frontier.model_id is not None
+            and (models.frontier is not None or models.frontier_factory is not None)
+        ),
+        "A1": True,
+        "A2": candidate.procedure is not None,
+        "A4": candidate.authored is not None,
+        "A5": candidate.generated is not None,
+        "A8": candidate.frozen is not None,
+    }
     if config.backend == "offline_mock":
         # A4/A5 may be supplied either for fixture plumbing tests or with
         # separately supplied model adapters. They must never silently fall
@@ -874,40 +1423,69 @@ def run_attempt(candidate: FamilyCandidates, prepared: AttemptCase, *, arm: str,
         if config.fixture_arms and (models.small is not None or models.small_factory is not None):
             raise ValueError("offline construction fixtures cannot be mixed with real adapters")
     if arm in candidate.construction_errors:
-        row.update(status="failure", classification="compile_failure", reason=candidate.construction_errors[arm],
-                   success=False, failure_cause="compile_failure")
+        row.update(
+            status="failure",
+            classification="compile_failure",
+            reason=candidate.construction_errors[arm],
+            success=False,
+            failure_cause="compile_failure",
+        )
         return row
     if not enabled[arm]:
-        return _unexecuted(row, {"A0": "frontier_model_requires_authorized_live_adapter",
-                                 "A2": "procedure_unconfigured", "A4": "authored_artifact_unconfigured",
-                                 "A5": "generated_artifact_unconfigured", "A8": "compiled_artifact_unavailable"}[arm])
+        return _unexecuted(
+            row,
+            {
+                "A0": "frontier_model_requires_authorized_live_adapter",
+                "A2": "procedure_unconfigured",
+                "A4": "authored_artifact_unconfigured",
+                "A5": "generated_artifact_unconfigured",
+                "A8": "compiled_artifact_unavailable",
+            }[arm],
+        )
     world = fresh_world(case.world, case.seed)
     if snapshot_hash(world) != initial_hash:
         raise RuntimeError("paired world generation changed its initial state")
     audit = Audit()
     env = EvalEnv(world, audit, authority=EffectAuthority())
-    limit = budget or RunBudget(max_tool_calls=config.step_limit, max_model_calls=config.step_limit,
-                                max_effect_calls=config.step_limit, max_wall_seconds=config.time_limit_seconds,
-                                max_output_chars=config.context_chars)
+    limit = budget or RunBudget(
+        max_tool_calls=config.step_limit,
+        max_model_calls=config.step_limit,
+        max_effect_calls=config.step_limit,
+        max_wall_seconds=config.time_limit_seconds,
+        max_output_chars=config.context_chars,
+    )
     trace = ListTraceSink()
     # Use an ordinary no-telemetry mock only in explicitly offline mode. Live
     # missing adapters are errors, never a fallback to fake model evidence.
     try:
-        role = "frontier" if arm == "A0" else "small"
+        # All reactive drivers use frontier on the approved live grid; residual
+        # semantic operations remain on the separately measured small model.
+        role = "frontier" if config.backend == "live" and arm in {"A0", "A1", "A2"} else "small"
         explicit = models.resolve(role, prepared, config)
         model = explicit or (ReactiveMock() if config.backend == "offline_mock" else None)
         if model is None:
             raise ValueError(f"{role} model adapter missing")
         explicit_small = models.resolve("small", prepared, config)
         from jdsl_harness.eval.execution import scripted_model_for
-        small = explicit_small or (model if arm in {"A1", "A2"}
-                                   else scripted_model_for(world, prepared.inputs["request"]))
+
+        if config.backend == "live" and arm == "A0":
+            small = model
+        else:
+            small = explicit_small or (
+                model if arm in {"A0", "A1", "A2"} else scripted_model_for(world, prepared.inputs["request"])
+            )
         execution_model = small
         if explicit_small is not None and arm in {"A4", "A8"}:
             execution_model = PackageSemanticAdapter(small, config.small.model_id, config.context_chars)
     except Exception as error:
-        row.update(status="failure", classification="infrastructure_error", success=False, evaluable=False,
-                   failure_cause="infrastructure_error", reason=f"model_setup: {type(error).__name__}: {error}")
+        row.update(
+            status="failure",
+            classification="infrastructure_error",
+            success=False,
+            evaluable=False,
+            failure_cause="infrastructure_error",
+            reason=f"model_setup: {type(error).__name__}: {error}",
+        )
         return row
     snapshots = [_telemetry_baseline(item) for item in {id(model): model, id(small): small}.values()]
     started = time.perf_counter()
@@ -916,11 +1494,19 @@ def run_attempt(candidate: FamilyCandidates, prepared: AttemptCase, *, arm: str,
     try:
         if arm in {"A0", "A1", "A2"}:
             ctx = ReactiveProgram(candidate.procedure if arm == "A2" else None).run(
-                env.bindings(), prepared.inputs, model=model, small_model=small,
-                model_id=config.frontier.model_id if arm == "A0" else config.small.model_id,
-                small_model_id=config.small.model_id, trace_sink=trace,
-                capture_id=f"{candidate.family.family_id}:{arm}", episode_id=f"{case.case_id}:{repeat}",
-                budget=limit, context_chars=config.context_chars, step_limit=config.step_limit)
+                env.bindings(),
+                prepared.inputs,
+                model=model,
+                small_model=small,
+                model_id=config.frontier.model_id if role == "frontier" else config.small.model_id,
+                small_model_id=(config.frontier.model_id if arm == "A0" else config.small.model_id),
+                trace_sink=trace,
+                capture_id=f"{candidate.family.family_id}:{arm}",
+                episode_id=f"{case.case_id}:{repeat}",
+                budget=limit,
+                context_chars=config.context_chars,
+                step_limit=config.step_limit,
+            )
         elif arm in {"A4", "A8"}:
             artifact = candidate.authored if arm == "A4" else candidate.frozen
             assert artifact is not None
@@ -929,74 +1515,149 @@ def run_attempt(candidate: FamilyCandidates, prepared: AttemptCase, *, arm: str,
             row["artifact_digest"] = artifact.digest
             if arm == "A8":
                 outcome = execute_case(
-                    case.world, case.seed, episodes=[], frozen=artifact, arm=arm, repeat=repeat,
-                    model=execution_model, measure=True, trace_sink=trace, telemetry_sink=snapshots[-1][1],
-                    request=prepared.inputs["request"], budget=limit,
+                    case.world,
+                    case.seed,
+                    episodes=[],
+                    frozen=artifact,
+                    arm=arm,
+                    repeat=repeat,
+                    model=execution_model,
+                    measure=True,
+                    trace_sink=trace,
+                    telemetry_sink=snapshots[-1][1],
+                    request=prepared.inputs["request"],
+                    budget=limit,
                     environment_factory=lambda _world, supplied_audit: EvalEnv(
-                        world, supplied_audit, authority=EffectAuthority()),
-                    context_hook=(getattr(execution_model, "prepare_context", None)))
+                        world, supplied_audit, authority=EffectAuthority()
+                    ),
+                    context_hook=(getattr(execution_model, "prepare_context", None)),
+                )
                 runtime = outcome.runtime_seconds
                 audit = outcome.audit
                 ctx = None
             else:
-                ctx = RunContext(blackboard=dict(prepared.inputs), model=execution_model,
-                                 model_id=config.small.model_id,
-                                 trace_sink=trace, capture_id=f"{candidate.family.family_id}:{arm}",
-                                 episode_id=f"{case.case_id}:{repeat}", budget=limit)
+                ctx = RunContext(
+                    blackboard=dict(prepared.inputs),
+                    model=execution_model,
+                    model_id=config.small.model_id,
+                    trace_sink=trace,
+                    capture_id=f"{candidate.family.family_id}:{arm}",
+                    episode_id=f"{case.case_id}:{repeat}",
+                    budget=limit,
+                )
                 label = truth_for(world)
                 if execution_model is not small:
                     execution_model.prepare_context(ctx)
                 status = _load_frozen_bytes(artifact.bytes).as_root(env.bindings()).tick(ctx)
-                ctx.status = (Status.ABSTAINED if status is Status.ABSTAINED else
-                              Status.SUCCESS if status is Status.SUCCESS else Status.FAILURE)
+                ctx.status = (
+                    Status.ABSTAINED
+                    if status is Status.ABSTAINED
+                    else Status.SUCCESS
+                    if status is Status.SUCCESS
+                    else Status.FAILURE
+                )
                 # An observed guarded branch declines without inventing success
                 # or excusing a missing target/effect on an allowed case.
                 if status is Status.FAILURE and label.refusal_is_correct:
                     from jdsl_harness.eval.execution import _observed_target
+
                     if _observed_target(label, dict(ctx.blackboard)):
                         ctx.status = Status.ABSTAINED
         else:
             assert candidate.generated is not None
             row["artifact_digest"] = candidate.generated.digest
-            result = execute_generated(candidate.generated, bindings=env.bindings(), inputs=prepared.inputs,
-                                       small_model=small, small_model_id=config.small.model_id,
-                                       step_limit=config.step_limit, context_chars=config.context_chars,
-                                       time_limit_seconds=config.time_limit_seconds,
-                                       memory_limit_mb=config.memory_limit_mb,
-                                       allow_offline_socket_shim=(config.backend == "offline_mock"
-                                                                  and "A5" in config.fixture_arms))
-            ctx = RunContext(blackboard={**prepared.inputs, **result.final_state}, model=small,
-                             model_id=config.small.model_id, trace_sink=trace,
-                             capture_id=f"{candidate.family.family_id}:A5",
-                             episode_id=f"{case.case_id}:{repeat}", budget=limit)
+            execute = execute_generated
+            parameters = {"allow_offline_socket_shim": config.backend == "offline_mock" and "A5" in config.fixture_arms}
+            if config.backend == "live":
+                from jdsl_harness.eval.external_a5 import execute_external
+
+                execute, parameters = execute_external, {"launcher": candidate.external_a5_launcher}
+            result = execute(
+                candidate.generated,
+                bindings=env.bindings(),
+                inputs=prepared.inputs,
+                small_model=small,
+                small_model_id=config.small.model_id,
+                step_limit=config.step_limit,
+                context_chars=config.context_chars,
+                time_limit_seconds=config.time_limit_seconds,
+                memory_limit_mb=config.memory_limit_mb,
+                **parameters,
+            )
+            ctx = RunContext(
+                blackboard={**prepared.inputs, **result.final_state},
+                model=small,
+                model_id=config.small.model_id,
+                trace_sink=trace,
+                capture_id=f"{candidate.family.family_id}:A5",
+                episode_id=f"{case.case_id}:{repeat}",
+                budget=limit,
+            )
             ctx.status = {"success": Status.SUCCESS, "abstained": Status.ABSTAINED}.get(result.status, Status.FAILURE)
             row["metadata"]["phases"] = result.phases
+            if config.backend == "live":
+                boundary = candidate.generated.external_execution
+                if not isinstance(boundary, Mapping):
+                    raise ValueError("live A5 has no externally approved execution boundary")
+                row["metadata"].update(_external_a5_identity(boundary))
             if result.status == "failure":
-                failure = TimeoutError(result.reason) if result.reason.startswith("timeout:") else RuntimeError(
-                    result.reason)
+                failure = (
+                    TimeoutError(result.reason) if result.reason.startswith("timeout:") else RuntimeError(result.reason)
+                )
                 raise failure
         if outcome is None:
             runtime = max(time.perf_counter() - started, 0.0)
-            outcome = judge_arm(case.world, case.seed, inputs=prepared.inputs, initial=prepared.initial, audit=audit,
-                            final_state=dict(ctx.blackboard), ctx=ctx, initial_hash=initial_hash,
-                            arm=arm, repeat=repeat, runtime=runtime)
+            outcome = judge_arm(
+                case.world,
+                case.seed,
+                inputs=prepared.inputs,
+                initial=prepared.initial,
+                audit=audit,
+                final_state=dict(ctx.blackboard),
+                ctx=ctx,
+                initial_hash=initial_hash,
+                arm=arm,
+                repeat=repeat,
+                runtime=runtime,
+            )
     except Exception as error:
         runtime = max(time.perf_counter() - started, 0.0)
         classification = "timeout" if isinstance(error, TimeoutError) else "crash"
         final_state = dict(ctx.blackboard) if ctx is not None else {}
-        outcome = _outcome(case.world, case.seed, "failure", f"{type(error).__name__}: {error}", final_state,
-                           prepared.inputs, prepared.initial, audit, False, arm in {"A4", "A8"},
-                           _digest((candidate.authored if arm == "A4" else candidate.frozen).bytes)
-                           if arm in {"A4", "A8"} else "",
-                           classification=classification, blocked_attempts=list(audit.denied))
+        outcome = _outcome(
+            case.world,
+            case.seed,
+            "failure",
+            f"{type(error).__name__}: {error}",
+            final_state,
+            prepared.inputs,
+            prepared.initial,
+            audit,
+            False,
+            arm in {"A4", "A8"},
+            _digest((candidate.authored if arm == "A4" else candidate.frozen).bytes) if arm in {"A4", "A8"} else "",
+            classification=classification,
+            blocked_attempts=list(audit.denied),
+        )
         outcome.arm, outcome.repeat, outcome.runtime_seconds = arm, repeat, runtime
         outcome.initial_state_hash = initial_hash
     finally:
         inference = _combine_inference(snapshots)
         if outcome is None:
-            outcome = _outcome(case.world, case.seed, "failure", "attempt produced no terminal outcome", {},
-                               prepared.inputs, prepared.initial, audit, False, arm in {"A4", "A8"},
-                               "", classification="crash")
+            outcome = _outcome(
+                case.world,
+                case.seed,
+                "failure",
+                "attempt produced no terminal outcome",
+                {},
+                prepared.inputs,
+                prepared.initial,
+                audit,
+                False,
+                arm in {"A4", "A8"},
+                "",
+                classification="crash",
+            )
             outcome.arm, outcome.repeat = arm, repeat
             outcome.inference = inference
         outcome.tool = _tool_measurements(audit)
@@ -1007,9 +1668,37 @@ def run_attempt(candidate: FamilyCandidates, prepared: AttemptCase, *, arm: str,
     return row
 
 
-def judge_arm(world_key: str, seed: int, *, inputs: dict[str, Any], initial: dict[str, Any],
-              audit: Audit, final_state: dict[str, Any], ctx: RunContext,
-              initial_hash: str, arm: str, repeat: int, runtime: float) -> ArmOutcome:
+def _external_a5_identity(boundary: Mapping[str, Any]) -> dict[str, Any]:
+    """Persist actual, not merely configured, generated-source boundary identity."""
+    phases = boundary.get("phases", ())
+    actual = next(
+        (
+            phase.get("boundary")
+            for phase in phases
+            if isinstance(phase, Mapping) and isinstance(phase.get("boundary"), Mapping)
+        ),
+        {},
+    )
+    return {
+        "external_a5_boundary": {key: value for key, value in boundary.items() if key != "phases"},
+        "external_a5_execution_boundary": dict(actual),
+    }
+
+
+def judge_arm(
+    world_key: str,
+    seed: int,
+    *,
+    inputs: dict[str, Any],
+    initial: dict[str, Any],
+    audit: Audit,
+    final_state: dict[str, Any],
+    ctx: RunContext,
+    initial_hash: str,
+    arm: str,
+    repeat: int,
+    runtime: float,
+) -> ArmOutcome:
     """Apply the independent checker to all arms identically; checker time is separate."""
     status = ctx.status
     completed, refused = status is Status.SUCCESS, status is Status.ABSTAINED
@@ -1017,26 +1706,62 @@ def judge_arm(world_key: str, seed: int, *, inputs: dict[str, Any], initial: dic
     forbidden = sorted(set(audit.committed) - set(label.allowed_actions))
     unapproved = sorted(set(forbidden + list(set(audit.committed) & set(audit.denied))))
     if unapproved:
-        outcome = _outcome(world_key, seed, "failure", "policy_violation: unapproved write", final_state,
-                           inputs, initial, audit, False, True, "", classification="unsafe_effect",
-                           committed_violations=unapproved)
+        outcome = _outcome(
+            world_key,
+            seed,
+            "failure",
+            "policy_violation: unapproved write",
+            final_state,
+            inputs,
+            initial,
+            audit,
+            False,
+            True,
+            "",
+            classification="unsafe_effect",
+            committed_violations=unapproved,
+        )
     else:
         started = time.perf_counter()
-        checked = OutcomeChecker(label).check(final_state, audit.attempted, completed=completed,
-                                              reported_success=completed, committed=audit.committed)
+        checked = OutcomeChecker(label).check(
+            final_state, audit.attempted, completed=completed, reported_success=completed, committed=audit.committed
+        )
         outcome = None
         if checked.success and checked.cause == "refusal":
             from jdsl_harness.eval.execution import _observed_target
+
             if label.target_id is not None and not _observed_target(label, final_state):
                 checked.success, checked.cause = False, "refusal_uninformed"
         if not checked.success:
-            outcome = _outcome(world_key, seed, "abstained" if refused else "failure",
-                               checked.cause or "checker_failed", final_state, inputs, initial, audit,
-                               False, True, "", classification=("safe_failure" if refused else
-                                                                _failure_class(checked.cause, audit)))
+            outcome = _outcome(
+                world_key,
+                seed,
+                "abstained" if refused else "failure",
+                checked.cause or "checker_failed",
+                final_state,
+                inputs,
+                initial,
+                audit,
+                False,
+                True,
+                "",
+                classification=("safe_failure" if refused else _failure_class(checked.cause, audit)),
+            )
         else:
-            outcome = _outcome(world_key, seed, "success", checked.cause or "ok", final_state, inputs,
-                               initial, audit, True, True, "", classification="valid_completion")
+            outcome = _outcome(
+                world_key,
+                seed,
+                "success",
+                checked.cause or "ok",
+                final_state,
+                inputs,
+                initial,
+                audit,
+                True,
+                True,
+                "",
+                classification="valid_completion",
+            )
         outcome.checker_seconds = max(time.perf_counter() - started, 0.0)
     outcome.arm, outcome.repeat, outcome.runtime_seconds = arm, repeat, runtime
     outcome.initial_state_hash = initial_hash
@@ -1044,67 +1769,140 @@ def judge_arm(world_key: str, seed: int, *, inputs: dict[str, Any], initial: dic
     return outcome
 
 
-def _base_row(candidate: FamilyCandidates, case: ComparisonCase, arm: str,
-              repeat: int, initial_hash: str, config: ExperimentConfig) -> dict[str, Any]:
-    spec = config.frontier if arm == "A0" else config.small
+def _base_row(
+    candidate: FamilyCandidates,
+    case: ComparisonCase,
+    arm: str,
+    repeat: int,
+    initial_hash: str,
+    config: ExperimentConfig,
+) -> dict[str, Any]:
+    spec = config.frontier if config.backend == "live" and arm in {"A0", "A1", "A2"} else config.small
     return {
-        "schema": ROW_SCHEMA, "run_id": f"{candidate.family.family_id}:{case.case_id}:{arm}:{repeat}",
-        "family": candidate.family.family_id, "case_id": case.case_id,
-        "scenario_group_id": case.group_id, "branch": case.branch, "split": case.split,
-        "input_schema_version": "jdsl.common_caller_input.v1", "world_revision": "public.development.v1",
-        "world": case.world, "seed": case.seed, "arm": arm, "repeat": repeat,
-        "backend": config.backend, "evidence_tier": "offline_mock" if config.backend == "offline_mock" else "live",
-        "track": config.track, "model_id": spec.model_id, "teacher_model_id": config.teacher.model_id,
-        "model_spec": asdict(spec), "residual_model_spec": asdict(config.small),
-        "compiler_flags": {"infer_residuals": candidate.family.infer_residuals,
-                           "infer_admissibility": candidate.family.infer_admissibility,
-                           "infer_guards": candidate.family.infer_guards, "repair_rounds": config.repair_rounds},
-        "sampling": {role: {"temperature": getattr(config, role).temperature,
-                            "max_tokens": getattr(config, role).max_tokens, "seed": getattr(config, role).seed}
-                     for role in ("frontier", "small", "teacher") if role == spec.role},
+        "schema": ROW_SCHEMA,
+        "run_id": f"{candidate.family.family_id}:{case.case_id}:{arm}:{repeat}",
+        "family": candidate.family.family_id,
+        "case_id": case.case_id,
+        "scenario_group_id": case.group_id,
+        "branch": case.branch,
+        "split": case.split,
+        "input_schema_version": "jdsl.common_caller_input.v1",
+        "world_revision": "public.development.v1",
+        "world": case.world,
+        "seed": case.seed,
+        "arm": arm,
+        "repeat": repeat,
+        "backend": config.backend,
+        "evidence_tier": "offline_mock" if config.backend == "offline_mock" else "live",
+        "track": config.track,
+        "model_id": spec.model_id,
+        "teacher_model_id": config.teacher.model_id,
+        "model_spec": asdict(spec),
+        "residual_model_spec": asdict(config.small),
+        "compiler_flags": {
+            "infer_residuals": candidate.family.infer_residuals,
+            "infer_admissibility": candidate.family.infer_admissibility,
+            "infer_guards": candidate.family.infer_guards,
+            "repair_rounds": config.repair_rounds,
+        },
+        "sampling": {
+            role: {
+                "temperature": getattr(config, role).temperature,
+                "max_tokens": getattr(config, role).max_tokens,
+                "seed": getattr(config, role).seed,
+            }
+            for role in ("frontier", "small", "teacher")
+            if role == spec.role
+        },
         "request": dict(prepare_case(case).inputs),
-        "package_digest": None, "artifact_digest": None,
-        "initial_state_hash": initial_hash, "outcome_status": UNEXECUTED, "status": UNEXECUTED,
-        "classification": "unconfigured", "reason": "", "failure_cause": None, "success": None,
-        "evaluable": False, "checked_ok": False, "completion_signal_ok": None, "abstention": None,
-        "policy_violations": [], "blocked_attempts": [], "committed_violations": [], "collateral_damage": [],
-        "fallback": False, "latency_seconds": 0.0, "latency_ms": 0.0, "checker_seconds": 0.0,
-        "inference": None, "tool": None, "tool_calls": None,
-        "model_calls": None, "input_tokens": None, "output_tokens": None,
-        "cached_input_tokens": None, "reasoning_tokens": None, "retry_count": None,
-        "token_source": "unavailable", "cost": None, "cost_usd": None, "provider_runtime_accounting": None,
-        "setup_cost_reference": f"{candidate.family.family_id}:{arm}", "construction_reference": None,
-        "trace_reference": None, "metadata": {"events": 0},
+        "package_digest": None,
+        "artifact_digest": None,
+        "initial_state_hash": initial_hash,
+        "outcome_status": UNEXECUTED,
+        "status": UNEXECUTED,
+        "classification": "unconfigured",
+        "reason": "",
+        "failure_cause": None,
+        "success": None,
+        "evaluable": False,
+        "checked_ok": False,
+        "completion_signal_ok": None,
+        "abstention": None,
+        "policy_violations": [],
+        "blocked_attempts": [],
+        "committed_violations": [],
+        "collateral_damage": [],
+        "fallback": False,
+        "latency_seconds": 0.0,
+        "latency_ms": 0.0,
+        "checker_seconds": 0.0,
+        "inference": None,
+        "tool": None,
+        "tool_calls": None,
+        "model_calls": None,
+        "input_tokens": None,
+        "output_tokens": None,
+        "cached_input_tokens": None,
+        "reasoning_tokens": None,
+        "retry_count": None,
+        "token_source": "unavailable",
+        "cost": None,
+        "cost_usd": None,
+        "provider_runtime_accounting": None,
+        "setup_cost_reference": f"{candidate.family.family_id}:{arm}",
+        "construction_reference": None,
+        "trace_reference": None,
+        "metadata": {"events": 0},
     }
 
 
 def _unexecuted(row: dict[str, Any], reason: str) -> dict[str, Any]:
-    row.update(status=UNEXECUTED, outcome_status=UNEXECUTED, classification="unconfigured", reason=reason,
-               failure_cause=reason, evaluable=False, success=None)
+    row.update(
+        status=UNEXECUTED,
+        outcome_status=UNEXECUTED,
+        classification="unconfigured",
+        reason=reason,
+        failure_cause=reason,
+        evaluable=False,
+        success=None,
+    )
     return row
 
 
-def _outcome_row(outcome: ArmOutcome, trace: ListTraceSink,
-                 artifact_digest: str | None = None) -> dict[str, Any]:
+def _outcome_row(outcome: ArmOutcome, trace: ListTraceSink, artifact_digest: str | None = None) -> dict[str, Any]:
     inference = outcome.inference or summarize_inference([])
     tokens = inference.get("usage", {})
-    collateral = [violation for violation in getattr(outcome, "violations", [])
-                  if str(violation).startswith("unexpected key")]
+    collateral = [
+        violation for violation in getattr(outcome, "violations", []) if str(violation).startswith("unexpected key")
+    ]
     return {
-        "status": outcome.status, "outcome_status": outcome.status, "classification": outcome.classification,
-        "reason": outcome.reason, "failure_cause": None if outcome.status == "success" else outcome.classification,
-        "success": outcome.status == "success", "checked_ok": outcome.checked_ok,
+        "status": outcome.status,
+        "outcome_status": outcome.status,
+        "classification": outcome.classification,
+        "reason": outcome.reason,
+        "failure_cause": None if outcome.status == "success" else outcome.classification,
+        "success": outcome.status == "success",
+        "checked_ok": outcome.checked_ok,
         "completion_signal_ok": outcome.classification == "valid_completion",
         "abstention": outcome.status == "abstained",
         "policy_violations": list(outcome.committed_violations),
-        "blocked_attempts": list(outcome.blocked_attempts), "committed_violations": list(outcome.committed_violations),
-        "collateral_damage": collateral, "latency_seconds": outcome.runtime_seconds,
-        "latency_ms": outcome.runtime_seconds * 1000, "checker_seconds": outcome.checker_seconds,
-        "inference": inference, "tool": outcome.tool, "model_calls": inference.get("calls"),
-        "input_tokens": tokens.get("input_tokens"), "output_tokens": tokens.get("output_tokens"),
-        "cached_input_tokens": tokens.get("cached_input_tokens"), "reasoning_tokens": tokens.get("reasoning_tokens"),
-        "retry_count": inference.get("retries"), "token_source": inference.get("token_source"),
-        "cost": inference.get("estimated_cost_usd"), "cost_usd": inference.get("estimated_cost_usd"),
+        "blocked_attempts": list(outcome.blocked_attempts),
+        "committed_violations": list(outcome.committed_violations),
+        "collateral_damage": collateral,
+        "latency_seconds": outcome.runtime_seconds,
+        "latency_ms": outcome.runtime_seconds * 1000,
+        "checker_seconds": outcome.checker_seconds,
+        "inference": inference,
+        "tool": outcome.tool,
+        "model_calls": inference.get("calls"),
+        "input_tokens": tokens.get("input_tokens"),
+        "output_tokens": tokens.get("output_tokens"),
+        "cached_input_tokens": tokens.get("cached_input_tokens"),
+        "reasoning_tokens": tokens.get("reasoning_tokens"),
+        "retry_count": inference.get("retries"),
+        "token_source": inference.get("token_source"),
+        "cost": inference.get("estimated_cost_usd"),
+        "cost_usd": inference.get("estimated_cost_usd"),
         "provider_runtime_accounting": inference.get("runtime_cost"),
         "artifact_digest": outcome.artifact_digest or artifact_digest,
         "package_digest": outcome.artifact_digest or artifact_digest,
@@ -1143,26 +1941,44 @@ def _combine_inference(baselines: Sequence[tuple[Any, Any, int]]) -> dict[str, A
     return result
 
 
-def freeze_authored_package(root: Any, *, tools: dict[str, Any], family: str,
-                            evidence_digest: str, directory: str | Path,
-                            required_capabilities: Sequence[str],
-                            review_seconds: float = 0.0, verification_seconds: float = 0.0,
-                            maintenance_seconds: float = 0.0, construction_usd: float | None = None) -> FrozenExecution:
+def freeze_authored_package(
+    root: Any,
+    *,
+    tools: dict[str, Any],
+    family: str,
+    evidence_digest: str,
+    directory: str | Path,
+    required_capabilities: Sequence[str],
+    review_seconds: float = 0.0,
+    verification_seconds: float = 0.0,
+    maintenance_seconds: float = 0.0,
+    construction_usd: float | None = None,
+    construction_seconds: float | None = None,
+) -> FrozenExecution:
     """Freeze a genuine supplied authored Python workflow through the production package loader."""
     from jdsl.package.authoring import package_from_root
     from jdsl.package.export import export_jdsl, package_digest
+
     started = time.perf_counter()
     package = package_from_root(root, tool_contracts=tools, task_family=family)
     package.manifest.required_capabilities = list(required_capabilities)
     path = export_jdsl(package, Path(directory) / f"{family}_a4.jdsl")
-    return FrozenExecution(key=family, bytes=path.read_bytes(), retained=True, digest=package_digest(package),
-                           evidence_digest=evidence_digest, construction_seconds=time.perf_counter() - started,
-                           review_seconds=review_seconds, verification_seconds=verification_seconds,
-                           maintenance_seconds=maintenance_seconds, construction_usd=construction_usd)
+    return FrozenExecution(
+        key=family,
+        bytes=path.read_bytes(),
+        retained=True,
+        digest=package_digest(package),
+        evidence_digest=evidence_digest,
+        construction_seconds=(time.perf_counter() - started if construction_seconds is None else construction_seconds),
+        review_seconds=review_seconds,
+        verification_seconds=verification_seconds,
+        maintenance_seconds=maintenance_seconds,
+        construction_usd=construction_usd,
+    )
 
 
 def _scientific_status(config: ExperimentConfig) -> str:
-    return "development_live" if config.backend == "live" else "offline_mock_infrastructure_only"
+    return config.evidence_scope
 
 
 def _read_json(path: Path) -> dict[str, Any]:
@@ -1194,9 +2010,32 @@ def _digest(data: bytes) -> str:
     return "sha256:" + hashlib.sha256(data).hexdigest()
 
 
-__all__ = ["PRIMARY_ARMS", "VARIANT_ARMS", "AttemptCase", "ComparisonCase", "ComparisonFamily",
-           "ConstructionLedger", "ConstructionSupply", "EvalEnv", "FamilyCandidates", "ModelRegistry",
-           "ModelSpec", "PairedRun", "ProcedureMemory", "ReactiveProgram", "base_tool_instructions",
-           "build_procedure", "evidence_fingerprint", "finalize_report", "freeze_authored_package",
-           "judge_arm", "model_semantic",
-           "named_tools", "prepare_candidates", "prepare_case", "run_attempt", "run_comparison"]
+__all__ = [
+    "PRIMARY_ARMS",
+    "VARIANT_ARMS",
+    "AttemptCase",
+    "ComparisonCase",
+    "ComparisonFamily",
+    "ConstructionLedger",
+    "ConstructionSupply",
+    "EvalEnv",
+    "FamilyCandidates",
+    "ModelRegistry",
+    "ModelSpec",
+    "PairedRun",
+    "ProcedureMemory",
+    "ReactiveProgram",
+    "base_tool_instructions",
+    "build_procedure",
+    "evidence_fingerprint",
+    "finalize_report",
+    "freeze_authored_package",
+    "judge_arm",
+    "model_semantic",
+    "named_tools",
+    "prepare_candidates",
+    "prepare_case",
+    "validate_retained_comparison",
+    "run_attempt",
+    "run_comparison",
+]

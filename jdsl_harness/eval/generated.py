@@ -11,6 +11,7 @@ labelled deterministic offline fixture may test under the weaker Python-level
 socket shim. CPU/address-space/wall-time ceilings are child/parent enforced.
 This is an evaluation boundary, not a general-purpose hostile-code sandbox.
 """
+
 from __future__ import annotations
 
 import hashlib
@@ -48,8 +49,10 @@ class GeneratedArtifact:
     review_seconds: float = 0.0
     verification_seconds: float = 0.0
     maintenance_seconds: float = 0.0
-    teacher_model_id: str | None = None
+    construction_seconds: float = 0.0
     construction_usd: float | None = None
+    external_execution: dict[str, Any] | None = None
+    teacher_model_id: str | None = None
     teacher_calls: int = 0
     teacher_usage: dict[str, Any] | None = None
     inference: tuple[InferenceRecord, ...] = ()
@@ -75,12 +78,19 @@ class GeneratedResult:
     phases: list[dict[str, Any]] = field(default_factory=list)
 
 
-def execute_generated(artifact: GeneratedArtifact, *, bindings: dict[str, Any],
-                      inputs: dict[str, Any], small_model: Any,
-                      small_model_id: str | None = None, step_limit: int = 20,
-                      context_chars: int = 30_000, time_limit_seconds: float = 30.0,
-                      memory_limit_mb: int = 256,
-                      allow_offline_socket_shim: bool = False) -> GeneratedResult:
+def execute_generated(
+    artifact: GeneratedArtifact,
+    *,
+    bindings: dict[str, Any],
+    inputs: dict[str, Any],
+    small_model: Any,
+    small_model_id: str | None = None,
+    step_limit: int = 20,
+    context_chars: int = 30_000,
+    time_limit_seconds: float = 30.0,
+    memory_limit_mb: int = 256,
+    allow_offline_socket_shim: bool = False,
+) -> GeneratedResult:
     """Execute one source digest in an isolated child and route real usage once."""
     methods = ("spawn", "forkserver")
     context = None
@@ -101,8 +111,7 @@ def execute_generated(artifact: GeneratedArtifact, *, bindings: dict[str, Any],
     cpu_seconds = max(1, int(time_limit_seconds))
     process = context.Process(
         target=_generated_process,
-        args=(artifact.source, child_connection, dict(inputs), memory_limit_mb, cpu_seconds,
-              allow_offline_socket_shim),
+        args=(artifact.source, child_connection, dict(inputs), memory_limit_mb, cpu_seconds, allow_offline_socket_shim),
         name=f"jdsl-a5-{artifact.family}",
     )
     process.start()
@@ -149,20 +158,23 @@ def execute_generated(artifact: GeneratedArtifact, *, bindings: dict[str, Any],
                         reply = {"result": function(**arguments)}
                     except Exception as exc:  # tool errors are returned to code
                         reply = {"error": f"{type(exc).__name__}: {exc}"}
-                _send(connection, {"kind": "reply", "reply": reply,
-                                   "call_id": message.get("call_id")})
+                _send(connection, {"kind": "reply", "reply": reply, "call_id": message.get("call_id")})
             elif kind == "infer":
                 if calls >= step_limit:
                     reply = {"error": "semantic/tool step limit exhausted"}
                 else:
                     calls += 1
                     reply = _infer(small_model, message, small_model_id, context_chars)
-                _send(connection, {"kind": "reply", "reply": reply,
-                                   "call_id": message.get("call_id")})
+                _send(connection, {"kind": "reply", "reply": reply, "call_id": message.get("call_id")})
             else:
-                _send(connection, {"kind": "reply",
-                                   "reply": {"error": "unknown broker operation"},
-                                   "call_id": message.get("call_id")})
+                _send(
+                    connection,
+                    {
+                        "kind": "reply",
+                        "reply": {"error": "unknown broker operation"},
+                        "call_id": message.get("call_id"),
+                    },
+                )
     except BaseException as exc:
         error = exc
     finally:
@@ -182,16 +194,24 @@ def execute_generated(artifact: GeneratedArtifact, *, bindings: dict[str, Any],
         return _failure(error, terminal, _inference(small_model, baseline))
     if process.exitcode not in (0, None) and terminal is None:
         timed_out = time.monotonic() >= deadline
-        exit_error = TimeoutError("generated worker exceeded its execution limit; exit code "
-                                  f"{process.exitcode}") if timed_out else RuntimeError(
-                                      f"generated worker exited with code {process.exitcode}; crash may apply")
+        exit_error = (
+            TimeoutError(f"generated worker exceeded its execution limit; exit code {process.exitcode}")
+            if timed_out
+            else RuntimeError(f"generated worker exited with code {process.exitcode}; crash may apply")
+        )
         return _failure(exit_error, terminal, _inference(small_model, baseline))
     if terminal is None:
-        return _failure(TimeoutError("generated worker terminated without a terminal outcome"),
-                        terminal, _inference(small_model, baseline))
+        return _failure(
+            TimeoutError("generated worker terminated without a terminal outcome"),
+            terminal,
+            _inference(small_model, baseline),
+        )
     if terminal.get("status") != "ok":
-        return _failure(RuntimeError(str(terminal.get("error", "generated worker failure"))),
-                        terminal, _inference(small_model, baseline))
+        return _failure(
+            RuntimeError(str(terminal.get("error", "generated worker failure"))),
+            terminal,
+            _inference(small_model, baseline),
+        )
     result = terminal.get("result")
     if not isinstance(result, dict) or result.get("status") not in ("complete", "abstained"):
         return _failure(ValueError("generated run() must return a complete/abstained contract"), terminal)
@@ -199,30 +219,40 @@ def execute_generated(artifact: GeneratedArtifact, *, bindings: dict[str, Any],
     if not isinstance(final, dict):
         return _failure(TypeError("generated state must be a dict"), terminal)
     terminal_status = result["status"]
-    return GeneratedResult(status="success" if terminal_status == "complete" else "abstained",
-                           final_state=final, reason=result.get("reason") or "generated_terminal",
-                           inference=_inference(small_model, baseline),
-                           phases=[{"arm": "A5", "phase": "run", "tool_and_semantic_steps": calls}])
+    return GeneratedResult(
+        status="success" if terminal_status == "complete" else "abstained",
+        final_state=final,
+        reason=result.get("reason") or "generated_terminal",
+        inference=_inference(small_model, baseline),
+        phases=[{"arm": "A5", "phase": "run", "tool_and_semantic_steps": calls}],
+    )
 
 
-def _failure(error: BaseException, terminal: dict[str, Any] | None,
-             inference: dict[str, Any] | None = None) -> GeneratedResult:
+def _failure(
+    error: BaseException, terminal: dict[str, Any] | None, inference: dict[str, Any] | None = None
+) -> GeneratedResult:
     classification = "timeout" if isinstance(error, TimeoutError) else "crash"
-    return GeneratedResult(status="failure", final_state={},
-                           reason=f"{classification}: {type(error).__name__}: {error}",
-                           inference=inference or {"measurement_status": "unavailable"},
-                           phases=[{"arm": "A5", "phase": "run", "error": repr(error)}])
+    return GeneratedResult(
+        status="failure",
+        final_state={},
+        reason=f"{classification}: {type(error).__name__}: {error}",
+        inference=inference or {"measurement_status": "unavailable"},
+        phases=[{"arm": "A5", "phase": "run", "error": repr(error)}],
+    )
 
 
-def _infer(model: Any, message: dict[str, Any], model_id: str | None,
-           context_chars: int) -> Any:
+def _infer(model: Any, message: dict[str, Any], model_id: str | None, context_chars: int) -> Any:
     try:
         # Identical payload path used by the reactive semantic broker.
         from jdsl import ToolCall
         from jdsl_harness.eval.comparison import model_semantic
-        result = model_semantic(model, ToolCall("a5-infer", "infer", {
-            "request": message["request"], "candidates": message["candidates"]}),
-            model_id, context_chars)
+
+        result = model_semantic(
+            model,
+            ToolCall("a5-infer", "infer", {"request": message["request"], "candidates": message["candidates"]}),
+            model_id,
+            context_chars,
+        )
         return result if isinstance(result, dict) else {"id": result}
     except Exception as error:  # original error remains attributable at parent row
         return {"error": f"{type(error).__name__}: {error}"}
@@ -234,9 +264,14 @@ def _send(connection: Any, message: dict[str, Any]) -> None:
     connection.send(json.dumps(message, allow_nan=False))
 
 
-def _generated_process(source: str, connection: Any, inputs: dict[str, Any],
-                       memory_limit_mb: int, cpu_seconds: int,
-                       allow_offline_socket_shim: bool = False) -> None:
+def _generated_process(
+    source: str,
+    connection: Any,
+    inputs: dict[str, Any],
+    memory_limit_mb: int,
+    cpu_seconds: int,
+    allow_offline_socket_shim: bool = False,
+) -> None:
     if not allow_offline_socket_shim:
         try:
             if not hasattr(os, "unshare"):
@@ -244,10 +279,16 @@ def _generated_process(source: str, connection: Any, inputs: dict[str, Any],
             os.unshare(os.CLONE_NEWNET)
         except (AttributeError, PermissionError, OSError) as error:
             try:
-                _send(connection, {"kind": "done", "status": "error", "error":
-                    "OS network namespace unavailable before generated code: "
-                    f"{type(error).__name__}: {error}; generated code was not executed; "
-                    "supply a container/network sandbox or explicit deterministic offline fixture"})
+                _send(
+                    connection,
+                    {
+                        "kind": "done",
+                        "status": "error",
+                        "error": "OS network namespace unavailable before generated code: "
+                        f"{type(error).__name__}: {error}; generated code was not executed; "
+                        "supply a container/network sandbox or explicit deterministic offline fixture",
+                    },
+                )
             finally:
                 connection.close()
             return
@@ -299,8 +340,7 @@ def _generated_process(source: str, connection: Any, inputs: dict[str, Any],
         result = function(json.loads(json.dumps(inputs)))
         _send(connection, {"kind": "done", "status": "ok", "result": result})
     except BaseException as error:
-        _send(connection, {"kind": "done", "status": "error",
-                           "error": f"{type(error).__name__}: {error}"})
+        _send(connection, {"kind": "done", "status": "error", "error": f"{type(error).__name__}: {error}"})
     finally:
         connection.close()
 

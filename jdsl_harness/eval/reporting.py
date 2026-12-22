@@ -233,10 +233,11 @@ def summarize_rows(rows: Sequence[Mapping[str, Any]], *, config: Any = None,
         for other in (arm for arm in arms if arm != "A8"):
             economics[other] = economic_comparison(retained, other, construction=construction)
 
+    scope = _config_value(config, "evidence_scope", "infrastructure_reporting_only")
     return {
         "schema": SUMMARY_SCHEMA,
-        "evidence_scope": "infrastructure_reporting_only",
-        "claim_boundary": "No model-quality, release, or confirmatory claim is produced.",
+        "evidence_scope": scope,
+        "claim_boundary": "No release or confirmatory claim is produced; no private-held-out or AppWorld claim.",
         "raw_rows_n": len(retained), "raw_denominator_retained": True,
         "families_n": len(families), "arms_n": len(arms), "repeats": repeats,
         "raw_rows_sha256": _rows_digest(retained),
@@ -349,8 +350,8 @@ def render_markdown(summary: Mapping[str, Any]) -> str:
         raise ValueError("markdown input must be a comparison summary")
     lines = [
         "# JDSL comparison report", "",
-        "**Scope:** retained evaluation-infrastructure observations only. "
-        "Offline/mock summaries do not measure model quality; no release or confirmatory claim is made.", "",
+        f"**Scope:** {summary['evidence_scope']}; {summary['claim_boundary']} "
+        "Offline/mock summaries do not measure model quality.", "",
         f"Raw rows: **{summary['raw_rows_n']}**; families: **{summary['families_n']}**; "
         f"configured repeats: **{summary['repeats']}**. Raw-row digest: `{summary['raw_rows_sha256']}`.", "",
         "Unexecuted rows remain visible. Evaluable fractions exclude only unexecuted rows; "
