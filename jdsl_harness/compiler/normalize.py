@@ -9,6 +9,7 @@ is used — every decision here is structural and reproducible.
 
 from __future__ import annotations
 
+import copy
 import re
 from dataclasses import dataclass, field
 from typing import Any
@@ -89,10 +90,12 @@ def normalize_episode(episode: Episode, *, canonical: dict[str, str] | None = No
     (tool canonicalization); unmapped tools keep their host name."""
     canonical = canonical or {}
     norm = NormEpisode(episode_id=episode.episode_id, finished=False)
-    env: dict[str, Any] = {}          # cumulative trusted state before the current step
+    env: dict[str, Any] = {}          # cumulative blackboard before the current step
+    index_producers: dict[str, str] = {}  # output index -> exact observed candidate path
     pending: dict[str, NormStep] = {}  # started tool calls awaiting result, by event id
+    pending_models: dict[str, dict[str, str]] = {}
+    known_indexes: set[str] = set()
     index = 0
-
     for e in episode.ordered():
         if e.kind == EventKind.EPISODE_STARTED:
             # The caller's inputs are the state a policy is a rule *over*. A tool
@@ -100,7 +103,8 @@ def normalize_episode(episode: Episode, *, canonical: dict[str, str] | None = No
             # an admissibility requirement can be supported by evidence.
             norm.inputs = dict(e.payload.get("inputs") or {})
         elif e.kind == EventKind.BLACKBOARD_WRITE:
-            env[e.payload["key"]] = e.payload.get("value")
+            key = e.payload["key"]
+            env[key] = e.payload.get("value")
         elif e.kind == EventKind.USER_MESSAGE:
             # Host adapters and the JSONL importer record the user's ask as
             # `user.message`. Keeping it matters for residual inference: in a host
@@ -109,13 +113,29 @@ def normalize_episode(episode: Episode, *, canonical: dict[str, str] | None = No
             text = (e.payload.get("text") or "").strip()
             if text:
                 norm.user_request = text
+        elif e.kind == EventKind.MODEL_REQUESTED:
+            # The declaration is captured before this response's writes. Whether
+            # it takes effect depends on the corresponding successful response.
+            requested = _observe_index_producers(e.payload, env)
+            for name in e.payload.get("output_fields") or []:
+                index_producers.pop(str(name), None)
+            known_indexes.update(requested)
+            pending_models[e.event_id] = requested
+        elif e.kind == EventKind.MODEL_RESPONDED:
+            requested = pending_models.get(e.parent_event_id or "", {})
+            if e.payload.get("status") == "success":
+                for name, source in requested.items():
+                    index_producers[name] = source
         elif e.kind == EventKind.TOOL_CALL_STARTED:
             tool = e.payload.get("tool", {})
             host = tool.get("host_name")
             logical = tool.get("logical_id") or canonical.get(host or "", host or "unknown")
             arguments = dict(e.payload.get("arguments", {}) or {})
-            import copy
-            lineage = {k: find_source(v, env) for k, v in arguments.items()}
+            producers = {name: index_producers.get(name) for name in known_indexes} if known_indexes else None
+            lineage = {
+                key: find_source(value, env, index_producers=producers)
+                for key, value in arguments.items()
+            }
             step = NormStep(index=index, logical_tool=logical, host_tool=host,
                             arguments=arguments, arg_lineage=lineage,
                             store=e.payload.get("store"), node_id=e.payload.get("node_id"),
@@ -160,6 +180,65 @@ def normalize_episode(episode: Episode, *, canonical: dict[str, str] | None = No
     ordered = episode.ordered()
     norm.source_digest = ordered[-1].event_hash if ordered else None
     return norm
+
+
+def resolve_by_path(path: str, value: Any) -> Any:
+    current = value
+    tokens = re.findall(r"([^.[\]]+)|\[([^\]]+)\]", path)
+    for key, index in tokens:
+        if not key:
+            if not isinstance(current, list) or not index.isdigit() or not 0 <= int(index) < len(current):
+                return None
+            current = current[int(index)]
+        elif not isinstance(current, dict) or key not in current:
+            return None
+        else:
+            current = current[key]
+    return current
+
+
+def _observe_index_producers(payload: dict[str, Any], env: dict[str, Any]) -> dict[str, str]:
+    """Bind outputs only when one declared candidate collection is observed.
+
+    Recognized envelopes are direct lists, ``items`` bodies, and versioned
+    ``schema``/``result`` bodies. Other nested dictionaries are never searched
+    for a convenient matching list.
+    """
+    supplied = payload.get("inputs") or {}
+    fields = payload.get("input_fields") or list(supplied)
+    matches: set[str] = set()
+    for name in fields:
+        source = str(name).removeprefix("blackboard.")
+        if source == "request" or name not in supplied:
+            continue
+        stored_value = env[source] if source in env else resolve_by_path(source, env)
+        if stored_value is None:
+            continue
+        stored = _candidate_collections(stored_value)
+        observed = _candidate_collections(supplied[name])
+        supplied_paths = [source + suffix for suffix, candidate in stored
+                          if any(candidate == item for _, item in observed)]
+        if stored_value == supplied[name] and len(stored) == 1:
+            matches.add(stored[0][0] and source + stored[0][0] or source)
+        else:
+            matches.update(supplied_paths)
+    if len(matches) != 1:
+        return {}
+    source = next(iter(matches))
+    return {str(name): source for name in payload.get("output_fields") or []}
+
+
+def _candidate_collections(value: Any) -> list[tuple[str, Any]]:
+    """Return lists, not the envelopes or request-shaped objects containing them."""
+    if isinstance(value, list):
+        return [("", value)]
+    if not isinstance(value, dict):
+        return []
+    if set(value).issuperset({"schema", "result"}):
+        return [(".result" + path, item) for path, item in _candidate_collections(value["result"])]
+    if isinstance(value.get("items"), list):
+        return [(".items", value["items"])]
+    return []
 
 
 def _parse_predict_label(label: str) -> tuple[list[str], list[str]]:
