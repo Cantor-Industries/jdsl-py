@@ -226,6 +226,10 @@ class Action(Node):
 
     @staticmethod
     def _resolve(value: Any, ctx: RunContext) -> Any:
+        if isinstance(value, dict):
+            return {key: Action._resolve(item, ctx) for key, item in value.items()}
+        if isinstance(value, list):
+            return [Action._resolve(item, ctx) for item in value]
         if not isinstance(value, Ref): return value
         if value.name in ctx.blackboard:
             return ctx.blackboard[value.name]
@@ -419,7 +423,6 @@ class Predict(Node):
     def _tick(self, ctx: RunContext) -> Status:
         def body() -> Status:
             model = ctx.require_model()
-            # stateless: prompt is built from blackboard inputs + scoped system only.
             # State flows via the blackboard, so leaves don't leak raw output into
             # each other's prompts (and the message list always starts with `user`).
             prompt = self._build_prompt(ctx)
@@ -581,8 +584,8 @@ class Predict(Node):
             # an out-of-range answer is refused at the leaf that produced it, rather
             # than later at the ref that consumes it. Opt-in: a leaf without
             # `bound_to` assumes nothing about the collection.
-            from jdsl.ir.expr import _MISSING, resolve_path
-            bound = resolve_path(self.bound_to, blackboard)
+            from jdsl.ir.expr import _MISSING, candidate_collection, resolve_path
+            bound = candidate_collection(resolve_path(self.bound_to, blackboard))
             if (bound is not _MISSING and isinstance(bound, (list, tuple))
                     and isinstance(value, int) and not isinstance(value, bool)
                     and not 0 <= value < len(bound)):
@@ -608,7 +611,8 @@ class Predict(Node):
             bound: dict[str, str] = {}
             for name in self.inputs:
                 source = (self.input_sources or {}).get(name, name).removeprefix("blackboard.")
-                collection = resolve_path(source, ctx.blackboard)
+                from jdsl.ir.expr import candidate_collection
+                collection = candidate_collection(resolve_path(source, ctx.blackboard))
                 if isinstance(collection, (list, tuple)) and value < len(collection):
                     bound[source] = fingerprint(collection[:value + 1])
             if bound:
@@ -620,8 +624,8 @@ class Predict(Node):
     def _build_prompt(self, ctx: RunContext) -> str:
         bound_values: dict[str, int] = {}
         if self.bound_to:
-            from jdsl.ir.expr import _MISSING, resolve_path
-            collection = resolve_path(self.bound_to, ctx.blackboard)
+            from jdsl.ir.expr import _MISSING, candidate_collection, resolve_path
+            collection = candidate_collection(resolve_path(self.bound_to, ctx.blackboard))
             if collection is not _MISSING and isinstance(collection, (list, tuple)):
                 for out in self.outputs:
                     bound_values[out] = len(collection)

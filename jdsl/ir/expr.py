@@ -155,6 +155,15 @@ def fingerprint(value: Any) -> str:
     return hashlib.sha256(payload.encode("utf-8")).hexdigest()
 
 
+def candidate_collection(value: Any) -> Any:
+    """Unwrap the declared workflow result/items envelope, without guessing keys."""
+    if isinstance(value, dict) and set(value).issuperset({"schema", "result"}):
+        value = value.get("result")
+    if isinstance(value, dict) and "items" in value:
+        return value.get("items")
+    return value
+
+
 def resolve_or_raise(path: str, blackboard: dict[str, Any],
                      bindings: dict[str, dict[str, str]] | None = None) -> Any:
     """`resolve_path`, but raise a classified `RefError` instead of returning the
@@ -210,7 +219,7 @@ def binding_conflicts(path: str, blackboard: dict[str, Any],
             index = resolve_path(var, blackboard)
             if not isinstance(index, int) or isinstance(index, bool):
                 continue
-            current = resolve_path(collection, blackboard)
+            current = candidate_collection(resolve_path(collection, blackboard))
             if current is _MISSING or not isinstance(current, (list, tuple)):
                 continue
             if not 0 <= index < len(current):
