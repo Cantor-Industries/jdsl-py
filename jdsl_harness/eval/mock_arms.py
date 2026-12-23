@@ -22,7 +22,12 @@ class ReactiveMock:
         """Same generate() route as the live small model's semantic leaves."""
         self.generate_calls.append({"system": system, "messages": messages, "model_id": model_id})
         query = json.loads(messages[-1]["content"])
-        selected = None if self.fail else _select(query["request"].lower(), query["candidates"])
+        query.setdefault("output", "complete candidate object")
+        rows = query["candidates"]
+        if isinstance(rows, dict):
+            rows = rows.get("items", [])
+        query["candidates"] = rows
+        selected = None if self.fail else _select(query["request"].lower(), rows)
         if selected is None:
             return "invalid"
         if query["output"] == "id":
@@ -126,7 +131,8 @@ def _select(request, rows):
         if len(pending) == 1:
             return pending[0]
     for row in rows:
-        if row.get("subject", "").lower() in request:
+        if any(row.get(field, "").lower() in request for field in
+               ("subject", "business_alias", "business_context", "channel")):
             return row
     digits = [int(word.strip(".,")) for word in request.split() if word.strip(".,").isdigit()]
     if digits and 0 <= digits[-1] < len(rows):

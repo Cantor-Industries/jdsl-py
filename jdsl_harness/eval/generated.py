@@ -76,6 +76,7 @@ class GeneratedResult:
     reason: str
     inference: dict[str, Any]
     phases: list[dict[str, Any]] = field(default_factory=list)
+    semantic_calls: int = 0
 
 
 def execute_generated(
@@ -124,6 +125,7 @@ def execute_generated(
     error = None
     deadline = time.monotonic() + time_limit_seconds
     telemetry = getattr(small_model, "telemetry", None)
+    semantic_calls = 0
     baseline = len(telemetry.records) if telemetry is not None else 0
     try:
         while True:
@@ -164,6 +166,7 @@ def execute_generated(
                     reply = {"error": "semantic/tool step limit exhausted"}
                 else:
                     calls += 1
+                    semantic_calls += 1
                     reply = _infer(small_model, message, small_model_id, context_chars)
                 _send(connection, {"kind": "reply", "reply": reply, "call_id": message.get("call_id")})
             else:
@@ -225,6 +228,7 @@ def execute_generated(
         reason=result.get("reason") or "generated_terminal",
         inference=_inference(small_model, baseline),
         phases=[{"arm": "A5", "phase": "run", "tool_and_semantic_steps": calls}],
+        semantic_calls=semantic_calls,
     )
 
 

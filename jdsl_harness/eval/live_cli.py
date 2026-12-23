@@ -330,7 +330,7 @@ def _admit_remaining_budget(guard, missing, prices):
     counts = Counter()
     reservations = Counter()
     for _family, _case, arm, _repeat in missing:
-        roles = (("frontier",), ("frontier", "small"))[arm in {"A1", "A2"}] if arm in {"A0", "A1", "A2"} else ("small",)
+        roles = ("frontier",) if arm == "A0" else ("small",)
         for role in roles:
             counts[role] += guard.config.step_limit
             spec = getattr(guard.config, role)
