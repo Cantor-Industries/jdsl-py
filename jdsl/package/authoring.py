@@ -127,7 +127,13 @@ def package_from_root(
             instruction=instruction,
             examples=examples,
             tools=tool_ids or [],
-            context_policy={"system": context_system} if context_system else {},
+            context_policy={
+                **({"system": context_system} if context_system else {}),
+                **({"allow_abstain": node.allow_abstain}
+                   if isinstance(node, Predict) and node.allow_abstain else {}),
+                **({"bound_to": node.bound_to}
+                   if isinstance(node, Predict) and node.bound_to else {}),
+            },
         )
         return signature_id
 
@@ -136,6 +142,10 @@ def package_from_root(
             return {"ref": value.name}
         if isinstance(value, tuple):
             raise ValueError(f"tuple arguments are not packageable at node {node.effective_id()!r}")
+        if isinstance(value, dict):
+            return {key: serializable_value(item, node) for key, item in value.items()}
+        if isinstance(value, list):
+            return [serializable_value(item, node) for item in value]
         try:
             json.dumps(value, allow_nan=False)
         except (TypeError, ValueError) as error:

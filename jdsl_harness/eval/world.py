@@ -52,6 +52,9 @@ def get_world(key: str, seed: int) -> World:
     """Construct the world registered under `key` for `seed`."""
     classes = world_classes()
     if key not in classes:
+        from jdsl_harness.eval.workflows import workflow_classes
+        classes = classes | workflow_classes()
+    if key not in classes:
         raise KeyError(f"unknown world {key!r}; known: {sorted(classes)}")
     return classes[key](seed=seed)
 

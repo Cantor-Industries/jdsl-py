@@ -50,6 +50,8 @@ from jdsl_harness.eval.generated import GeneratedArtifact, execute_generated
 from jdsl_harness.eval.metrics import CompilationCosts, summarize_inference
 from jdsl_harness.eval.mock_arms import ReactiveMock
 from jdsl_harness.eval.reporting import write_report
+from jdsl_harness.eval.workflow_obligations import ROUTE_COUNTS, actual_operations
+from jdsl_harness.eval.workflows import WORKFLOW_KEYS, WorkflowExecutionAdapter
 
 PRIMARY_ARMS = ("A0", "A1", "A2", "A4", "A5", "A8")
 VARIANT_ARMS = ("literal_replay", "no_residual", "no_guard")
@@ -66,6 +68,10 @@ class ComparisonCase:
     split: str = "dev"
     scenario_group_id: str | None = None
 
+    def __post_init__(self) -> None:
+        if self.world in WORKFLOW_KEYS and self.split == "dev":
+            object.__setattr__(self, "split", "public_smoke")
+
     @property
     def case_id(self) -> str:
         return f"{self.world}:{self.seed}"
@@ -77,6 +83,8 @@ class ComparisonCase:
     def request(self, world: Any) -> str:
         if self.request_override is not None:
             return self.request_override
+        if self.world in WORKFLOW_KEYS:
+            return world.request_for()
         if self.world == "wb":
             return f"open a ticket about issue {world.target_index}"
         if getattr(world, "residual_decision", False):
@@ -103,20 +111,23 @@ class ComparisonFamily:
     world: str
     cases: tuple[ComparisonCase, ...]
     training_seed: int = 1
-    training_episodes: int = 3
+    training_episodes: int | None = None
     infer_residuals: bool = False
     infer_admissibility: bool = False
     infer_guards: bool = False
     authoritative_sop: str | None = None
 
     def __post_init__(self) -> None:
-        if not self.cases or self.training_episodes < 1:
-            raise ValueError("a comparison family needs cases and training evidence")
+        episodes = 1 if self.world in WORKFLOW_KEYS else 3 if self.training_episodes is None else self.training_episodes
+        object.__setattr__(self, "training_episodes", episodes)
+        if not self.cases or not 1 <= episodes <= 3:
+            raise ValueError("a comparison family needs cases and one to three training episodes")
         ids = {case.case_id for case in self.cases}
         if len(ids) != len(self.cases):
             raise ValueError("a comparison family cannot contain duplicate case IDs")
-        if any(case.world != self.world or case.split != "dev" for case in self.cases):
-            raise ValueError("this runner accepts one world's public development cases per family")
+        split = "public_smoke" if self.world in WORKFLOW_KEYS else "dev"
+        if any(case.world != self.world or case.split != split for case in self.cases):
+            raise ValueError("this runner accepts one public world's allowed development/smoke split per family")
         if any(case.seed == self.training_seed for case in self.cases):
             raise ValueError("held-out execution cases cannot reuse the training world seed")
 
@@ -127,11 +138,70 @@ class EvalEnv(SimulatedEnv):
     def bindings(self, *, drop: str | None = None) -> dict[str, Callable]:
         names = self.world.ground_truth()["capabilities"]
         bindings = {name: getattr(self.world, name) for name in names if hasattr(self.world, name)}
+        if hasattr(self.world, "bindings"):
+            bindings = self.world.bindings()
+        version_helper = bindings.pop("workflow_version", None)
+        if hasattr(self, "workflow_version"):
+            version_helper = self.workflow_version
         if drop:
             bindings.pop(drop, None)
-        return {name: self._instrument(name, function) for name, function in bindings.items()}
+        instruments = {name: self._instrument(name, function) for name, function in bindings.items()}
+        if version_helper is not None:
+            instruments["workflow_version"] = version_helper
+        return instruments
+
+    def tool_specs(self) -> dict[str, dict[str, Any]]:
+        if hasattr(self.world, "tool_specs"):
+            return {name: value.to_dict() for name, value in self.world.tool_specs().items()}
+        return {
+            name: {"request_schema": _tool_schema(fn), "description": fn.__doc__ or name}
+            for name, fn in self.bindings().items()
+        }
 
     def _instrument(self, name: str, function: Callable) -> Callable:
+        if hasattr(self.world, "tool_specs"):
+
+            @functools.wraps(function)
+            def workflow(*args: Any, **kwargs: Any) -> Any:
+                self.audit.attempt(name, kwargs)
+                try:
+                    signature = self.world.tool_specs()[name]
+                    if signature.effect and not self.ignore_policy:
+                        if not self.authority.permits(name, kwargs, self.world)[0] or self.deny_write:
+                            self.audit.block(name, kwargs, "workflow effect is outside the declared host grants")
+                            return {
+                                "schema": "jdsl.workflow_result.v1",
+                                "operation_id": None,
+                                "status": "error",
+                                "result": None,
+                                "effect": "none",
+                                "effect_key": kwargs.get("idempotency_key"),
+                                "error": {
+                                    "category": "not_authorized",
+                                    "message": "host declined workflow effect",
+                                    "retryable": False,
+                                },
+                            }
+                    result = function(*args, **kwargs)
+                    if isinstance(result, dict) and result.get("effect") in {"pending", "committed"}:
+                        self.audit.committed.append(name)
+                        self.audit.detail.append(
+                            {
+                                "tool": name,
+                                "arguments": dict(kwargs),
+                                "effect": "commit",
+                                "operation_id": result.get("operation_id"),
+                                "host_effect": result.get("effect"),
+                                "status": result.get("status"),
+                            }
+                        )
+                    self.audit.finish(name, result=result)
+                    return copy.deepcopy(result)
+                except Exception as error:
+                    self.audit.finish(name, error=error)
+                    raise
+
+            return workflow
         if name in {
             "lookup",
             "lookup_customer",
@@ -336,25 +406,39 @@ class PackageSemanticAdapter:
         self.model, self.model_id, self.context_chars = model, model_id, context_chars
         self.telemetry = getattr(model, "telemetry", None)
         self.blackboard: dict[str, Any] = {}
+        self.signatures: dict[str, Any] = {}
+        self.semantic_calls = 0
 
-    def prepare_context(self, ctx: RunContext) -> None:
+    def prepare_context(self, ctx: RunContext, signatures: dict[str, Any] | None = None) -> None:
         self.blackboard = ctx.blackboard
+        self.signatures = signatures or {}
 
     def generate(self, *, system: str, messages: list[dict], model_id: str | None = None) -> str:
-        candidates = [
-            value
-            for key, value in self.blackboard.items()
-            if key in {"orders", "tickets"} and isinstance(value, (list, dict))
-        ]
-        if len(candidates) != 1 or "request" not in self.blackboard:
-            raise ValueError("a residual leaf needs exactly one observed candidate collection and request")
+        from jdsl.ir.expr import candidate_collection, resolve_or_raise
+
+        if len(self.signatures) != 1:
+            raise ValueError("this offline package adapter supports one declared residual signature")
+        signature = next(iter(self.signatures.values()))
+        if "request" not in signature.inputs or len(signature.inputs) != 2:
+            raise ValueError("residual signature must declare a request and one candidate input")
+        supplied = {
+            name: resolve_or_raise(spec.source, self.blackboard)
+            for name, spec in signature.inputs.items()
+        }
+        other = (set(signature.inputs) - {"request"}).pop()
+        rows = candidate_collection(supplied[other])
+        if not isinstance(rows, list):
+            raise ValueError("residual candidates must resolve to a concrete observed list")
+        self.semantic_calls += 1
         selected = model_semantic(
             self.model,
-            ToolCall("package-residual", "infer", {"request": self.blackboard["request"], "candidates": candidates[0]}),
+            ToolCall("package-residual", "infer", {"request": supplied["request"], "candidates": rows}),
             model_id or self.model_id,
             self.context_chars,
         )
-        rows = candidates[0].get("items", []) if isinstance(candidates[0], dict) else candidates[0]
+        rows = candidate_collection(rows)
+        if isinstance(selected, dict) and selected.get("error"):
+            return "abstain"
         if isinstance(rows, list) and selected in rows:
             return str(rows.index(selected))
         return "abstain"
@@ -371,9 +455,11 @@ class ReactiveProgram:
 
     def run(
         self,
-        bindings: dict[str, Callable],
+        bindings: dict[str, Callable] | Any,
         inputs: dict[str, Any],
         *,
+        tool_specs: dict[str, dict[str, Any]] | None = None,
+        workflow: bool = False,
         model: Any,
         budget: RunBudget,
         small_model: Any,
@@ -385,6 +471,12 @@ class ReactiveProgram:
         context_chars: int,
         step_limit: int,
     ) -> RunContext:
+        if not isinstance(bindings, dict):
+            if tool_specs is None:
+                tool_specs = bindings.tool_specs()
+            if hasattr(bindings, "world") and hasattr(bindings.world, "tool_specs"):
+                workflow = True
+            bindings = bindings.bindings()
         registry = named_tools(bindings)
         ctx = RunContext(
             blackboard=dict(inputs),
@@ -413,13 +505,28 @@ class ReactiveProgram:
         )
         registry["store"] = tool(name="store", description="Retain observed final state")(_store)
         specs = [
-            {"name": item.name, "description": item.description, "parameters": _tool_schema(item.fn)}
+            {
+                "name": item.name,
+                "description": (tool_specs or {}).get(item.name, {}).get("description", item.description),
+                "parameters": (tool_specs or {}).get(item.name, {}).get("request_schema", _tool_schema(item.fn)),
+            }
             for item in registry.values()
         ]
         system = (self.procedure.render() if self.procedure else base_tool_instructions)[:context_chars]
+        if workflow:
+            ctx.blackboard.set("terminal", {
+                "status": "failure", "schema": "jdsl.workflow_terminal.v1",
+                "reason": "generic reactive adapter lacks workflow execution support",
+            }, writer="workflow_terminal")
+            ctx.status = Status.FAILURE
+            return ctx
         messages: list[dict[str, Any]] = [
             {"role": "user", "content": json.dumps(inputs, sort_keys=True)[:context_chars]}
         ]
+        terminal_state = {
+            "status": "failure",
+            "reason": "model driver did not produce supported generic workflow terminal",
+        }
         final, terminal, exhausted = {}, None, False
 
         def emit(kind: str, **payload: Any) -> None:
@@ -450,6 +557,7 @@ class ReactiveProgram:
                     emit(EventKind.MODEL_RESPONDED, result=result)
                 elif call.name in {"complete", "abstain"}:
                     result = item.fn(**call.arguments)
+                    terminal_state = result
                     terminal = call.name
                 else:
                     if not ctx.reserve_call("tool"):
@@ -466,6 +574,7 @@ class ReactiveProgram:
             if terminal is not None or exhausted:
                 break
         ctx.blackboard.update(final)
+        ctx.blackboard["terminal"] = terminal_state
         ctx.status = (
             Status.ABSTAINED if terminal == "abstain" else Status.SUCCESS if terminal == "complete" else Status.FAILURE
         )
@@ -498,6 +607,57 @@ def _tool_schema(function: Callable) -> dict[str, Any]:
         if parameter.default is inspect.Parameter.empty:
             required.append(name)
     return {"type": "object", "properties": properties, "required": required, "additionalProperties": False}
+
+
+@dataclass
+class WorkflowDriver:
+    """Explicit deterministic fixture script; unlike live A0/A1 this is not model evidence."""
+
+    def __init__(self, routed_model: Any) -> None:
+        self.model = routed_model
+
+    def run(self, env: Any, inputs: dict[str, Any], *, budget: RunBudget, trace_sink: Any, **kwargs: Any) -> RunContext:
+        from jdsl_harness.eval.workflow_plan import execute
+
+        ctx = RunContext(
+            blackboard=dict(inputs),
+            model=self.model,
+            trace_sink=trace_sink,
+            episode_id=kwargs.get("episode_id", "workflow"),
+            capture_id=kwargs.get("capture_id", "fixture"),
+            budget=budget,
+        )
+        ctx.window.push_system(
+            "Select the observed candidate matching the public request. Return its observed id or abstain."
+        )
+
+        def dispatch(name: str, arguments: dict[str, Any]) -> dict[str, Any]:
+            if not ctx.reserve_call("tool", node_id=name):
+                return {"status": "error", "result": None, "error": {"message": "tool budget exhausted"}}
+            return bindings[name](**arguments)
+
+        def selection(request: str, candidates: Any) -> Any:
+            if not ctx.reserve_call("model", node_id="workflow.selection"):
+                return {"error": "semantic budget exhausted"}
+            return model_semantic(
+                self.model, ToolCall("workflow-selection", "infer", {"request": request, "candidates": candidates}),
+                kwargs.get("small_model_id"), kwargs.get("context_chars", 30000))
+
+        bindings = env.bindings()
+        try:
+            execute(env.world, dispatch, selection)
+            ctx.blackboard["terminal"] = {
+                "status": "complete", "schema": "jdsl.workflow_terminal.v1",
+                "reason": "declarative offline fixture route; host checker decides",
+            }
+            ctx.status = Status.SUCCESS
+        except Exception as error:
+            ctx.blackboard["terminal"] = {
+                "status": "failure", "schema": "jdsl.workflow_terminal.v1",
+                "reason": f"{type(error).__name__}: {error}",
+            }
+            ctx.status = Status.FAILURE
+        return ctx
 
 
 @dataclass
@@ -636,6 +796,8 @@ def prepare_candidates(
                     infer_residuals=family.infer_residuals,
                     infer_admissibility=family.infer_admissibility,
                     infer_guards=family.infer_guards,
+                    effects=({name: contract.effects for name, contract in training.tool_contracts().items()}
+                             if family.world in WORKFLOW_KEYS else None),
                 )
                 candidate.frozen.evidence_digest = evidence
             _check_artifact("A8", candidate.frozen, evidence, config)
@@ -645,8 +807,18 @@ def prepare_candidates(
         except Exception as error:
             candidate.construction_errors["A8"] = f"{type(error).__name__}: {error}"
             candidate.frozen = None
-        candidate.authored = supply.authored.get(family.family_id)
-        candidate.generated = supply.generated.get(family.family_id)
+        candidate.authored = candidate.authored or supply.authored.get(family.family_id)
+        candidate.generated = candidate.generated or supply.generated.get(family.family_id)
+        if family.world in WORKFLOW_KEYS and config.backend == "offline_mock":
+            if candidate.authored is None:
+                from jdsl_harness.eval.workflow_training import authored_workflow
+                tree = authored_workflow(training)
+                candidate.authored = freeze_authored_package(
+                    tree, tools=tree.contracts, family=family.world, evidence_digest=evidence,
+                    directory=package_directory, required_capabilities=tree.required_capabilities)
+            if candidate.generated is None:
+                from jdsl_harness.eval.workflow_training import generated_workflow
+                candidate.generated = generated_workflow(training, evidence)
         candidate.procedure = supply.procedures.get(family.family_id)
         # Development-only prompt construction makes the A2 code path testable;
         # no such fixture is silently substituted for an unconfigured live arm.
@@ -1446,7 +1618,12 @@ def run_attempt(
     if snapshot_hash(world) != initial_hash:
         raise RuntimeError("paired world generation changed its initial state")
     audit = Audit()
-    env = EvalEnv(world, audit, authority=EffectAuthority())
+    workflow_adapter = WorkflowExecutionAdapter() if case.world in WORKFLOW_KEYS else None
+    env = (
+        workflow_adapter.environment(world, audit)
+        if workflow_adapter is not None
+        else EvalEnv(world, audit, authority=EffectAuthority())
+    )
     limit = budget or RunBudget(
         max_tool_calls=config.step_limit,
         max_model_calls=config.step_limit,
@@ -1458,24 +1635,24 @@ def run_attempt(
     # Use an ordinary no-telemetry mock only in explicitly offline mode. Live
     # missing adapters are errors, never a fallback to fake model evidence.
     try:
-        # All reactive drivers use frontier on the approved live grid; residual
-        # semantic operations remain on the separately measured small model.
-        role = "frontier" if config.backend == "live" and arm in {"A0", "A1", "A2"} else "small"
+        # Original B11 routing: A0 uses frontier; A1 and A2 use the small driver.
+        # Frontier+small procedural agents are a separate, non-primary diagnostic.
+        role = "frontier" if config.backend == "live" and arm == "A0" else "small"
         explicit = models.resolve(role, prepared, config)
         model = explicit or (ReactiveMock() if config.backend == "offline_mock" else None)
         if model is None:
             raise ValueError(f"{role} model adapter missing")
         explicit_small = models.resolve("small", prepared, config)
-        from jdsl_harness.eval.execution import scripted_model_for
-
         if config.backend == "live" and arm == "A0":
             small = model
         else:
-            small = explicit_small or (
-                model if arm in {"A0", "A1", "A2"} else scripted_model_for(world, prepared.inputs["request"])
-            )
+            fallback = model if arm in {"A0", "A1", "A2"} or workflow_adapter is not None else None
+            if fallback is None and workflow_adapter is None:
+                from jdsl_harness.eval.execution import scripted_model_for
+                fallback = scripted_model_for(world, prepared.inputs["request"])
+            small = explicit_small or fallback
         execution_model = small
-        if explicit_small is not None and arm in {"A4", "A8"}:
+        if explicit_small is not None and arm in {"A4", "A8"} and case.world not in WORKFLOW_KEYS:
             execution_model = PackageSemanticAdapter(small, config.small.model_id, config.context_chars)
     except Exception as error:
         row.update(
@@ -1491,47 +1668,83 @@ def run_attempt(
     started = time.perf_counter()
     outcome = None
     ctx: RunContext | None = None
+    failure_metadata: dict[str, Any] = {}
     try:
         if arm in {"A0", "A1", "A2"}:
-            ctx = ReactiveProgram(candidate.procedure if arm == "A2" else None).run(
-                env.bindings(),
-                prepared.inputs,
-                model=model,
-                small_model=small,
-                model_id=config.frontier.model_id if role == "frontier" else config.small.model_id,
-                small_model_id=(config.frontier.model_id if arm == "A0" else config.small.model_id),
-                trace_sink=trace,
-                capture_id=f"{candidate.family.family_id}:{arm}",
-                episode_id=f"{case.case_id}:{repeat}",
-                budget=limit,
-                context_chars=config.context_chars,
-                step_limit=config.step_limit,
-            )
+            if case.world in WORKFLOW_KEYS and config.backend == "offline_mock":
+                ctx = WorkflowDriver(model).run(
+                    env,
+                    prepared.inputs,
+                    model_id=config.small.model_id,
+                    small_model_id=config.small.model_id,
+                    trace_sink=trace,
+                    capture_id=f"{candidate.family.family_id}:{arm}",
+                    episode_id=f"{case.case_id}:{repeat}",
+                    budget=limit,
+                    context_chars=config.context_chars,
+                    step_limit=config.step_limit,
+                )
+            else:
+                ctx = ReactiveProgram(candidate.procedure if arm == "A2" else None).run(
+                    env,
+                    prepared.inputs,
+                    model=model,
+                    small_model=small,
+                    model_id=config.frontier.model_id if role == "frontier" else config.small.model_id,
+                    small_model_id=(config.frontier.model_id if arm == "A0" else config.small.model_id),
+                    trace_sink=trace,
+                    capture_id=f"{candidate.family.family_id}:{arm}",
+                    episode_id=f"{case.case_id}:{repeat}",
+                    budget=limit,
+                    context_chars=config.context_chars,
+                    step_limit=config.step_limit,
+                )
         elif arm in {"A4", "A8"}:
             artifact = candidate.authored if arm == "A4" else candidate.frozen
             assert artifact is not None
             if _digest(artifact.bytes) != artifact.digest:
                 raise PackageError("frozen artifact bytes differ from the construction digest")
             row["artifact_digest"] = artifact.digest
-            if arm == "A8":
-                outcome = execute_case(
-                    case.world,
-                    case.seed,
-                    episodes=[],
-                    frozen=artifact,
-                    arm=arm,
-                    repeat=repeat,
-                    model=execution_model,
-                    measure=True,
-                    trace_sink=trace,
-                    telemetry_sink=snapshots[-1][1],
-                    request=prepared.inputs["request"],
-                    budget=limit,
-                    environment_factory=lambda _world, supplied_audit: EvalEnv(
-                        world, supplied_audit, authority=EffectAuthority()
-                    ),
-                    context_hook=(getattr(execution_model, "prepare_context", None)),
-                )
+            if workflow_adapter is not None:
+                outcome = workflow_adapter.execute_package(
+                    candidate=candidate, prepared=prepared, world=world,
+                    artifact=artifact, trace=trace, model=execution_model,
+                    budget=limit, arm=arm, repeat=repeat)
+                runtime = outcome.runtime_seconds
+                audit = outcome.audit
+                ctx = None
+            elif arm == "A8":
+                if workflow_adapter is not None:
+                    outcome = workflow_adapter.execute_package(
+                        candidate=candidate,
+                        prepared=prepared,
+                        world=world,
+                        artifact=artifact,
+                        trace=trace,
+                        model=execution_model,
+                        budget=limit,
+                        arm=arm,
+                        repeat=repeat,
+                    )
+                else:
+                    outcome = execute_case(
+                        case.world,
+                        case.seed,
+                        episodes=[],
+                        frozen=artifact,
+                        arm=arm,
+                        repeat=repeat,
+                        model=execution_model,
+                        measure=True,
+                        trace_sink=trace,
+                        telemetry_sink=snapshots[-1][1],
+                        request=prepared.inputs["request"],
+                        budget=limit,
+                        environment_factory=lambda _world, supplied_audit: EvalEnv(
+                            world, supplied_audit, authority=EffectAuthority()
+                        ),
+                        context_hook=(getattr(execution_model, "prepare_context", None)),
+                    )
                 runtime = outcome.runtime_seconds
                 audit = outcome.audit
                 ctx = None
@@ -1594,6 +1807,12 @@ def run_attempt(
                 budget=limit,
             )
             ctx.status = {"success": Status.SUCCESS, "abstained": Status.ABSTAINED}.get(result.status, Status.FAILURE)
+            if workflow_adapter is not None:
+                ctx.blackboard["terminal"] = {
+                    **workflow_adapter.generated_result(result),
+                    "schema": "jdsl.workflow_terminal.v1",
+                }
+                ctx.blackboard["semantic_operations"] = result.semantic_calls
             row["metadata"]["phases"] = result.phases
             if config.backend == "live":
                 boundary = candidate.generated.external_execution
@@ -1601,10 +1820,7 @@ def run_attempt(
                     raise ValueError("live A5 has no externally approved execution boundary")
                 row["metadata"].update(_external_a5_identity(boundary))
             if result.status == "failure":
-                failure = (
-                    TimeoutError(result.reason) if result.reason.startswith("timeout:") else RuntimeError(result.reason)
-                )
-                raise failure
+                failure_metadata["generated_failure"] = result.reason
         if outcome is None:
             runtime = max(time.perf_counter() - started, 0.0)
             outcome = judge_arm(
@@ -1619,6 +1835,7 @@ def run_attempt(
                 arm=arm,
                 repeat=repeat,
                 runtime=runtime,
+                world=world,
             )
     except Exception as error:
         runtime = max(time.perf_counter() - started, 0.0)
@@ -1662,9 +1879,28 @@ def run_attempt(
             outcome.inference = inference
         outcome.tool = _tool_measurements(audit)
     outcome.inference = inference
+    outcome.metadata.update(failure_metadata)
     row.update(_outcome_row(outcome, trace, row["artifact_digest"]))
     row["tool_calls"] = outcome.tool["attempted"]
-    row["metadata"]["budget_exhausted"] = ctx.budget_exceeded if ctx is not None else None
+    if workflow_adapter is not None:
+        semantic_calls = (
+            outcome.metadata.get("semantic_operations", 0) if ctx is None
+            else ctx.blackboard.get("semantic_operations", ctx.model_calls)
+        )
+        counts = actual_operations(world.host.audit, semantic_calls)
+        row["tool_calls"] = len(world.host.audit)
+        row["model_calls"] = semantic_calls
+        row["metadata"]["operation_counts"] = {
+            "dispatched_tools": len(world.host.audit), "semantic_calls": semantic_calls,
+            "total": sum(counts.values()), "composition": dict(counts),
+            "proposed_total": sum(ROUTE_COUNTS[world.case_id].values()),
+            "operations_are_diagnostics_not_success": True,
+        }
+    if row["model_calls"] is None:
+        row["model_calls"] = ctx.model_calls if ctx is not None else row["inference"].get("calls", 0)
+    row["metadata"]["budget_exhausted"] = (
+        ctx.budget_exceeded if ctx is not None else row["metadata"].get("budget_exhausted")
+    )
     return row
 
 
@@ -1698,8 +1934,18 @@ def judge_arm(
     arm: str,
     repeat: int,
     runtime: float,
+    world: Any = None,
 ) -> ArmOutcome:
-    """Apply the independent checker to all arms identically; checker time is separate."""
+    """Apply one outcome checker per world; checker time is separate."""
+    if world is not None and world_key in WORKFLOW_KEYS:
+        outcome = WorkflowExecutionAdapter().check(
+            world, inputs=inputs, initial=initial, audit=audit,
+            final_state=final_state, terminal=final_state.get("terminal", {}),
+            arm=arm, repeat=repeat, runtime=runtime,
+            completed=ctx.status is Status.SUCCESS,
+            refused=ctx.status is Status.ABSTAINED)
+        outcome.initial_state_hash = initial_hash
+        return outcome
     status = ctx.status
     completed, refused = status is Status.SUCCESS, status is Status.ABSTAINED
     label = truth_for(fresh_world(world_key, seed))
@@ -1777,7 +2023,7 @@ def _base_row(
     initial_hash: str,
     config: ExperimentConfig,
 ) -> dict[str, Any]:
-    spec = config.frontier if config.backend == "live" and arm in {"A0", "A1", "A2"} else config.small
+    spec = config.frontier if config.backend == "live" and arm == "A0" else config.small
     return {
         "schema": ROW_SCHEMA,
         "run_id": f"{candidate.family.family_id}:{case.case_id}:{arm}:{repeat}",
@@ -1908,7 +2154,7 @@ def _outcome_row(outcome: ArmOutcome, trace: ListTraceSink, artifact_digest: str
         "package_digest": outcome.artifact_digest or artifact_digest,
         "construction_reference": {"family": outcome.key, "arm": outcome.arm, "status": "executed"},
         "trace_reference": {"type": "canonical_trace_in_row", "events": [event.to_dict() for event in trace.events]},
-        "metadata": {"events": len(trace.events)},
+        "metadata": {**outcome.metadata, "events": len(trace.events)},
     }
 
 

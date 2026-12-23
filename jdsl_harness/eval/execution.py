@@ -391,6 +391,8 @@ def fresh_world(key: str, seed: int) -> Any:
 
 def snapshot(world: Any) -> dict[str, Any]:
     """Deterministic initial data for a case, independent of any run."""
+    if hasattr(world, "initial_snapshot"):
+        return copy.deepcopy(world.initial_snapshot())
     return {
         "customer_id": getattr(world, "customer_id", None),
         "account_id": getattr(world, "account_id", None),
@@ -401,12 +403,9 @@ def snapshot(world: Any) -> dict[str, Any]:
 
 
 def default_request(world: Any) -> str:
-    """The public request. States the *intent*, never the target's position or id.
-
-    Only a residual world has an intent that must be resolved from data. The other
-    worlds still name a position in their request, which is how a non-residual
-    world is authored.
-    """
+    """The public request. States the *intent*, never the target's position or id."""
+    if hasattr(world, "request_for"):
+        return world.request_for()
     if getattr(world, "residual_decision", False):
         return world.request_for()
     return f"cancel order {world.target_index}"
@@ -483,11 +482,13 @@ def freeze_execution(
     infer_admissibility: bool = False,
     infer_guards: bool = False,
     verify_only: bool = False,
+    effects: dict[str, Any] | None = None,
 ) -> FrozenExecution:
     """Compile/export/load exactly once; only its opaque frozen bytes are executed."""
     compiled = compile_behavior(
         episodes,
         name=train_name or f"{key}_train",
+        effects=effects,
         infer_residuals=infer_residuals,
         infer_admissibility=infer_admissibility,
         infer_guards=infer_guards,
@@ -502,6 +503,7 @@ def freeze_execution(
         digest=package_digest(compiled.package),
         loaded=loaded,
         compiled=compiled if verify_only else None,
+        metadata={"compiler_verification": compiled.verification.to_dict()},
     )
 
 
@@ -571,6 +573,10 @@ def execute_case(
     environment_factory: Callable[[Any, Audit], Any] | None = None,
     telemetry_sink: InferenceTelemetry | None = None,
     context_hook: Callable[[RunContext], None] | None = None,
+    prepared_world: Any = None,
+    prepared_inputs: dict[str, Any] | None = None,
+    prepared_initial: dict[str, Any] | None = None,
+    outcome_adapter: Callable[..., ArmOutcome] | None = None,
 ) -> ArmOutcome:
     """Compile once, freeze, load, bind, execute on a *fresh* case, then check.
 
@@ -592,8 +598,8 @@ def execute_case(
     """
     if frozen is not None and any((mutation, wrong_index)):
         raise ValueError("frozen execution cannot apply training/mutation controls per case")
-    if frozen is not None and arm != "A8":
-        raise ValueError("A8 owns the frozen compiled-package execution path")
+    if frozen is not None and arm not in {"A4", "A8"}:
+        raise ValueError("only frozen authored/compiled-package arms own this execution path")
     from contextlib import nullcontext
 
     with nullcontext(telemetry_sink) if telemetry_sink is not None else preserve_telemetry(model) as telemetry:
@@ -626,11 +632,12 @@ def execute_case(
             outcome.tool = _tool_measurements(audit)
             return outcome
 
-        world = fresh_world(key, seed)
+        world = prepared_world if prepared_world is not None else fresh_world(key, seed)
         audit = Audit()
-        initial = snapshot(world)
+        initial = copy.deepcopy(prepared_initial) if prepared_initial is not None else snapshot(world)
         req = request if request is not None else default_request(world)
-        inputs: dict[str, Any] = {"email": f"case{seed}@x.com", "request": req}
+        inputs: dict[str, Any] = copy.deepcopy(prepared_inputs) if prepared_inputs is not None else {
+            "email": f"case{seed}@x.com", "request": req}
         host = authority if authority is not None else EffectAuthority()
         note = "" if key != "w2" else (W2_GUARDED_NOTE if infer_guards else W2_NOTE)
 
@@ -743,7 +750,11 @@ def execute_case(
                 budget=budget if budget is not None else RunBudget(),
             )
             if context_hook is not None:
-                context_hook(ctx)
+                signatures = frozen.loaded.ir.signatures if frozen is not None else None
+                try:
+                    context_hook(ctx, signatures)
+                except TypeError:
+                    context_hook(ctx)
             status = bound.tick(ctx)
             runtime_seconds = max(time.perf_counter() - started, 0)
             final_state = dict(ctx.blackboard)
@@ -776,6 +787,10 @@ def execute_case(
         abstained = status is Status.ABSTAINED
 
         # 4) judge with the independent checker (excluded from runtime latency).
+        if outcome_adapter is not None:
+            return finish(outcome_adapter(
+                world=world, inputs=inputs, initial=initial, audit=audit, ctx=ctx, status=status,
+                retained_artifact=retained, note=note))
         label = truth_for(world)
         if rollback_on_violation and audit.attempted:
             final_state.pop("cancellation", None)

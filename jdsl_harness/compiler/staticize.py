@@ -286,14 +286,20 @@ def _bind_selection_leaves(ir: BehaviorIR) -> None:
     for node in ir.walk():
         if not isinstance(node, IRAction):
             continue
+        def visit(spec: Any) -> None:
+            if isinstance(spec, dict):
+                if set(spec) == {"ref"}:
+                    ref = str(spec["ref"])
+                    for match in _INDEXED_CONSUMER.finditer(ref):
+                        uses.setdefault(match.group(1), set()).add(ref)
+                    return
+                for item in spec.values():
+                    visit(item)
+            elif isinstance(spec, list):
+                for item in spec:
+                    visit(item)
         for spec in node.arguments.values():
-            if not isinstance(spec, dict) or "ref" not in spec:
-                continue
-            ref = str(spec["ref"])
-            for match in _INDEXED_CONSUMER.finditer(ref):
-                # keep the whole path: the collection is everything before the
-                # bracket, and a nested use (`groups[0].items[$i]`) needs its prefix
-                uses.setdefault(match.group(1), set()).add(ref)
+            visit(spec)
     for node in ir.walk():
         if not isinstance(node, IRPredict):
             continue
@@ -308,6 +314,14 @@ def _bind_selection_leaves(ir: BehaviorIR) -> None:
             for match in _INDEXED_CONSUMER.finditer(path):
                 if match.group(1) == sig.output.name:
                     collections.add(path[:match.start()])
+        if len(collections) > 1 and len(sig.inputs) == 2 and "request" in sig.inputs:
+            declared_sources = {spec.source for name, spec in sig.inputs.items() if name != "request"}
+            if len(declared_sources) == 1:
+                source = next(iter(declared_sources))
+                matches = {collection for collection in collections
+                           if collection == source or collection.startswith(source + ".")}
+                if len(matches) == 1:
+                    collections = matches
         if len(collections) != 1:
             continue        # ambiguous or unused: do not guess a bound
         sig.context_policy.setdefault("bound_to", collections.pop())

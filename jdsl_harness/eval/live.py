@@ -156,8 +156,8 @@ def estimated_ceiling(document: Mapping[str, Any], families: Sequence[Any], sour
     steps = document["step_limit"]
     plans = {
         "A0": (("frontier", steps),),
-        "A1": (("frontier", steps), ("small", steps)),
-        "A2": (("frontier", steps), ("small", steps)),
+        "A1": (("small", 2 * steps),),
+        "A2": (("small", 2 * steps),),
         "A4": (("small", steps),),
         "A5": (("small", steps),),
         "A8": (("small", steps),),
@@ -235,7 +235,7 @@ def estimated_ceiling(document: Mapping[str, Any], families: Sequence[Any], sour
         "within_logical_call_cap": calls + teacher_calls <= document.get("max_provider_calls", 0),
         "pricebook_source": PRICE_SOURCE_REFERENCE,
         "assumptions": [
-            "A0 frontier only; A1/A2 frontier driver plus up to step_limit small residual calls",
+            "A0 frontier only; A1/A2 small driver plus up to step_limit small residual calls",
             "up to step_limit small residual calls for A4/A5/A8",
             "two teacher calls per family; A4 human construction excluded from provider reserve",
             "five transport attempts for every logical call; no cached-token discount assumed",

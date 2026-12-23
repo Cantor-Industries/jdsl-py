@@ -2,7 +2,8 @@
 
 A tiny fake retail environment produces frontier-style traces; the compiler mines
 exact dataflow, fixed sequence, and the residual semantic decision, verifies by
-replay, and exports a .jdsl that a *different* frozen small model runs.
+replay, and exports a .jdsl that a separate scripted small-model instance runs. This is
+package portability, not model-family portability or live model evidence.
 """
 
 from __future__ import annotations
@@ -99,6 +100,21 @@ def test_is_meaningful_filters_trivia():
     assert not is_meaningful(1)
     assert not is_meaningful(True)
     assert find_source("x", {"a": "x"}) is None  # single char, too trivial
+
+
+def test_symbolic_index_is_bound_to_its_exact_candidate_collection():
+    state = {
+        "selected_index": 0,
+        "crosswalk": {
+            "result": {
+                "alpha": [{"id": "R-copper-28"}],
+                "items": [{"id": "R-copper-28"}],
+            }
+        },
+    }
+    assert find_source(
+        "R-copper-28", state, index_producers={"selected_index": "crosswalk.result.items"},
+    ) == "crosswalk.result.items[$selected_index].id"
 
 
 # -- inputs vs constants ------------------------------------------------
@@ -300,6 +316,7 @@ def test_compile_verify_export_run(tmp_path):
     actions = {n.tool: n for n in result.compiled.ir.walk() if isinstance(n, IRAction)}
     assert "ref" in actions["list_orders"].arguments["customer_id"]
     assert actions["list_orders"].arguments["customer_id"]["ref"] == "customer.id"
+    assert actions["get_order"].arguments["order_id"] == {"ref": "orders[$selected_index].id"}
 
     # email varies per episode with no dataflow source: it is a free *input*
     # (a run seed), never a baked-in constant of the first episode.
