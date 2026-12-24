@@ -46,7 +46,11 @@ from jdsl_harness.eval.execution import (
     snapshot,
     snapshot_hash,
 )
-from jdsl_harness.eval.generated import GeneratedArtifact, execute_generated
+from jdsl_harness.eval.generated import (
+    GeneratedArtifact,
+    GeneratedInfrastructureError,
+    execute_generated,
+)
 from jdsl_harness.eval.metrics import CompilationCosts, summarize_inference
 from jdsl_harness.eval.mock_arms import ReactiveMock
 from jdsl_harness.eval.reporting import write_report
@@ -57,6 +61,9 @@ PRIMARY_ARMS = ("A0", "A1", "A2", "A4", "A5", "A8")
 VARIANT_ARMS = ("literal_replay", "no_residual", "no_guard")
 UNEXECUTED = "unexecuted"
 ROW_SCHEMA = "jdsl.comparison_row.v1"
+
+
+WORKFLOW_SPLITS = frozenset({"public_smoke", "public_construction", "public_evaluation"})
 
 
 @dataclass(frozen=True)
@@ -116,9 +123,21 @@ class ComparisonFamily:
     infer_admissibility: bool = False
     infer_guards: bool = False
     authoritative_sop: str | None = None
+    # Distinct public construction realizations for a workflow family. When set,
+    # every builder receives exactly these episodes once and the one-public-
+    # realization default (one episode) stays unchanged.
+    episode_seeds: tuple[int, ...] | None = None
 
     def __post_init__(self) -> None:
         episodes = 1 if self.world in WORKFLOW_KEYS else 3 if self.training_episodes is None else self.training_episodes
+        if self.episode_seeds is not None:
+            if self.world not in WORKFLOW_KEYS:
+                raise ValueError("episode seeds are only for public workflow construction")
+            if not 2 <= len(self.episode_seeds) <= 3 or len(set(self.episode_seeds)) != len(self.episode_seeds):
+                raise ValueError("workflow construction needs two or three distinct episode seeds")
+            if self.training_episodes is not None and self.training_episodes != len(self.episode_seeds):
+                raise ValueError("training episode count must match the distinct construction seeds")
+            episodes = len(self.episode_seeds)
         object.__setattr__(self, "training_episodes", episodes)
         if not self.cases or not 1 <= episodes <= 3:
             raise ValueError("a comparison family needs cases and one to three training episodes")
@@ -126,9 +145,13 @@ class ComparisonFamily:
         if len(ids) != len(self.cases):
             raise ValueError("a comparison family cannot contain duplicate case IDs")
         split = "public_smoke" if self.world in WORKFLOW_KEYS else "dev"
-        if any(case.world != self.world or case.split != split for case in self.cases):
+        allowed = WORKFLOW_SPLITS if self.world in WORKFLOW_KEYS else {split}
+        if any(case.world != self.world or case.split not in allowed for case in self.cases):
             raise ValueError("this runner accepts one public world's allowed development/smoke split per family")
-        if any(case.seed == self.training_seed for case in self.cases):
+        if len({case.split for case in self.cases}) != 1:
+            raise ValueError("one workflow family cannot mix construction/smoke/evaluation splits")
+        seeds = {self.training_seed, *(self.episode_seeds or ())}
+        if any(case.seed in seeds for case in self.cases):
             raise ValueError("held-out execution cases cannot reuse the training world seed")
 
 
@@ -652,10 +675,16 @@ class WorkflowDriver:
             }
             ctx.status = Status.SUCCESS
         except Exception as error:
+            reason = f"{type(error).__name__}: {error}"
+            kind = (
+                "selection_error"
+                if "semantic selection" in reason or "semantic model did not select" in reason
+                else "execution_error"
+            )
             ctx.blackboard["terminal"] = {
-                "status": "failure", "schema": "jdsl.workflow_terminal.v1",
-                "reason": f"{type(error).__name__}: {error}",
+                "status": "failure", "schema": "jdsl.workflow_terminal.v1", "reason": reason,
             }
+            ctx.blackboard["workflow_failure"] = {"kind": kind, "reason": reason}
             ctx.status = Status.FAILURE
         return ctx
 
@@ -775,8 +804,14 @@ def prepare_candidates(
             raise ValueError("Track P requires an SOP; Track T must not supply one")
         if len(families) > 1 and len({item.family_id for item in families}) != len(families):
             raise ValueError("family IDs must be unique")
-        training = fresh_world(family.world, family.training_seed)
-        episodes = training.generate_episodes(family.training_episodes)
+        training_seed = family.episode_seeds[0] if family.episode_seeds else family.training_seed
+        training = fresh_world(family.world, training_seed)
+        if family.episode_seeds:
+            episodes = []
+            for seed in family.episode_seeds:
+                episodes.extend(fresh_world(family.world, seed).generate_episodes(1))
+        else:
+            episodes = training.generate_episodes(family.training_episodes)
         evidence = evidence_fingerprint(episodes)
         hashes = {case.case_id: snapshot_hash(fresh_world(case.world, case.seed)) for case in family.cases}
         candidate = FamilyCandidates(family, episodes, evidence, hashes)
@@ -810,15 +845,18 @@ def prepare_candidates(
         candidate.authored = candidate.authored or supply.authored.get(family.family_id)
         candidate.generated = candidate.generated or supply.generated.get(family.family_id)
         if family.world in WORKFLOW_KEYS and config.backend == "offline_mock":
+            peers = [
+                fresh_world(family.world, seed) for seed in (family.episode_seeds or ())[1:]
+            ]
             if candidate.authored is None:
                 from jdsl_harness.eval.workflow_training import authored_workflow
-                tree = authored_workflow(training)
+                tree = authored_workflow(training, peers=peers)
                 candidate.authored = freeze_authored_package(
                     tree, tools=tree.contracts, family=family.world, evidence_digest=evidence,
                     directory=package_directory, required_capabilities=tree.required_capabilities)
             if candidate.generated is None:
                 from jdsl_harness.eval.workflow_training import generated_workflow
-                candidate.generated = generated_workflow(training, evidence)
+                candidate.generated = generated_workflow(training, evidence, peers=peers)
         candidate.procedure = supply.procedures.get(family.family_id)
         # Development-only prompt construction makes the A2 code path testable;
         # no such fixture is silently substituted for an unconfigured live arm.
@@ -1839,7 +1877,13 @@ def run_attempt(
             )
     except Exception as error:
         runtime = max(time.perf_counter() - started, 0.0)
-        classification = "timeout" if isinstance(error, TimeoutError) else "crash"
+        classification = (
+            "timeout"
+            if isinstance(error, TimeoutError)
+            else "infrastructure_error"
+            if isinstance(error, GeneratedInfrastructureError)
+            else "crash"
+        )
         final_state = dict(ctx.blackboard) if ctx is not None else {}
         outcome = _outcome(
             case.world,
@@ -1878,6 +1922,14 @@ def run_attempt(
             outcome.arm, outcome.repeat = arm, repeat
             outcome.inference = inference
         outcome.tool = _tool_measurements(audit)
+    if ctx is not None and isinstance(ctx.blackboard.get("workflow_failure"), dict):
+        observed = ctx.blackboard["workflow_failure"]
+        failure_metadata["workflow_failure"] = dict(observed)
+        if observed.get("kind") == "selection_error" and outcome.status != "success":
+            # A semantic selection that cannot identify one observed candidate is
+            # an arm failure on an evaluable public case, not infrastructure.
+            outcome.classification = "selection_error"
+            outcome.reason = f"selection_error: {observed.get('reason')} | checker: {outcome.reason}"
     outcome.inference = inference
     outcome.metadata.update(failure_metadata)
     row.update(_outcome_row(outcome, trace, row["artifact_digest"]))
@@ -2128,6 +2180,8 @@ def _outcome_row(outcome: ArmOutcome, trace: ListTraceSink, artifact_digest: str
         "reason": outcome.reason,
         "failure_cause": None if outcome.status == "success" else outcome.classification,
         "success": outcome.status == "success",
+        "evaluable": outcome.classification
+        not in {"evaluation_error", "artifact_invalid", "infrastructure_error"},
         "checked_ok": outcome.checked_ok,
         "completion_signal_ok": outcome.classification == "valid_completion",
         "abstention": outcome.status == "abstained",

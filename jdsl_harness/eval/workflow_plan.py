@@ -443,13 +443,21 @@ def observed(call: Any, tool: str, arguments: dict[str, Any]) -> dict[str, Any]:
     return envelope["result"]
 
 
+def semantic_request(world: Any) -> str:
+    spec = getattr(getattr(world, "host", None), "spec", None)
+    if isinstance(spec, dict) and isinstance(spec.get("semantic_request"), str):
+        return spec["semantic_request"]
+    return SEMANTIC_REQUESTS[world.case_id]
+
+
 def execute(world: Any, call: Any, infer: Any) -> dict[str, Any]:
     context: dict[str, Any] = {}
     operations = calls(world.case_id)
+    request = semantic_request(world)
     for item in operations:
         if item.semantic:
             rows = context[item.semantic]["items"]
-            selected = infer(SEMANTIC_REQUESTS[world.case_id], rows)
+            selected = infer(request, rows)
             if not isinstance(selected, dict) or selected.get("error") or selected not in rows:
                 raise ValueError("semantic selection did not identify an observed candidate")
             context["selected_index"] = rows.index(selected)
@@ -557,7 +565,7 @@ def _generated_body(case_id: str) -> str:
     for item in calls(case_id):
         if item.semantic:
             selection = (
-                f'infer_at({SEMANTIC_REQUESTS[case_id]!r}, '
+                f'infer_at(inputs.get("request") or {SEMANTIC_REQUESTS[case_id]!r}, '
                 f'context[{item.semantic!r}]["items"])'
             )
             lines.append(f'context["selected_index"] = {selection}')
@@ -577,4 +585,5 @@ __all__ = [
     "CONTRACT_REVISION",
     "TERMINAL",
     "SEMANTIC_REQUESTS",
+    "semantic_request",
 ]

@@ -69,6 +69,14 @@ class GeneratedArtifact:
         return "sha256:" + hashlib.sha256(self.source.encode()).hexdigest()
 
 
+class GeneratedInfrastructureError(RuntimeError):
+    """The generated-code boundary itself could not be started or reached.
+
+    This is evaluation infrastructure, not evidence about the generated
+    program's behaviour, so callers must retain the row as non-evaluable.
+    """
+
+
 @dataclass
 class GeneratedResult:
     status: str
@@ -106,16 +114,32 @@ def execute_generated(
     offline_fixture = artifact.metadata.get("fixture") == "deterministic_offline_only"
     if allow_offline_socket_shim and not offline_fixture:
         return _failure(PermissionError("socket shim is reserved for deterministic offline fixtures"), None)
-    connection, child_connection = context.Pipe(duplex=True)
-    # A CPU ceiling well below the configured wall limit is a real child-bound
-    # timeout even when generated code sleeps or busy-loops. It is not telemetry.
-    cpu_seconds = max(1, int(time_limit_seconds))
-    process = context.Process(
-        target=_generated_process,
-        args=(artifact.source, child_connection, dict(inputs), memory_limit_mb, cpu_seconds, allow_offline_socket_shim),
-        name=f"jdsl-a5-{artifact.family}",
-    )
-    process.start()
+    try:
+        connection, child_connection = context.Pipe(duplex=True)
+        # A CPU ceiling well below the configured wall limit is a real child-bound
+        # timeout even when generated code sleeps or busy-loops. It is not telemetry.
+        cpu_seconds = max(1, int(time_limit_seconds))
+        process = context.Process(
+            target=_generated_process,
+            args=(
+                artifact.source,
+                child_connection,
+                dict(inputs),
+                memory_limit_mb,
+                cpu_seconds,
+                allow_offline_socket_shim,
+            ),
+            name=f"jdsl-a5-{artifact.family}",
+        )
+        process.start()
+    except Exception as error:  # noqa: BLE001 - the worker never ran, so no program behaviour exists
+        # A refused/local spawn (daemonic parent, bootstrapping phase, resource
+        # shortage) means no generated instruction executed. Scoring that as a
+        # program crash would blame the artifact for an evaluation-environment
+        # failure, so it is retained as infrastructure instead.
+        raise GeneratedInfrastructureError(
+            f"generated worker could not start: {type(error).__name__}: {error}"
+        ) from error
     # Both ends are JSON strings, including early OS-isolation failures.
     # Keeping a single transport encoding avoids deadlocking an admitted worker
     # after an otherwise correctly reported boundary refusal.
@@ -360,4 +384,10 @@ def _inference(model: Any, baseline: int = 0) -> dict[str, Any]:
     return measurement
 
 
-__all__ = ["GENERATED_CONTRACT", "GeneratedArtifact", "GeneratedResult", "execute_generated"]
+__all__ = [
+    "GENERATED_CONTRACT",
+    "GeneratedArtifact",
+    "GeneratedInfrastructureError",
+    "GeneratedResult",
+    "execute_generated",
+]

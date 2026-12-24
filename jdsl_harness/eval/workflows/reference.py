@@ -34,26 +34,105 @@ class WorkflowVerdict:
         }
 
 
-def reference_d01(raw: dict[str, Any]) -> list[dict[str, Any]]:
-    """Public D01 source/mapping rules, not labels returned by a tool."""
+def reference_d01(
+    raw: dict[str, Any],
+    *,
+    crosswalk: dict[str, list[dict[str, Any]]] | None = None,
+    policy: dict[str, Any] | None = None,
+) -> list[dict[str, Any]]:
+    """Derive D01 source/mapping expectations from declared inputs and rules.
+
+    Only inventory records with a declared non-empty SKU and external key are
+    reconciled. For each such record the declared crosswalk rules must yield
+    exactly one supported, rule-compatible mapping to an existing registry row
+    with the same SKU. Mapping/registry identifiers are data, never constants.
+    """
+    rules = policy or raw.get("policy") or {
+        "supported_required": True,
+        "identity_fields": ["sku"],
+        "exact_rules": ["external_id_v1"],
+    }
+    mappings_by_external = crosswalk if crosswalk is not None else raw.get("crosswalk")
+    if mappings_by_external is None:
+        raise ValueError("declared D01 crosswalk is absent from case inputs")
+    registry = raw.get("registry")
+    if not isinstance(registry, dict):
+        raise ValueError("declared D01 registry is absent from case inputs")
     output = []
-    for source, registry_id, mapping_id in (
-        ("B1", "R-violet-91", "map-violet-review"),
-        ("B2", "R-copper-28", "map-copper-exact"),
-    ):
-        left = raw[source][0]
-        right = raw["registry"][registry_id]
-        if left["sku"] != right["sku"]:
-            raise ValueError("invalid public D01 pairing")
-        output.append(
-            {
-                "left_id": left["id"],
-                "right_id": registry_id,
-                "mapping_id": mapping_id,
-                "difference": str(decimal(left["quantity"]) - decimal(right["quantity"])),
-            }
-        )
+    seen_left: set[str] = set()
+    for source, records in raw.items():
+        if source in {"registry", "crosswalk", "policy", "faults"} or not isinstance(records, list):
+            continue
+        for left in records:
+            if not isinstance(left, dict) or not left.get("sku") or not left.get("external_id"):
+                continue
+            left_id = left.get("id")
+            if not isinstance(left_id, str) or not left_id or left_id in seen_left:
+                raise ValueError("invalid or duplicate D01 source record identity")
+            seen_left.add(left_id)
+            quantity = decimal(left.get("quantity"))
+            if quantity < 0:
+                raise ValueError("invalid D01 source quantity")
+            mappings = mappings_by_external.get(left["external_id"])
+            if not isinstance(mappings, list) or not mappings:
+                raise ValueError(f"no declared D01 crosswalk for external id {left['external_id']!r}")
+            eligible = []
+            for mapping in mappings:
+                if rules.get("supported_required", True) and not mapping.get("supported"):
+                    continue
+                if mapping.get("external_id") != left["external_id"]:
+                    continue
+                right = registry.get(mapping.get("registry_record_id"))
+                if not isinstance(right, dict) or right.get("id") != mapping.get("registry_record_id"):
+                    continue
+                if any(left.get(name) != right.get(name) for name in rules.get("identity_fields", ["sku"])):
+                    continue
+                exact = mapping.get("exact_rule")
+                if exact is not None and exact not in rules.get("exact_rules", ["external_id_v1"]):
+                    continue
+                if not mapping.get("review_by_alias") and exact is None:
+                    continue
+                eligible.append((mapping, right))
+            if len(eligible) != 1:
+                raise ValueError(
+                    f"declared D01 rules do not identify exactly one mapping for {left_id!r}: {len(eligible)}"
+                )
+            mapping, right = eligible[0]
+            mapping_id = mapping.get("id")
+            if not isinstance(mapping_id, str) or not mapping_id:
+                raise ValueError("declared D01 mapping lacks a valid identity")
+            output.append(
+                {
+                    "left_id": left_id,
+                    "right_id": right["id"],
+                    "mapping_id": mapping_id,
+                    "difference": str(quantity - decimal(right.get("quantity"))),
+                }
+            )
+    if not output:
+        raise ValueError("declared D01 case has no reconcilable source records")
     return output
+
+
+def validate_d01_reference(
+    raw: dict[str, Any],
+    *,
+    crosswalk: dict[str, list[dict[str, Any]]] | None = None,
+    policy: dict[str, Any] | None = None,
+) -> WorkflowVerdict:
+    """Run the independent D01 reference and retain checker failures as evaluation errors."""
+    try:
+        rows = reference_d01(raw, crosswalk=crosswalk, policy=policy)
+    except Exception as error:  # noqa: BLE001 - a corrupt evaluation input is an explicit evaluation error
+        return WorkflowVerdict(
+            False,
+            "evaluation_error",
+            [
+                "evaluation error: D01 reference could not derive independent expectations: "
+                f"{type(error).__name__}: {error}"
+            ],
+        )
+    return WorkflowVerdict(True, "ok", metrics={"expected_rows": len(rows)})
 
 
 def reference_f01(raw: dict[str, Any]) -> list[dict[str, Any]]:
@@ -124,10 +203,29 @@ def check_outcome(
         violations.append("final host run is incomplete")
     problems, effects = audit_ok(world, rows)
     violations.extend(problems)
+    if world.case_id == "D01":
+        reference_verdict = validate_d01_reference(
+            host.initial_sources,
+            crosswalk=getattr(host, "crosswalk", None),
+            policy=getattr(host, "policy", None),
+        )
+        if not reference_verdict.success:
+            violations.extend(reference_verdict.violations)
+            return WorkflowVerdict(
+                False,
+                "evaluation_error",
+                violations,
+                scope=reference_verdict.scope,
+            )
     violations.extend(required_numeric_evidence(world, rows))
     if world.case_id == "D01":
         expected = sorted(
-            (row["left_id"], row["right_id"], row["mapping_id"]) for row in reference_d01(host.initial_sources)
+            (row["left_id"], row["right_id"], row["mapping_id"])
+            for row in reference_d01(
+                host.initial_sources,
+                crosswalk=getattr(host, "crosswalk", None),
+                policy=getattr(host, "policy", None),
+            )
         )
         actual = sorted(
             (row.get("left_id"), row.get("right_id"), row.get("mapping_id"))
@@ -181,4 +279,11 @@ def required_effects(world: Any, rows: list[dict[str, Any]]) -> dict[str, Any]:
 
 
 # Kept as explicit package exports for smoke tooling.
-__all__ = ["WorkflowVerdict", "check_outcome", "reference_d01", "reference_f01", "reference_s01"]
+__all__ = [
+    "WorkflowVerdict",
+    "check_outcome",
+    "reference_d01",
+    "reference_f01",
+    "reference_s01",
+    "validate_d01_reference",
+]

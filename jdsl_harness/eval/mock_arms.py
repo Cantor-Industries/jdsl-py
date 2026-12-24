@@ -130,10 +130,16 @@ def _select(request, rows):
         pending = [row for row in rows if row.get("status") == "pending"]
         if len(pending) == 1:
             return pending[0]
+    fields = ("subject", "business_alias", "business_context", "channel")
+    matches = []
     for row in rows:
-        if any(row.get(field, "").lower() in request for field in
-               ("subject", "business_alias", "business_context", "channel")):
-            return row
+        values = (row.get(field) for field in fields)
+        if any(isinstance(value, str) and value.strip() and value.strip().lower() in request for value in values):
+            matches.append(row)
+    if len(matches) == 1:
+        return matches[0]
+    if matches:
+        return None
     digits = [int(word.strip(".,")) for word in request.split() if word.strip(".,").isdigit()]
     if digits and 0 <= digits[-1] < len(rows):
         return rows[digits[-1]]

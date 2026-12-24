@@ -12,6 +12,7 @@ from typing import Any
 from jdsl import EventKind, ListTraceSink, TraceEvent, segment_episodes
 from jdsl_harness.eval.generated import GeneratedArtifact
 from jdsl_harness.eval.workflow_plan import Operation, authored_tree, calls, execute, generated_source
+from jdsl_harness.eval.workflows.contracts import digest
 
 SEMANTIC_STORE = {"D01": "crosswalk-0", "F01": "accounts", "S01": "datasets"}
 
@@ -95,16 +96,51 @@ class _FixtureCapture:
         return segment_episodes(self.sink.events)
 
 
-def authored_workflow(world: Any) -> Any:
+def construction_records(world: Any, peers: Any = ()) -> list[dict[str, Any]]:
+    """Bind every shared construction case into the one frozen artifact.
+
+    The package/source is still the single reviewed route; this only records the
+    exact construction states it was built from and refuses a builder input that
+    silently departs from that route.
+    """
+    worlds = [world, *(peers or ())]
+    from jdsl_harness.eval.workflow_plan import calls
+
+    declared = [(item.tool, item.store) for item in calls(world.case_id)]
+    records = []
+    for item in worlds:
+        if item.key != world.key or item.case_id != world.case_id:
+            raise ValueError("a constructed artifact may only be built from one workflow family")
+        if [(entry.tool, entry.store) for entry in calls(item.case_id)] != declared:
+            raise ValueError("shared construction cases departed from the public route")
+        records.append(
+            {
+                "episode_seed": item.seed,
+                "request": item.request_for(),
+                "case_digest": digest(item.initial_snapshot()),
+            }
+        )
+    return records
+
+
+def authored_workflow(world: Any, *, peers: Any = ()) -> Any:
+    construction_records(world, peers)  # fail closed if a construction case departs from the shared route
     return authored_tree(world)
 
 
-def generated_workflow(world: Any, evidence_digest: str) -> GeneratedArtifact:
+def generated_workflow(world: Any, evidence_digest: str, *, peers: Any = ()) -> GeneratedArtifact:
     return GeneratedArtifact(
         family=world.key, source=generated_source(world.case_id), evidence_digest=evidence_digest,
         metadata={"fixture": "deterministic_offline_only", "public_smoke": True,
-                  "transport_boundary": "offline_socket_shim_not_process_isolation_proof"},
+                  "transport_boundary": "offline_socket_shim_not_process_isolation_proof",
+                  "construction_cases": construction_records(world, peers)},
     )
 
 
-__all__ = ["authored_workflow", "capture_fixture_episodes", "generated_workflow", "SEMANTIC_STORE"]
+__all__ = [
+    "SEMANTIC_STORE",
+    "authored_workflow",
+    "capture_fixture_episodes",
+    "construction_records",
+    "generated_workflow",
+]
