@@ -133,7 +133,10 @@ def normalize_episode(episode: Episode, *, canonical: dict[str, str] | None = No
             arguments = dict(e.payload.get("arguments", {}) or {})
             producers = {name: index_producers.get(name) for name in known_indexes} if known_indexes else None
             lineage = {
-                key: find_source(value, env, index_producers=producers)
+                key: find_source(
+                    value, env, index_producers=producers,
+                    allow_containers=isinstance(value, (dict, list)),
+                )
                 for key, value in arguments.items()
             }
             step = NormStep(index=index, logical_tool=logical, host_tool=host,

@@ -17,9 +17,24 @@ from jdsl_harness.eval.workflows.contracts import ContractHost, ToolError, decim
 
 class D01Host(ContractHost):
     case_id = "D01"
+    # The original single-realization fixture keeps its retained snapshot bytes.
+    # A distinct case binds its public sources, registry, ordered crosswalk,
+    # policy and faults into the paired initial-state identity.
+    snapshot_includes_case = False
 
-    def __init__(self) -> None:
+    def __init__(self, *, spec: dict[str, Any] | None = None) -> None:
         super().__init__()
+        self.spec = spec
+        self.faults: list[dict[str, Any]] = []
+        self.policy: dict[str, Any] = {
+            "supported_required": True,
+            "identity_fields": ["sku"],
+            "exact_rules": ["external_id_v1"],
+            "revision": "reconciliation-policy.v1",
+        }
+        if spec is not None:
+            self._init_variant(spec)
+            return
         self.state: dict[str, Any] = {
             "sources": {
                 "B1": [
@@ -114,6 +129,33 @@ class D01Host(ContractHost):
         self.run: dict[str, Any] | None = None
         self.initial_sources = copy.deepcopy(self.state["sources"])
         self.initial_sources["registry"] = copy.deepcopy(self.state["registry"])
+
+    def _init_variant(self, spec: dict[str, Any]) -> None:
+        self.snapshot_includes_case = True
+        self.state = {
+            "sources": copy.deepcopy(spec["sources"]),
+            "registry": copy.deepcopy(spec["registry"]),
+            "effects": {"matches": [], "exceptions": [], "commit_ids": [], "publications": []},
+        }
+        self.batches = {
+            "batch-delta": {"kind": "inventory_delta", "manifest": "manifest-delta", "source": "B1"},
+            "batch-warehouse": {"kind": "warehouse_delta", "manifest": "manifest-warehouse", "source": "B2"},
+            "delivery-delta": {"kind": "inventory_delta", "manifest": "manifest-delivery-delta", "source": "D1"},
+            "delivery-warehouse": {
+                "kind": "inventory_delta",
+                "manifest": "manifest-delivery-warehouse",
+                "source": "D2",
+            },
+        }
+        self.crosswalk = copy.deepcopy(spec["crosswalk"])
+        self.faults = copy.deepcopy(spec.get("faults", []))
+        if spec.get("policy"):
+            self.policy = copy.deepcopy(spec["policy"])
+        self.run = None
+        self.initial_sources = copy.deepcopy(self.state["sources"])
+        self.initial_sources["registry"] = copy.deepcopy(self.state["registry"])
+        self.initial_sources["policy"] = copy.deepcopy(self.policy)
+        self.initial_sources["faults"] = copy.deepcopy(self.faults)
 
     def extra_outcome_check(self, rows: list[dict[str, Any]]) -> list[str]:
         return []
@@ -291,6 +333,15 @@ class D01Host(ContractHost):
             "case_id": self.case_id,
             "run": copy.deepcopy(self.run),
             "effects": copy.deepcopy(self.state["effects"]),
+        }
+
+    def case_snapshot(self) -> dict[str, Any]:
+        return {
+            "sources": copy.deepcopy(self.state["sources"]),
+            "registry": copy.deepcopy(self.state["registry"]),
+            "crosswalk_ordered": copy.deepcopy(self.crosswalk),
+            "policy": copy.deepcopy(self.policy),
+            "faults": copy.deepcopy(self.faults),
         }
 
     def create_run(self, contract_revision: str) -> dict[str, Any]:
@@ -570,9 +621,14 @@ class D01(WorkflowWorld):
     key = "d01"
 
     def _make_host(self) -> D01Host:
-        return D01Host()
+        from jdsl_harness.eval.workflows.d01_variation import variant_for_seed, variant_payload
+
+        spec = variant_for_seed(getattr(self, "_spec_seed", self.seed))
+        return D01Host(spec=variant_payload(spec) if spec is not None else None)
 
     def _request(self) -> str:
+        if self.host.spec is not None:
+            return self.host.spec["request"]
         return "Reconcile both September inventory batches; review the September stock intake operations event."
 
     def _label(self) -> WorkflowLabel:
@@ -590,8 +646,37 @@ class D01(WorkflowWorld):
             },
         )
 
-    def __init__(self, seed: int = 1) -> None:
+    def __init__(self, seed: int = 1, *, variant_seed: int | None = None) -> None:
+        self._spec_seed = seed if variant_seed is None else variant_seed
         super().__init__(seed)
+
+    def residual_selection(self, candidates: Any) -> int:
+        if self.host.spec is None:
+            return super().residual_selection(candidates)
+        rows = candidates.get("items", []) if isinstance(candidates, dict) else candidates
+        alias = self.host.spec["alias"]
+        for index, row in enumerate(rows):
+            if row.get("business_alias") == alias and row.get("supported"):
+                return index
+        raise LookupError("declared public construction selection was not observable")
+
+    def generate_episodes(self, n: int = 3, capture_id: str | None = None) -> list[Any]:
+        from jdsl_harness.eval.workflow_training import capture_fixture_episodes
+        from jdsl_harness.eval.workflows.d01_variation import CONSTRUCTION_SEEDS
+
+        if self.host.spec is None:
+            return capture_fixture_episodes(self, n, capture_id or self.case_id)
+        if n == 1:
+            return capture_fixture_episodes(self, 1, capture_id or f"{self.case_id}-{self._spec_seed}")
+        if n == len(CONSTRUCTION_SEEDS) and self._spec_seed == CONSTRUCTION_SEEDS[0]:
+            episodes: list[Any] = []
+            for seed in CONSTRUCTION_SEEDS:
+                world = self if seed == self._spec_seed else D01(seed)
+                episodes.extend(
+                    capture_fixture_episodes(world, 1, capture_id or f"{self.case_id}-{seed}")
+                )
+            return episodes
+        raise ValueError("one public realization cannot duplicate itself into independent episodes")
 
     def reference_plan(self, *, alternate: bool = False, episode: int = 0) -> list[dict[str, Any]]:
         raise NotImplementedError("D01 reference plans are generated by workflow_training")

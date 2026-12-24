@@ -67,7 +67,12 @@ class WorkflowWorld:
         return self.initial_snapshot()
 
     def initial_snapshot(self) -> dict[str, Any]:
-        return copy.deepcopy(self.initial_public)
+        data = copy.deepcopy(self.initial_public)
+        # A host that declares distinct per-case inputs binds them into the
+        # paired identity; single-realization fixtures keep their original bytes.
+        if getattr(self.host, "snapshot_includes_case", False) and hasattr(self.host, "case_snapshot"):
+            data.update(copy.deepcopy(self.host.case_snapshot()))
+        return data
 
     def final_snapshot(self) -> dict[str, Any]:
         return self.host.public_state()

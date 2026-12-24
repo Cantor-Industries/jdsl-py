@@ -23,18 +23,22 @@ def is_meaningful(value: Any) -> bool:
 
 
 def find_source(value: Any, state: dict[str, Any], *, max_depth: int = 6,
-                index_producers: dict[str, str | None] | None = None) -> str | None:
+                index_producers: dict[str, str | None] | None = None,
+                allow_containers: bool = False) -> str | None:
     """Return the best exact path, preferring a producer-bound index."""
-    if not is_meaningful(value):
+    if not is_meaningful(value) and not (allow_containers and isinstance(value, (dict, list)) and value):
         return None
-    paths = find_all_sources(value, state, max_depth=max_depth, index_producers=index_producers)
+    paths = find_all_sources(
+        value, state, max_depth=max_depth, index_producers=index_producers, allow_containers=allow_containers
+    )
     return paths[0] if paths else None
 
 
 def find_all_sources(value: Any, state: dict[str, Any], *, max_depth: int = 6,
-                     index_producers: dict[str, str | None] | None = None) -> list[str]:
+                     index_producers: dict[str, str | None] | None = None,
+                     allow_containers: bool = False) -> list[str]:
     """Return exact literal and symbolic paths, symbolic then shortest first."""
-    if not is_meaningful(value):
+    if not is_meaningful(value) and not (allow_containers and isinstance(value, (dict, list)) and value):
         return []
     declared = index_producers or {}
     indices = _indices(state)

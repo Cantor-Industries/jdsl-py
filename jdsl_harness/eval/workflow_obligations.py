@@ -199,7 +199,12 @@ def required_numeric_evidence(world: Any, rows: list[dict[str, Any]]) -> list[st
 
     if case in {"D01", "F01"}:
         reference = (
-            reference_d01(world.host.initial_sources) if case == "D01" else reference_f01(world.host.initial_sources)
+            reference_d01(
+                world.host.initial_sources,
+                crosswalk=getattr(world.host, "crosswalk", None),
+                policy=getattr(world.host, "policy", None),
+            )
+            if case == "D01" else reference_f01(world.host.initial_sources)
         )
         expected = {(row.get("left_id", row.get("subject_id")), row.get("right_id")) for row in reference}
         if case == "F01":

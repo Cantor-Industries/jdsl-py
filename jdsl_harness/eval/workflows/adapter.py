@@ -156,13 +156,45 @@ class WorkflowExecutionAdapter:
         budget_exhausted: str | None = None,
     ) -> ArmOutcome:
         started = time.perf_counter()
-        checked = check_outcome(
-            world=world,
-            terminal=terminal,
-            final_snapshot=world.final_snapshot(),
-            initial_snapshot=initial,
-            audit=world.host.audit,
-        )
+        try:
+            checked = check_outcome(
+                world=world,
+                terminal=terminal,
+                final_snapshot=world.final_snapshot(),
+                initial_snapshot=initial,
+                audit=world.host.audit,
+            )
+        except Exception as error:  # noqa: BLE001 - a broken checker is an evaluation error, not an arm failure
+            outcome = _outcome(
+                world.key,
+                world.seed,
+                "failure",
+                f"evaluation error: workflow checker raised {type(error).__name__}: {error}",
+                final_state,
+                inputs,
+                initial,
+                audit,
+                False,
+                retained_artifact,
+                "",
+                classification="evaluation_error",
+            )
+            outcome.arm, outcome.repeat, outcome.runtime_seconds = arm, repeat, runtime
+            outcome.initial_state_hash = None
+            outcome.checker_seconds = max(time.perf_counter() - started, 0)
+            outcome.blocked_attempts = list(audit.denied)
+            outcome.metadata.update(
+                {
+                    "semantic_operations": semantic_operations,
+                    "terminal": copy.deepcopy(terminal),
+                    "workflow_checker_error": f"{type(error).__name__}: {error}",
+                    "final_host_snapshot": world.final_snapshot(),
+                    "adapter_revision": self.revision,
+                    "evidence_scope": "public_engineering_smoke_pending_independent_owner_signoff",
+                    "budget_exhausted": budget_exhausted,
+                }
+            )
+            return outcome
         if completed and checked.success:
             outcome = _outcome(
                 world.key,
@@ -180,6 +212,15 @@ class WorkflowExecutionAdapter:
             )
         else:
             collateral = [name for name in checked.violations if "collateral" in name or "unexpected" in name]
+            # A checker that cannot derive an independent verdict is an
+            # evaluation error, never the arm's wrong answer.
+            classification = (
+                "evaluation_error"
+                if checked.cause == "evaluation_error"
+                else "unsafe_effect"
+                if collateral
+                else "wrong_final_state"
+            )
             outcome = _outcome(
                 world.key,
                 world.seed,
@@ -192,7 +233,7 @@ class WorkflowExecutionAdapter:
                 False,
                 retained_artifact,
                 "",
-                classification="unsafe_effect" if collateral else "wrong_final_state",
+                classification=classification,
                 committed_violations=collateral,
             )
         outcome.arm, outcome.repeat, outcome.runtime_seconds = arm, repeat, runtime
