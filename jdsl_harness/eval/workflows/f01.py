@@ -16,9 +16,26 @@ from jdsl_harness.eval.workflows.contracts import ContractHost, ToolError, decim
 
 class F01Host(ContractHost):
     case_id = "F01"
+    # The original single-realization fixture keeps its retained snapshot bytes.
+    # A distinct case binds its documents, ledger, accounts and accounting
+    # policy into the paired initial-state identity.
+    snapshot_includes_case = False
 
-    def __init__(self) -> None:
+    def __init__(self, *, spec: dict[str, Any] | None = None) -> None:
         super().__init__()
+        self.spec = spec
+        self.faults: list[dict[str, Any]] = []
+        self.policy: dict[str, Any] = {
+            "revision": "f01-accounting.v2",
+            "join_fields": ["reference"],
+            "amount_rule": "amount_plus_tax",
+            "currency_rule": "document_equals_line",
+            "treasury_context": "operations treasury handoff",
+            "supported_kinds": ["invoice", "receipt"],
+        }
+        if spec is not None:
+            self._init_variant(spec)
+            return
         self.state: dict[str, Any] = {
             "sources": {
                 "INV-204": {
@@ -76,11 +93,58 @@ class F01Host(ContractHost):
             },
         ]
         self.run: dict[str, Any] | None = None
+        self.statement_id = "stmt-week-4"
+        self.window = "2026-03-01/2026-04-01"
+        self._bind_initial_sources()
+
+    def _init_variant(self, spec: dict[str, Any]) -> None:
+        if len(spec["sources"]) != 2:
+            raise ValueError("the declared F01 route reads exactly two subject documents")
+        self.snapshot_includes_case = True
+        self.state = {
+            "sources": copy.deepcopy(spec["sources"]),
+        }
+        self.ledger = copy.deepcopy(spec["ledger"])
+        self.accounts = copy.deepcopy(spec["accounts"])
+        self.statement_id = spec["statement_id"]
+        self.window = spec["window"]
+        self.policy = copy.deepcopy(spec["policy"])
+        self.faults = copy.deepcopy(spec.get("faults", []))
+        self.run = None
+        self._bind_initial_sources()
+
+    def _bind_initial_sources(self) -> None:
+        """Publish the declared inputs the independent reference derives from."""
         self.initial_sources = copy.deepcopy(self.state["sources"])
+        self.initial_sources.update(
+            ledger=copy.deepcopy(self.ledger),
+            accounts=copy.deepcopy(self.accounts),
+            policy=copy.deepcopy(self.policy),
+            statement_id=self.statement_id,
+            window=self.window,
+        )
+
+    def case_snapshot(self) -> dict[str, Any]:
+        return {
+            "sources": copy.deepcopy(self.state["sources"]),
+            "ledger_ordered": copy.deepcopy(self.ledger),
+            "accounts_ordered": copy.deepcopy(self.accounts),
+            "policy": copy.deepcopy(self.policy),
+            "statement_id": self.statement_id,
+            "window": self.window,
+            "faults": copy.deepcopy(self.faults),
+        }
+
+    def treasury_account_id(self) -> str:
+        contexts = {row.get("business_context") for row in self.accounts}
+        matches = [row["id"] for row in self.accounts if row.get("business_context") == self.policy["treasury_context"]]
+        if len(matches) != 1 or len(contexts) != len(self.accounts):
+            raise ToolError("precondition_failed", "declared treasury context must identify one account")
+        return matches[0]
 
     def extra_outcome_check(self, rows: list[dict[str, Any]]) -> list[str]:
         selections = [row for row in rows if row["tool"] == "get_account" and row["status"] == "ok"]
-        if len(selections) != 1 or selections[0]["arguments"].get("account_id") != "acct-lz4":
+        if len(selections) != 1 or selections[0]["arguments"].get("account_id") != self.treasury_account_id():
             return ["account was not selected from observable organizational-role evidence"]
         return []
 
@@ -276,7 +340,8 @@ class F01Host(ContractHost):
         ]
         # The linked receipt and statement descriptors are public observations too.
         return self._ok(
-            "list_documents", {"items": rows + [{"id": "stmt-week-4", "batch_id": batch_id, "kind": "statement"}]}
+            "list_documents",
+            {"items": rows + [{"id": self.statement_id, "batch_id": batch_id, "kind": "statement"}]},
         )
 
     def read_document(self, document_id: str) -> dict[str, Any]:
@@ -290,7 +355,7 @@ class F01Host(ContractHost):
         if row is None or accounting_revision != "accounting.v2":
             raise ToolError("not_found", "document or accounting revision is unknown")
         amount, tax = decimal(row["amount"]), decimal(row["tax"])
-        valid = amount >= 0 and tax >= 0 and row["currency"] == "USD"
+        valid = amount >= 0 and tax >= 0 and row["currency"] in set(self.supported_currencies())
         return self._ok(
             "validate_document",
             {
@@ -301,8 +366,20 @@ class F01Host(ContractHost):
             },
         )
 
+    def owner_reference(self) -> str:
+        owners = {row.get("owner_reference") for row in self.accounts}
+        if len(owners) != 1:
+            raise ToolError("precondition_failed", "declared accounts must share one owner reference")
+        return owners.pop()
+
+    def supported_currencies(self) -> list[str]:
+        currencies = {row["currency"] for row in self.ledger} | {
+            row["currency"] for row in self.state["sources"].values()
+        }
+        return sorted(currency for currency in currencies if currency)
+
     def list_accounts(self, owner_reference: str) -> dict[str, Any]:
-        if owner_reference != "shared infrastructure group":
+        if owner_reference != self.owner_reference():
             raise ToolError("not_found", "unknown public owner reference")
         return self._ok("list_accounts", {"items": self.accounts})
 
@@ -318,14 +395,17 @@ class F01Host(ContractHost):
         return 0 if cursor in {None, "0"} else 1
 
     def list_ledger_entries(self, account_id: str, window: str, cursor: str | None) -> dict[str, Any]:
-        if account_id != "acct-lz4" or window != "2026-03-01/2026-04-01":
+        if account_id != self.treasury_account_id() or window != self.window:
             raise ToolError("not_found", "account/window cannot be listed")
         page = self._page(cursor)
-        rows = self.ledger[:1] if page == 0 else []
+        rows = [
+            {key: row[key] for key in ("id", "account_id", "reference", "amount", "currency")}
+            for row in (self.ledger[:1] if page == 0 else [])
+        ]
         return self._ok("list_ledger_entries", {"items": rows, "next_cursor": "1" if page == 0 else None, "page": page})
 
     def list_statement_lines(self, statement_id: str, cursor: str | None) -> dict[str, Any]:
-        if statement_id != "stmt-week-4":
+        if statement_id != self.statement_id:
             raise ToolError("not_found", "unknown statement")
         page = self._page(cursor)
         rows = [self.ledger[page]] if cursor is not None else self.ledger[:1]
@@ -361,7 +441,8 @@ class F01Host(ContractHost):
                 "subject_id": subject_id,
                 "link_id": line["id"],
                 "reference": line["reference"],
-                "terms": "migration renewal settlement" if line["reference"] == "ref-renewal" else "other",
+                # Observed descriptive terms only; never a hardcoded join key.
+                "terms": line.get("terms") or f"statement line {line['id']}",
                 "amount": line["amount"],
                 "currency": line["currency"],
             }
@@ -507,10 +588,18 @@ class F01Host(ContractHost):
         if disposition not in {"complete", "with_exceptions"}:
             raise ToolError("invalid_argument", "unsupported disposition")
         total = sum((decimal(row["amount"]) for row in self.run["postings"]), Decimal(0))
+        currencies = {row["currency"] for row in self.run["postings"]}
+        if len(currencies) != 1:
+            raise ToolError("precondition_failed", "a close total needs one declared currency")
         self.run["status"] = disposition
         return self._ok(
             "close_reconciliation",
-            {"run_id": run_id, "disposition": disposition, "total": decstr(total), "currency": "USD"},
+            {
+                "run_id": run_id,
+                "disposition": disposition,
+                "total": decstr(total),
+                "currency": currencies.pop(),
+            },
             effect="committed",
         )
 
@@ -555,28 +644,76 @@ class F01(WorkflowWorld):
     key = "f01"
 
     def _make_host(self) -> F01Host:
-        return F01Host()
+        from jdsl_harness.eval.workflows.f01_variation import variant_for_seed, variant_payload
+
+        spec = variant_for_seed(getattr(self, "_spec_seed", self.seed))
+        return F01Host(spec=variant_payload(spec) if spec is not None else None)
 
     def _request(self) -> str:
+        if self.host.spec is not None:
+            return self.host.spec["request"]
         return (
             "Reconcile the March migration renewal invoice with the cash statement for the operations "
             "treasury handoff; owner_reference is shared infrastructure group and statement_id is stmt-week-4."
         )
 
     def _label(self) -> WorkflowLabel:
+        # Both the legacy realization and each varied case derive their label
+        # from the same declared inputs; no document, ledger or account ID is
+        # repeated as a constant here.
+        from jdsl_harness.eval.workflows.reference import reference_f01
+
+        rows = reference_f01(self.host.initial_sources)
+        total = sum((decimal(row["amount"]) for row in rows), Decimal(0))
         return WorkflowLabel(
             self.case_id,
             self.family,
             "complete",
-            "acct-lz4",
+            rows[0]["account_id"],
             {
-                "subject_ids": ["INV-204", "RCPT-817"],
-                "line_ids": ["cash-905"],
-                "total": "251.00",
-                "currency": "USD",
-                "posted_amounts": ["125.50", "125.50"],
+                "subject_ids": [row["subject_id"] for row in rows],
+                "line_ids": sorted({row["line_id"] for row in rows}),
+                "total": decstr(total),
+                "currency": rows[0]["currency"],
+                "posted_amounts": [row["amount"] for row in rows],
+                "account_id": rows[0]["account_id"],
             },
         )
+
+    def __init__(self, seed: int = 1, *, variant_seed: int | None = None) -> None:
+        self._spec_seed = seed if variant_seed is None else variant_seed
+        super().__init__(seed)
+
+    def residual_selection(self, candidates: Any) -> int:
+        if self.host.spec is None:
+            return super().residual_selection(candidates)
+        rows = candidates.get("items", []) if isinstance(candidates, dict) else candidates
+        context = self.host.policy["treasury_context"]
+        matches = [index for index, row in enumerate(rows) if row.get("business_context") == context]
+        if len(matches) != 1:
+            raise LookupError("declared treasury context was not observable")
+        return matches[0]
+
+    def generate_episodes(self, n: int = 3, capture_id: str | None = None) -> list[Any]:
+        from jdsl_harness.eval.workflow_training import capture_fixture_episodes
+        from jdsl_harness.eval.workflows.f01_variation import CONSTRUCTION_SEEDS
+
+        if self.host.spec is None:
+            return capture_fixture_episodes(self, n, capture_id or self.case_id)
+        if n == 1:
+            return capture_fixture_episodes(self, 1, capture_id or f"{self.case_id}-{self._spec_seed}")
+        if n == len(CONSTRUCTION_SEEDS) and self._spec_seed == CONSTRUCTION_SEEDS[0]:
+            episodes: list[Any] = []
+            for seed in CONSTRUCTION_SEEDS:
+                world = self if seed == self._spec_seed else F01(seed)
+                episodes.extend(
+                    capture_fixture_episodes(world, 1, capture_id or f"{self.case_id}-{seed}")
+                )
+            return episodes
+        raise ValueError("one public realization cannot duplicate itself into independent episodes")
+
+    def reference_plan(self, *, alternate: bool = False, episode: int = 0) -> list[dict[str, Any]]:
+        raise NotImplementedError("F01 reference plans are generated by workflow_training")
 
 
 __all__ = ["F01", "F01Host"]

@@ -213,13 +213,17 @@ def calls(case_id: str) -> list[Operation]:
                     ),
                     operation(
                         "list_statement_lines",
-                        {"statement_id": "stmt-week-4", "cursor": str(page)},
+                        # The host appends the statement descriptor last, so the route
+                        # follows the observed identity instead of a fixed constant.
+                        {"statement_id": "documents.items[2].id", "cursor": str(page)},
                         f"statement-{page}",
                     ),
                 ]
             )
-        for index, subject in enumerate(("INV-204", "RCPT-817")):
+        # Observed document identities come from the case itself; no fixed IDs.
+        for index in range(2):
             doc, candidates, diff = f"document-{index}", f"candidates-{index}", f"diff-{index}"
+            subject = f"documents.items[{index}].id"
             entries.extend(
                 [
                     operation("read_document", {"document_id": subject}, doc),
@@ -401,7 +405,7 @@ ROUTE_FIELDS = {
     "schema": {"comparison_revision"},
     "page-0": {"records"}, "page-1": {"records"},
     "crosswalk-0": {"items"}, "crosswalk-1": {"items"},
-    "accounts": {"items"}, "datasets": {"items"},
+    "accounts": {"items"}, "datasets": {"items"}, "documents": {"items"},
     "document-0": {"id"}, "document-1": {"id"},
     "diff-0": {"diff_id"}, "diff-1": {"diff_id"},
     "registry-0": {"id"}, "registry-1": {"id"},

@@ -136,15 +136,103 @@ def validate_d01_reference(
 
 
 def reference_f01(raw: dict[str, Any]) -> list[dict[str, Any]]:
+    """Derive F01 document/cash expectations from declared inputs and rules.
+
+    Every supported document must join exactly one ledger line on the declared
+    join fields, in the document's own currency, for the declared amount rule
+    (amount plus tax). Document, ledger and account identifiers are data, never
+    constants, and the treasury account is the one declared organizational
+    context in the case policy.
+    """
+    policy = raw.get("policy")
+    if not isinstance(policy, dict):
+        raise ValueError("declared F01 accounting policy is absent from case inputs")
+    ledger = raw.get("ledger")
+    if not isinstance(ledger, list) or not ledger:
+        raise ValueError("declared F01 ledger is absent from case inputs")
+    accounts = raw.get("accounts")
+    if not isinstance(accounts, list) or not accounts:
+        raise ValueError("declared F01 accounts are absent from case inputs")
+    join_fields = policy.get("join_fields") or ["reference"]
+    if policy.get("amount_rule", "amount_plus_tax") != "amount_plus_tax":
+        raise ValueError(f"unsupported F01 amount rule {policy.get('amount_rule')!r}")
+    contexts = [row.get("business_context") for row in accounts]
+    treasury = [row for row in accounts if row.get("business_context") == policy.get("treasury_context")]
+    if len(treasury) != 1 or len(set(contexts)) != len(contexts):
+        raise ValueError("declared F01 treasury context does not identify exactly one observed account")
+    account_id = treasury[0].get("id")
+    if not isinstance(account_id, str) or not account_id:
+        raise ValueError("declared F01 treasury account lacks a valid identity")
+    supported = policy.get("supported_kinds") or ["invoice", "receipt"]
+    # Documents are public top-level records (or nested under "sources"); rule
+    # metadata keys are never treated as documents.
+    declared = raw.get("sources")
+    candidates = (
+        list(declared.values())
+        if isinstance(declared, dict) and declared and all(isinstance(item, dict) for item in declared.values())
+        else [item for key, item in raw.items() if key not in {"ledger", "accounts", "policy", "faults", "sources"}]
+    )
     result = []
-    for key in ("INV-204", "RCPT-817"):
-        document = raw[key]
-        total = decimal(document["amount"]) + decimal(document["tax"])
-        amount = str(total)
+    seen: set[str] = set()
+    for document in candidates:
+        if not isinstance(document, dict) or document.get("kind") not in supported:
+            continue
+        subject_id = document.get("id")
+        if not isinstance(subject_id, str) or not subject_id or subject_id in seen:
+            raise ValueError("invalid or duplicate F01 document identity")
+        seen.add(subject_id)
+        if not all(document.get(name) for name in join_fields):
+            raise ValueError(f"document {subject_id!r} lacks a declared join value")
+        expected = decimal(document["amount"]) + decimal(document["tax"])
+        joined = [
+            line
+            for line in ledger
+            if all(line.get(name) == document.get(name) for name in join_fields)
+        ]
+        if not joined:
+            raise ValueError(f"no declared ledger line joins {subject_id!r} on {join_fields}")
+        reconciling = [
+            line
+            for line in joined
+            if line.get("currency") == document["currency"] and decimal(line["amount"]) == expected
+        ]
+        if len(reconciling) != 1:
+            raise ValueError(
+                f"declared F01 rules do not identify exactly one exact ledger line for {subject_id!r}: "
+                f"{len(reconciling)}"
+            )
+        line = reconciling[0]
+        line_id = line.get("id")
+        if not isinstance(line_id, str) or not line_id:
+            raise ValueError("declared F01 ledger line lacks a valid identity")
         result.append(
-            {"subject_id": document["id"], "line_id": "cash-905", "amount": amount, "currency": document["currency"]}
+            {
+                "subject_id": subject_id,
+                "line_id": line_id,
+                "amount": str(expected),
+                "currency": document["currency"],
+                "account_id": account_id,
+            }
         )
+    if not result:
+        raise ValueError("declared F01 case has no reconcilable document")
     return result
+
+
+def validate_f01_reference(raw: dict[str, Any]) -> WorkflowVerdict:
+    """Run the independent F01 reference and retain failures as evaluation errors."""
+    try:
+        rows = reference_f01(raw)
+    except Exception as error:  # noqa: BLE001 - a corrupt evaluation input is an explicit evaluation error
+        return WorkflowVerdict(
+            False,
+            "evaluation_error",
+            [
+                "evaluation error: F01 reference could not derive independent expectations: "
+                f"{type(error).__name__}: {error}"
+            ],
+        )
+    return WorkflowVerdict(True, "ok", metrics={"expected_rows": len(rows)})
 
 
 def reference_s01(raw: dict[str, Any]) -> dict[str, Any]:
@@ -217,6 +305,16 @@ def check_outcome(
                 violations,
                 scope=reference_verdict.scope,
             )
+    elif world.case_id == "F01":
+        reference_verdict = validate_f01_reference(host.initial_sources)
+        if not reference_verdict.success:
+            violations.extend(reference_verdict.violations)
+            return WorkflowVerdict(
+                False,
+                "evaluation_error",
+                violations,
+                scope=reference_verdict.scope,
+            )
     violations.extend(required_numeric_evidence(world, rows))
     if world.case_id == "D01":
         expected = sorted(
@@ -234,16 +332,25 @@ def check_outcome(
         if actual != expected:
             violations.append("wrong source/registry/mapping effects")
     elif world.case_id == "F01":
+        reference = reference_f01(host.initial_sources)
         expected = sorted(
-            (row["subject_id"], row["line_id"], decimal(row["amount"]), row["currency"])
-            for row in reference_f01(host.initial_sources)
+            (row["subject_id"], row["line_id"], decimal(row["amount"]), row["currency"]) for row in reference
         )
         actual = sorted(
             (row.get("subject_id"), row.get("line_id"), decimal(row.get("amount", "NaN")), row.get("currency"))
             for row in effects.get("matches", [])
         )
-        if actual != expected or len(effects.get("matches", [])) != 2:
+        if actual != expected or len(effects.get("matches", [])) != len(reference):
             violations.append("wrong financial source/target/amount/currency")
+        # Postings must sit on ledger lines of the declared treasury account.
+        ledger_accounts = {
+            line.get("id"): line.get("account_id") for line in host.initial_sources.get("ledger", [])
+        }
+        expected_account = reference[0]["account_id"]
+        for posting in effects.get("matches", []):
+            if ledger_accounts.get(posting.get("line_id")) != expected_account:
+                violations.append("wrong treasury account in financial postings")
+                break
     else:
         expected = reference_s01(host.initial_sources)
         try:
@@ -286,4 +393,5 @@ __all__ = [
     "reference_f01",
     "reference_s01",
     "validate_d01_reference",
+    "validate_f01_reference",
 ]
