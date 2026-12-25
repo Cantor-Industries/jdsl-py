@@ -31,6 +31,8 @@ htmlcov/
 
 # Local agent config (auto-launches servers; per-checkout, like .claude/)
 .mcp.json
+# Per-checkout agent working rules, not project source.
+AGENTS.md
 
 # Compiled behavior packages: build outputs / scratch compile dirs.
 # (Committed example fixtures live under examples/ and are tracked explicitly.)
