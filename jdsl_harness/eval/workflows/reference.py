@@ -251,7 +251,10 @@ def reference_s01(raw: dict[str, Any]) -> dict[str, Any]:
     for time, value in pairs:
         assert sum(coefficient * time**i for i, coefficient in enumerate(coefficients)) == value
     a, b, c = coefficients
-    integral = a * Fraction(4**3, 3) + b * Fraction(4**2, 2) + c * 4
+    def rate(t: int) -> Fraction:
+        return a + b * t + c * t**2
+
+    integral = Fraction(4, 6) * (rate(0) + 4 * rate(2) + rate(4))
     return {
         "parameters": coefficients,
         "integral": integral,

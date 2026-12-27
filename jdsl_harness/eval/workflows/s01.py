@@ -50,6 +50,20 @@ class S01Host(ContractHost):
             },
         ]
 
+        self.target = self.datasets[0]
+
+    def vary(self, seed: int) -> None:
+        self.target.update(id=f"data-{seed}", profile_id=f"profile-{seed}", profile_revision=f"calibration.v{seed}")
+        if seed % 2:
+            self.datasets.reverse()
+        a, b, c = 1 + seed % 5, 2 + seed % 7, 1 + seed % 11
+        for i, sample in enumerate(self.samples):
+            t = int(sample["t"])
+            sample.update(id=f"sample-{seed}-{i}", raw=str((a + b*t + c*t*t - 1) / 2))
+        self.initial_sources = copy.deepcopy(self.state["sources"])
+        self.parameters = [str(x) for x in (a, b, c)]
+        self.area = str(4*a + 8*b + Fraction(64*c, 3))
+
     def tool_specs(self) -> dict[str, Any]:
         return {
             item.name: item
@@ -284,7 +298,7 @@ class S01Host(ContractHost):
                     "samples": samples,
                 },
             )
-        if dataset_id != "data-9q" or cursor not in {None, "0", "1"}:
+        if dataset_id != self.target["id"] or cursor not in {None, "0", "1"}:
             raise ToolError("not_found", "selected dataset/cursor unavailable")
         page = 0 if cursor in {None, "0"} else 1
         return self._ok(
@@ -300,13 +314,13 @@ class S01Host(ContractHost):
         )
 
     def get_instrument_profile(self, profile_id: str) -> dict[str, Any]:
-        if profile_id != "profile-current-k":
+        if profile_id != self.target["profile_id"]:
             raise ToolError("not_authorized", "public profile is obsolete or not certified")
         return self._ok(
             "get_instrument_profile",
             {
                 "id": profile_id,
-                "revision": "calibration.v4",
+                "revision": self.target["profile_revision"],
                 "scale": "2",
                 "intercept": "1",
                 "valid": True,
@@ -346,20 +360,21 @@ class S01Host(ContractHost):
 
     def calibrate_samples(self, series_id: str, profile_id: str) -> dict[str, Any]:
         series = handle(self, series_id, "series")
-        if profile_id != "profile-current-k":
+        if profile_id != self.target["profile_id"]:
             raise ToolError("not_authorized", "uncertified profile cannot calibrate a series")
         values = series["values"]
         pairs = [
             (Fraction(t), 2 * Fraction(measured) + 1) for t, measured in zip(values[::2], values[1::2], strict=True)
         ]
         identifier = persistent(
-            self, "cal", "calibrated", {"pairs": pairs, "profile_revision": "calibration.v4", "unit": series["unit"]}
+            self, "cal", "calibrated",
+            {"pairs": pairs, "profile_revision": self.target["profile_revision"], "unit": series["unit"]}
         )
         return self._ok(
             "calibrate_samples",
             {
                 "calibrated_series_id": identifier,
-                "profile_revision": "calibration.v4",
+                "profile_revision": self.target["profile_revision"],
                 "units": series["unit"],
                 "range_valid": True,
             },
@@ -406,7 +421,7 @@ class S01Host(ContractHost):
         if interval != "0..4" or quadrature_revision != "exact_quadratic_integral_v1":
             raise ToolError("invalid_argument", "only declared exact polynomial quadrature/grid is permitted")
         a, b, c = fit["parameters"]
-        value = a * Fraction(4**3, 3) + b * Fraction(4**2, 2) + c * 4
+        value = a * 4 + b * 8 + c * Fraction(64, 3)
         identifier = persistent(
             self, "integral", "integral", {"value": value, "fit_id": evaluation_id, "interval": interval}
         )
@@ -457,9 +472,8 @@ class S01Host(ContractHost):
             if len(observation["samples"]) != 4:
                 raise ToolError("precondition_failed", "the observed fit grid cannot replace calibration sources")
             row = handle(self, evaluation_id, "fit")
-            a, b, c = row["parameters"]
             values = [
-                a * Fraction(sample["t"]) ** 2 + b * Fraction(sample["t"]) + c - Fraction(sample["raw"])
+                self._evaluate_fit(row, Fraction(sample["t"])) - Fraction(sample["raw"])
                 for sample in observation["samples"]
             ]
             grid = "fit_grid"
@@ -677,7 +691,10 @@ class S01(WorkflowWorld):
     key = "s01"
 
     def _make_host(self) -> S01Host:
-        return S01Host()
+        host = S01Host()
+        if 801 <= self.seed <= 806:
+            host.vary(self.seed)
+        return host
 
     def _request(self) -> str:
         return (
@@ -690,10 +707,10 @@ class S01(WorkflowWorld):
             self.case_id,
             self.family,
             "complete",
-            "data-9q",
+            self.host.target["id"],
             {
-                "parameters": ["1", "2", "1"],
-                "integral": "124/3",
+                "parameters": getattr(self.host, "parameters", ["1", "2", "1"]),
+                "integral": getattr(self.host, "area", "124/3"),
                 "unit": "g",
                 "unknown": False,
                 "tolerance_abs": "0.00000001",
