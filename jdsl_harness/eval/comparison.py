@@ -133,13 +133,13 @@ class ComparisonFamily:
         if self.episode_seeds is not None:
             if self.world not in WORKFLOW_KEYS:
                 raise ValueError("episode seeds are only for public workflow construction")
-            if not 2 <= len(self.episode_seeds) <= 3 or len(set(self.episode_seeds)) != len(self.episode_seeds):
-                raise ValueError("workflow construction needs two or three distinct episode seeds")
+            if len(self.episode_seeds) not in (2, 3, 10) or len(set(self.episode_seeds)) != len(self.episode_seeds):
+                raise ValueError("workflow construction needs two, three or ten distinct episode seeds")
             if self.training_episodes is not None and self.training_episodes != len(self.episode_seeds):
                 raise ValueError("training episode count must match the distinct construction seeds")
             episodes = len(self.episode_seeds)
         object.__setattr__(self, "training_episodes", episodes)
-        if not self.cases or not 1 <= episodes <= 3:
+        if not self.cases or not (1 <= episodes <= 3 or (episodes == 10 and self.episode_seeds)):
             raise ValueError("a comparison family needs cases and one to three training episodes")
         ids = {case.case_id for case in self.cases}
         if len(ids) != len(self.cases):
@@ -936,8 +936,11 @@ def run_comparison(
     arms: Sequence[str] = PRIMARY_ARMS,
     resume: bool = True,
     budgets: Mapping[str, RunBudget] | None = None,
+    public_dispatch: Any = None,
 ) -> PairedRun:
     """Run the paired grid, appending durable retained rows after each attempt."""
+    if public_dispatch is not None and config.backend != "offline_mock":
+        raise ValueError("public fixture dispatch is offline only")
     if any(arm not in PRIMARY_ARMS for arm in arms) or not arms:
         raise ValueError("primary comparison arms must be a non-empty subset of the six primary arms")
     if tuple(dict.fromkeys(arms)) != tuple(arms):
@@ -1104,7 +1107,7 @@ def run_comparison(
     complete: set[tuple[str, str]] = set()
     groups = [(candidate, case) for candidate in candidates for case in candidate.family.cases]
     for index, (candidate, case) in enumerate(groups):
-        prepared = prepare_case(case)
+        prepared = case if public_dispatch is not None else prepare_case(case)
         if all(
             (arm, case.case_id, repeat, candidate.family.family_id) in existing
             for arm in arms
@@ -1117,7 +1120,7 @@ def run_comparison(
                 key = (arm, case.case_id, repeat, candidate.family.family_id)
                 if key in existing:
                     continue
-                row = run_attempt(
+                row = (public_dispatch if public_dispatch is not None else run_attempt)(
                     candidate,
                     prepared,
                     arm=arm,
@@ -1137,6 +1140,8 @@ def run_comparison(
                 existing[key] = row
                 if config.backend != "live":
                     _append_jsonl(run_path, row)
+                    if public_dispatch is not None:
+                        _checkpoint(output, {**manifest, "complete": False}, complete, len(rows))
         complete.add((candidate.family.family_id, case.case_id))
         if (index + 1) % config.resume_chunks == 0:
             _checkpoint(output, {**manifest, "complete": False}, complete, len(rows))
