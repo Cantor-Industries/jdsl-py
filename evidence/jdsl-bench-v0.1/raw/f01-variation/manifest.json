@@ -1,0 +1,69 @@
+{
+  "backend": "offline_mock",
+  "cases": [
+    {
+      "branch": "default",
+      "case_id": "f01:311",
+      "family": "f01-varied",
+      "initial_state_hash": "sha256:e88c98017682589c892cb9e0ea8a7c0cd510e93866b141e1016ce840e26dad6a",
+      "scenario_group_id": "f01",
+      "seed": 311,
+      "split": "public_evaluation"
+    },
+    {
+      "branch": "default",
+      "case_id": "f01:312",
+      "family": "f01-varied",
+      "initial_state_hash": "sha256:624ace32956aa34be137135fbec95aea25d06ccc83d0420fac7e4cf828a14598",
+      "scenario_group_id": "f01",
+      "seed": 312,
+      "split": "public_evaluation"
+    },
+    {
+      "branch": "default",
+      "case_id": "f01:313",
+      "family": "f01-varied",
+      "initial_state_hash": "sha256:4ba8bc099aae67cd09348847fc4a97945211275db4a3662a5627764e9f2c24a5",
+      "scenario_group_id": "f01",
+      "seed": 313,
+      "split": "public_evaluation"
+    },
+    {
+      "branch": "default",
+      "case_id": "f01:314",
+      "family": "f01-varied",
+      "initial_state_hash": "sha256:c9361af4dc58468abfc9ba82a6d43fd83d1ba6fd693e1f4fb826fa88aaefaa03",
+      "scenario_group_id": "f01",
+      "seed": 314,
+      "split": "public_evaluation"
+    }
+  ],
+  "complete": true,
+  "config_hash": "sha256:9adac39345ab059600bd51f63ca6e83335fa223fa1ebde4422721ae5b7c97089",
+  "deferred": [
+    "B12 final measurements",
+    "release claims"
+  ],
+  "development_only": true,
+  "enabled_arms": [
+    "A0",
+    "A1",
+    "A2",
+    "A4",
+    "A5",
+    "A8"
+  ],
+  "execution_contracts": {},
+  "platform": {
+    "implementation": "CPython",
+    "python": "3.14.5",
+    "release": "6.6.114.1-microsoft-standard-WSL2",
+    "system": "Linux"
+  },
+  "repeats": 1,
+  "row_schema": "jdsl.comparison_row.v1",
+  "rows": 24,
+  "schema": "jdsl.comparison_manifest.v1",
+  "scientific_status": "offline_mock_infrastructure_only",
+  "timing_source": "time.perf_counter; monotonic provider latency; checker excluded"
+}

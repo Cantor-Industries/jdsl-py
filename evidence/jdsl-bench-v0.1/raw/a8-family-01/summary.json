@@ -1,0 +1,9 @@
+{
+  "correct_refusals": 0,
+  "correct_results": 0,
+  "digest": null,
+  "error": "PackageError: invalid package IR:\n  sequence node 'A8_train_flow' has no children",
+  "executed": 0,
+  "planned": 20,
+  "unexecuted": 20
+}

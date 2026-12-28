@@ -1,0 +1,14 @@
+{
+  "diff_sha256": "990198e3b19a1922aa010d3d6055ee3e851c2b4bd7627093841c31eb656689e8",
+  "head": "24ad255cb85b969fd338267558ef12f6a6d10c7b",
+  "tree": "0f64b3e8582c4afe3c0b2ace1635220243e59184",
+  "untracked": [
+    "jdsl_harness/compiler/forks.py",
+    "jdsl_harness/compiler/recovery.py",
+    "jdsl_harness/eval/science_evidence.py",
+    "jdsl_harness/eval/science_family.py",
+    "jdsl_harness/eval/trace_probe.py",
+    "test/test_a8_science_reuse.py",
+    "test/test_trace_recovery.py"
+  ]
+}

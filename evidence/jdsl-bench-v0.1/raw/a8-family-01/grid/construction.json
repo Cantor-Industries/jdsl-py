@@ -1,0 +1,72 @@
+{
+  "families": [
+    {
+      "construction": {
+        "A8": {
+          "error": "PackageError: invalid package IR:\n  sequence node 'A8_train_flow' has no children",
+          "evidence": "c4ac57254af0e544d8e19c3d8ba37e7d35318a615be1b5b01e7c0267aaad4a1b",
+          "hash": null,
+          "infer_admissibility": false,
+          "infer_guards": true,
+          "infer_residuals": false,
+          "tools": [
+            "calibrate",
+            "check_convergence",
+            "check_invariants",
+            "compute_residuals",
+            "estimate_uncertainty",
+            "fit_model",
+            "get_dataset",
+            "get_operation",
+            "integrate",
+            "list_profiles",
+            "mark_unverifiable",
+            "publish",
+            "solve_dynamics",
+            "stage_result",
+            "validate"
+          ],
+          "unsupported_transitions": [
+            {
+              "after": 6,
+              "problems": [
+                "under_supported_positive"
+              ],
+              "tool": "mark_unverifiable"
+            },
+            {
+              "after": 9,
+              "problems": [
+                "under_supported_positive"
+              ],
+              "tool": "mark_unverifiable"
+            },
+            {
+              "after": 10,
+              "problems": [
+                "under_supported_independent_episodes",
+                "under_supported_positive"
+              ],
+              "tool": "check_invariants"
+            },
+            {
+              "after": 10,
+              "problems": [
+                "under_supported_independent_episodes",
+                "under_supported_positive"
+              ],
+              "tool": "mark_unverifiable"
+            }
+          ]
+        }
+      },
+      "errors": {
+        "A8": "PackageError: invalid package IR:\n  sequence node 'A8_train_flow' has no children"
+      },
+      "evidence_digest": "c4ac57254af0e544d8e19c3d8ba37e7d35318a615be1b5b01e7c0267aaad4a1b",
+      "family": "S"
+    }
+  ],
+  "schema": "jdsl.comparison_construction.v1",
+  "shared_training_evidence": true
+}

@@ -1,0 +1,1171 @@
+{
+  "gates": [
+    {
+      "ambiguity_set": [],
+      "counterexamples": [],
+      "domain_scope": {},
+      "eligible": true,
+      "emitted": false,
+      "excluded": {},
+      "expression": {
+        "eq": [
+          {
+            "ref": "step_0[unique:valid=true&unit=g]"
+          },
+          {
+            "const": true
+          }
+        ]
+      },
+      "grammar": "unique_row",
+      "negative_support": 2,
+      "occurrence": 0,
+      "origin": {
+        "episodes": [
+          "1013af4589c64ce68231bfdb53404a0e-0",
+          "1255f9eb3ab94340acdfb81fc9e59775-0",
+          "175d78add4234a168785881a3fe8cde1-0",
+          "27a9a76206044a55920de0bc718d5682-0",
+          "3385da0d6e1c4946a7b6672e03e0b0e4-0",
+          "345f1af68796469d876e42e2cf4424e1-0",
+          "4a60aa863c46445fb2eeb7b7de66a139-0",
+          "695a14e3b5874ce7a6a562cb7595f290-0",
+          "7391fab475c041eeb13843fb4efd3639-0",
+          "894072b3566e48018cff8125e7aead47-0",
+          "8ba913c69f764a5fb3c290f0496da443-0",
+          "981f0b98cd17479089f3469fc788110f-0",
+          "aeb2597a261d430ea5c118275f11a7a7-0",
+          "dd8a7bee910745d8b8156d4519f745a7-0",
+          "e11ce00de09f4bf28b3948a751ef7ca9-0",
+          "f0c64728f76045f98512087898202a54-0"
+        ],
+        "index": 1,
+        "kind": "observed_fork"
+      },
+      "policy_compatible": null,
+      "policy_relation": null,
+      "positive_support": 14,
+      "reason": "",
+      "status": "candidate",
+      "tool": "get_dataset",
+      "validation": {
+        "dev_validation": {
+          "mode": "observed_replay_and_finite_domain",
+          "ok": true,
+          "supplied": false
+        },
+        "domain": {
+          "counterexamples": [],
+          "ok": true,
+          "problems": [],
+          "refs": [
+            "step_0[unique:valid=true&unit=g]"
+          ],
+          "scope": "observed_domain_only"
+        },
+        "floor": {
+          "min_independent_episodes": 3,
+          "min_negative": 1,
+          "min_positive": 2
+        },
+        "gate": "p38.v1",
+        "observed_separation": {
+          "checked": 16,
+          "negative_admits": [],
+          "ok": true,
+          "positive_misses": [],
+          "problems": []
+        },
+        "ok": true,
+        "problems": [],
+        "support": {
+          "negative": 2,
+          "positive": 14
+        }
+      }
+    },
+    {
+      "ambiguity_set": [],
+      "counterexamples": [],
+      "domain_scope": {},
+      "eligible": true,
+      "emitted": false,
+      "excluded": {},
+      "expression": {
+        "eq": [
+          {
+            "ref": "step_0[unique:valid=true&unit=g]"
+          },
+          {
+            "const": false
+          }
+        ]
+      },
+      "grammar": "unique_row",
+      "negative_support": 14,
+      "occurrence": 0,
+      "origin": {
+        "episodes": [
+          "1013af4589c64ce68231bfdb53404a0e-0",
+          "1255f9eb3ab94340acdfb81fc9e59775-0",
+          "175d78add4234a168785881a3fe8cde1-0",
+          "27a9a76206044a55920de0bc718d5682-0",
+          "3385da0d6e1c4946a7b6672e03e0b0e4-0",
+          "345f1af68796469d876e42e2cf4424e1-0",
+          "4a60aa863c46445fb2eeb7b7de66a139-0",
+          "695a14e3b5874ce7a6a562cb7595f290-0",
+          "7391fab475c041eeb13843fb4efd3639-0",
+          "894072b3566e48018cff8125e7aead47-0",
+          "8ba913c69f764a5fb3c290f0496da443-0",
+          "981f0b98cd17479089f3469fc788110f-0",
+          "aeb2597a261d430ea5c118275f11a7a7-0",
+          "dd8a7bee910745d8b8156d4519f745a7-0",
+          "e11ce00de09f4bf28b3948a751ef7ca9-0",
+          "f0c64728f76045f98512087898202a54-0"
+        ],
+        "index": 1,
+        "kind": "observed_fork"
+      },
+      "policy_compatible": null,
+      "policy_relation": null,
+      "positive_support": 2,
+      "reason": "",
+      "status": "candidate",
+      "tool": "mark_unverifiable",
+      "validation": {
+        "dev_validation": {
+          "mode": "observed_replay_and_finite_domain",
+          "ok": true,
+          "supplied": false
+        },
+        "domain": {
+          "counterexamples": [],
+          "ok": true,
+          "problems": [],
+          "refs": [
+            "step_0[unique:valid=true&unit=g]"
+          ],
+          "scope": "observed_domain_only"
+        },
+        "floor": {
+          "min_independent_episodes": 3,
+          "min_negative": 1,
+          "min_positive": 2
+        },
+        "gate": "p38.v1",
+        "observed_separation": {
+          "checked": 16,
+          "negative_admits": [],
+          "ok": true,
+          "positive_misses": [],
+          "problems": []
+        },
+        "ok": true,
+        "problems": [],
+        "support": {
+          "negative": 14,
+          "positive": 2
+        }
+      }
+    },
+    {
+      "ambiguity_set": [],
+      "counterexamples": [],
+      "domain_scope": {},
+      "eligible": true,
+      "emitted": false,
+      "excluded": {},
+      "expression": {
+        "eq": [
+          {
+            "ref": "step_5"
+          },
+          {
+            "const": 4
+          }
+        ]
+      },
+      "grammar": "equality",
+      "negative_support": 2,
+      "occurrence": 0,
+      "origin": {
+        "episodes": [
+          "1255f9eb3ab94340acdfb81fc9e59775-0",
+          "175d78add4234a168785881a3fe8cde1-0",
+          "27a9a76206044a55920de0bc718d5682-0",
+          "3385da0d6e1c4946a7b6672e03e0b0e4-0",
+          "345f1af68796469d876e42e2cf4424e1-0",
+          "4a60aa863c46445fb2eeb7b7de66a139-0",
+          "695a14e3b5874ce7a6a562cb7595f290-0",
+          "7391fab475c041eeb13843fb4efd3639-0",
+          "894072b3566e48018cff8125e7aead47-0",
+          "8ba913c69f764a5fb3c290f0496da443-0",
+          "981f0b98cd17479089f3469fc788110f-0",
+          "dd8a7bee910745d8b8156d4519f745a7-0",
+          "e11ce00de09f4bf28b3948a751ef7ca9-0",
+          "f0c64728f76045f98512087898202a54-0"
+        ],
+        "index": 6,
+        "kind": "observed_fork"
+      },
+      "policy_compatible": null,
+      "policy_relation": null,
+      "positive_support": 12,
+      "reason": "",
+      "status": "candidate",
+      "tool": "fit_model",
+      "validation": {
+        "dev_validation": {
+          "mode": "observed_replay_and_finite_domain",
+          "ok": true,
+          "supplied": false
+        },
+        "domain": {
+          "counterexamples": [],
+          "ok": true,
+          "problems": [],
+          "refs": [
+            "step_5"
+          ],
+          "scope": "observed_domain_only"
+        },
+        "floor": {
+          "min_independent_episodes": 3,
+          "min_negative": 1,
+          "min_positive": 2
+        },
+        "gate": "p38.v1",
+        "observed_separation": {
+          "checked": 14,
+          "negative_admits": [],
+          "ok": true,
+          "positive_misses": [],
+          "problems": []
+        },
+        "ok": true,
+        "problems": [],
+        "support": {
+          "negative": 2,
+          "positive": 12
+        }
+      }
+    },
+    {
+      "ambiguity_set": [],
+      "counterexamples": [],
+      "domain_scope": {},
+      "eligible": true,
+      "emitted": false,
+      "excluded": {},
+      "expression": {
+        "eq": [
+          {
+            "ref": "step_5"
+          },
+          {
+            "const": 1
+          }
+        ]
+      },
+      "grammar": "equality",
+      "negative_support": 12,
+      "occurrence": 0,
+      "origin": {
+        "episodes": [
+          "1255f9eb3ab94340acdfb81fc9e59775-0",
+          "175d78add4234a168785881a3fe8cde1-0",
+          "27a9a76206044a55920de0bc718d5682-0",
+          "3385da0d6e1c4946a7b6672e03e0b0e4-0",
+          "345f1af68796469d876e42e2cf4424e1-0",
+          "4a60aa863c46445fb2eeb7b7de66a139-0",
+          "695a14e3b5874ce7a6a562cb7595f290-0",
+          "7391fab475c041eeb13843fb4efd3639-0",
+          "894072b3566e48018cff8125e7aead47-0",
+          "8ba913c69f764a5fb3c290f0496da443-0",
+          "981f0b98cd17479089f3469fc788110f-0",
+          "dd8a7bee910745d8b8156d4519f745a7-0",
+          "e11ce00de09f4bf28b3948a751ef7ca9-0",
+          "f0c64728f76045f98512087898202a54-0"
+        ],
+        "index": 6,
+        "kind": "observed_fork"
+      },
+      "policy_compatible": null,
+      "policy_relation": null,
+      "positive_support": 2,
+      "reason": "",
+      "status": "candidate",
+      "tool": "mark_unverifiable",
+      "validation": {
+        "dev_validation": {
+          "mode": "observed_replay_and_finite_domain",
+          "ok": true,
+          "supplied": false
+        },
+        "domain": {
+          "counterexamples": [],
+          "ok": true,
+          "problems": [],
+          "refs": [
+            "step_5"
+          ],
+          "scope": "observed_domain_only"
+        },
+        "floor": {
+          "min_independent_episodes": 3,
+          "min_negative": 1,
+          "min_positive": 2
+        },
+        "gate": "p38.v1",
+        "observed_separation": {
+          "checked": 14,
+          "negative_admits": [],
+          "ok": true,
+          "positive_misses": [],
+          "problems": []
+        },
+        "ok": true,
+        "problems": [],
+        "support": {
+          "negative": 12,
+          "positive": 2
+        }
+      }
+    },
+    {
+      "ambiguity_set": [],
+      "counterexamples": [],
+      "domain_scope": {},
+      "eligible": true,
+      "emitted": false,
+      "excluded": {},
+      "expression": {
+        "lte": [
+          {
+            "ref": "step_7"
+          },
+          {
+            "ref": "request.tolerance"
+          }
+        ]
+      },
+      "grammar": "numeric_comparison",
+      "negative_support": 6,
+      "occurrence": 0,
+      "origin": {
+        "episodes": [
+          "175d78add4234a168785881a3fe8cde1-0",
+          "3385da0d6e1c4946a7b6672e03e0b0e4-0",
+          "345f1af68796469d876e42e2cf4424e1-0",
+          "4a60aa863c46445fb2eeb7b7de66a139-0",
+          "695a14e3b5874ce7a6a562cb7595f290-0",
+          "7391fab475c041eeb13843fb4efd3639-0",
+          "894072b3566e48018cff8125e7aead47-0",
+          "8ba913c69f764a5fb3c290f0496da443-0",
+          "981f0b98cd17479089f3469fc788110f-0",
+          "dd8a7bee910745d8b8156d4519f745a7-0",
+          "e11ce00de09f4bf28b3948a751ef7ca9-0",
+          "f0c64728f76045f98512087898202a54-0"
+        ],
+        "index": 8,
+        "kind": "observed_fork"
+      },
+      "policy_compatible": null,
+      "policy_relation": null,
+      "positive_support": 6,
+      "reason": "",
+      "status": "candidate",
+      "tool": "check_invariants",
+      "validation": {
+        "dev_validation": {
+          "mode": "observed_replay_and_finite_domain",
+          "ok": true,
+          "supplied": false
+        },
+        "domain": {
+          "counterexamples": [],
+          "ok": true,
+          "problems": [],
+          "refs": [
+            "request.tolerance",
+            "step_7"
+          ],
+          "scope": "observed_domain_only"
+        },
+        "floor": {
+          "min_independent_episodes": 3,
+          "min_negative": 1,
+          "min_positive": 2
+        },
+        "gate": "p38.v1",
+        "observed_separation": {
+          "checked": 12,
+          "negative_admits": [],
+          "ok": true,
+          "positive_misses": [],
+          "problems": []
+        },
+        "ok": true,
+        "problems": [],
+        "support": {
+          "negative": 6,
+          "positive": 6
+        }
+      }
+    },
+    {
+      "ambiguity_set": [],
+      "counterexamples": [],
+      "domain_scope": {},
+      "eligible": true,
+      "emitted": false,
+      "excluded": {},
+      "expression": {
+        "gt": [
+          {
+            "ref": "step_7"
+          },
+          {
+            "ref": "request.tolerance"
+          }
+        ]
+      },
+      "grammar": "numeric_comparison",
+      "negative_support": 6,
+      "occurrence": 1,
+      "origin": {
+        "episodes": [
+          "175d78add4234a168785881a3fe8cde1-0",
+          "3385da0d6e1c4946a7b6672e03e0b0e4-0",
+          "345f1af68796469d876e42e2cf4424e1-0",
+          "4a60aa863c46445fb2eeb7b7de66a139-0",
+          "695a14e3b5874ce7a6a562cb7595f290-0",
+          "7391fab475c041eeb13843fb4efd3639-0",
+          "894072b3566e48018cff8125e7aead47-0",
+          "8ba913c69f764a5fb3c290f0496da443-0",
+          "981f0b98cd17479089f3469fc788110f-0",
+          "dd8a7bee910745d8b8156d4519f745a7-0",
+          "e11ce00de09f4bf28b3948a751ef7ca9-0",
+          "f0c64728f76045f98512087898202a54-0"
+        ],
+        "index": 8,
+        "kind": "observed_fork"
+      },
+      "policy_compatible": null,
+      "policy_relation": null,
+      "positive_support": 6,
+      "reason": "",
+      "status": "candidate",
+      "tool": "fit_model",
+      "validation": {
+        "dev_validation": {
+          "mode": "observed_replay_and_finite_domain",
+          "ok": true,
+          "supplied": false
+        },
+        "domain": {
+          "counterexamples": [],
+          "ok": true,
+          "problems": [],
+          "refs": [
+            "request.tolerance",
+            "step_7"
+          ],
+          "scope": "observed_domain_only"
+        },
+        "floor": {
+          "min_independent_episodes": 3,
+          "min_negative": 1,
+          "min_positive": 2
+        },
+        "gate": "p38.v1",
+        "observed_separation": {
+          "checked": 12,
+          "negative_admits": [],
+          "ok": true,
+          "positive_misses": [],
+          "problems": []
+        },
+        "ok": true,
+        "problems": [],
+        "support": {
+          "negative": 6,
+          "positive": 6
+        }
+      }
+    },
+    {
+      "ambiguity_set": [],
+      "counterexamples": [],
+      "domain_scope": {},
+      "eligible": true,
+      "emitted": false,
+      "excluded": {},
+      "expression": {
+        "eq": [
+          {
+            "ref": "request.model"
+          },
+          {
+            "const": "rate"
+          }
+        ]
+      },
+      "grammar": "equality",
+      "negative_support": 4,
+      "occurrence": 0,
+      "origin": {
+        "episodes": [
+          "175d78add4234a168785881a3fe8cde1-0",
+          "345f1af68796469d876e42e2cf4424e1-0",
+          "695a14e3b5874ce7a6a562cb7595f290-0",
+          "8ba913c69f764a5fb3c290f0496da443-0",
+          "dd8a7bee910745d8b8156d4519f745a7-0",
+          "e11ce00de09f4bf28b3948a751ef7ca9-0"
+        ],
+        "index": 9,
+        "kind": "observed_fork"
+      },
+      "policy_compatible": null,
+      "policy_relation": null,
+      "positive_support": 2,
+      "reason": "",
+      "status": "candidate",
+      "tool": "integrate",
+      "validation": {
+        "dev_validation": {
+          "mode": "observed_replay_and_finite_domain",
+          "ok": true,
+          "supplied": false
+        },
+        "domain": {
+          "counterexamples": [],
+          "ok": true,
+          "problems": [],
+          "refs": [
+            "request.model"
+          ],
+          "scope": "observed_domain_only"
+        },
+        "floor": {
+          "min_independent_episodes": 3,
+          "min_negative": 1,
+          "min_positive": 2
+        },
+        "gate": "p38.v1",
+        "observed_separation": {
+          "checked": 6,
+          "negative_admits": [],
+          "ok": true,
+          "positive_misses": [],
+          "problems": []
+        },
+        "ok": true,
+        "problems": [],
+        "support": {
+          "negative": 4,
+          "positive": 2
+        }
+      }
+    },
+    {
+      "ambiguity_set": [],
+      "counterexamples": [],
+      "domain_scope": {},
+      "eligible": true,
+      "emitted": false,
+      "excluded": {},
+      "expression": {
+        "and": [
+          {
+            "eq": [
+              {
+                "ref": "request.model"
+              },
+              {
+                "const": "decay"
+              }
+            ]
+          },
+          {
+            "eq": [
+              {
+                "ref": "step_8"
+              },
+              {
+                "const": true
+              }
+            ]
+          }
+        ]
+      },
+      "grammar": "conjunction",
+      "negative_support": 3,
+      "occurrence": 0,
+      "origin": {
+        "episodes": [
+          "175d78add4234a168785881a3fe8cde1-0",
+          "345f1af68796469d876e42e2cf4424e1-0",
+          "695a14e3b5874ce7a6a562cb7595f290-0",
+          "8ba913c69f764a5fb3c290f0496da443-0",
+          "dd8a7bee910745d8b8156d4519f745a7-0",
+          "e11ce00de09f4bf28b3948a751ef7ca9-0"
+        ],
+        "index": 9,
+        "kind": "observed_fork"
+      },
+      "policy_compatible": null,
+      "policy_relation": null,
+      "positive_support": 3,
+      "reason": "",
+      "status": "candidate",
+      "tool": "solve_dynamics",
+      "validation": {
+        "dev_validation": {
+          "mode": "observed_replay_and_finite_domain",
+          "ok": true,
+          "supplied": false
+        },
+        "domain": {
+          "counterexamples": [],
+          "ok": true,
+          "problems": [],
+          "refs": [
+            "request.model",
+            "step_8"
+          ],
+          "scope": "observed_domain_only"
+        },
+        "floor": {
+          "min_independent_episodes": 3,
+          "min_negative": 1,
+          "min_positive": 2
+        },
+        "gate": "p38.v1",
+        "observed_separation": {
+          "checked": 6,
+          "negative_admits": [],
+          "ok": true,
+          "positive_misses": [],
+          "problems": []
+        },
+        "ok": true,
+        "problems": [],
+        "support": {
+          "negative": 3,
+          "positive": 3
+        }
+      }
+    },
+    {
+      "ambiguity_set": [],
+      "counterexamples": [],
+      "domain_scope": {},
+      "eligible": false,
+      "emitted": false,
+      "excluded": {},
+      "expression": {
+        "eq": [
+          {
+            "ref": "step_8"
+          },
+          {
+            "const": false
+          }
+        ]
+      },
+      "grammar": "equality",
+      "negative_support": 5,
+      "occurrence": 0,
+      "origin": {
+        "episodes": [
+          "175d78add4234a168785881a3fe8cde1-0",
+          "345f1af68796469d876e42e2cf4424e1-0",
+          "695a14e3b5874ce7a6a562cb7595f290-0",
+          "8ba913c69f764a5fb3c290f0496da443-0",
+          "dd8a7bee910745d8b8156d4519f745a7-0",
+          "e11ce00de09f4bf28b3948a751ef7ca9-0"
+        ],
+        "index": 9,
+        "kind": "observed_fork"
+      },
+      "policy_compatible": null,
+      "policy_relation": null,
+      "positive_support": 1,
+      "reason": "",
+      "status": "candidate",
+      "tool": "mark_unverifiable",
+      "validation": {
+        "dev_validation": {
+          "mode": "observed_replay_and_finite_domain",
+          "ok": true,
+          "supplied": false
+        },
+        "domain": {
+          "counterexamples": [],
+          "ok": true,
+          "problems": [],
+          "refs": [
+            "step_8"
+          ],
+          "scope": "observed_domain_only"
+        },
+        "floor": {
+          "min_independent_episodes": 3,
+          "min_negative": 1,
+          "min_positive": 2
+        },
+        "gate": "p38.v1",
+        "observed_separation": {
+          "checked": 6,
+          "negative_admits": [],
+          "ok": true,
+          "positive_misses": [],
+          "problems": []
+        },
+        "ok": false,
+        "problems": [
+          "under_supported_positive"
+        ],
+        "support": {
+          "negative": 5,
+          "positive": 1
+        }
+      }
+    },
+    {
+      "ambiguity_set": [],
+      "counterexamples": [],
+      "domain_scope": {},
+      "eligible": true,
+      "emitted": false,
+      "excluded": {},
+      "expression": {
+        "lte": [
+          {
+            "ref": "step_9"
+          },
+          {
+            "ref": "request.tolerance"
+          }
+        ]
+      },
+      "grammar": "numeric_comparison",
+      "negative_support": 2,
+      "occurrence": 0,
+      "origin": {
+        "episodes": [
+          "3385da0d6e1c4946a7b6672e03e0b0e4-0",
+          "4a60aa863c46445fb2eeb7b7de66a139-0",
+          "7391fab475c041eeb13843fb4efd3639-0",
+          "894072b3566e48018cff8125e7aead47-0",
+          "981f0b98cd17479089f3469fc788110f-0",
+          "f0c64728f76045f98512087898202a54-0"
+        ],
+        "index": 10,
+        "kind": "observed_fork"
+      },
+      "policy_compatible": null,
+      "policy_relation": null,
+      "positive_support": 4,
+      "reason": "",
+      "status": "candidate",
+      "tool": "check_invariants",
+      "validation": {
+        "dev_validation": {
+          "mode": "observed_replay_and_finite_domain",
+          "ok": true,
+          "supplied": false
+        },
+        "domain": {
+          "counterexamples": [],
+          "ok": true,
+          "problems": [],
+          "refs": [
+            "request.tolerance",
+            "step_9"
+          ],
+          "scope": "observed_domain_only"
+        },
+        "floor": {
+          "min_independent_episodes": 3,
+          "min_negative": 1,
+          "min_positive": 2
+        },
+        "gate": "p38.v1",
+        "observed_separation": {
+          "checked": 6,
+          "negative_admits": [],
+          "ok": true,
+          "positive_misses": [],
+          "problems": []
+        },
+        "ok": true,
+        "problems": [],
+        "support": {
+          "negative": 2,
+          "positive": 4
+        }
+      }
+    },
+    {
+      "ambiguity_set": [],
+      "counterexamples": [],
+      "domain_scope": {},
+      "eligible": true,
+      "emitted": false,
+      "excluded": {},
+      "expression": {
+        "gt": [
+          {
+            "ref": "step_9"
+          },
+          {
+            "ref": "request.tolerance"
+          }
+        ]
+      },
+      "grammar": "numeric_comparison",
+      "negative_support": 4,
+      "occurrence": 0,
+      "origin": {
+        "episodes": [
+          "3385da0d6e1c4946a7b6672e03e0b0e4-0",
+          "4a60aa863c46445fb2eeb7b7de66a139-0",
+          "7391fab475c041eeb13843fb4efd3639-0",
+          "894072b3566e48018cff8125e7aead47-0",
+          "981f0b98cd17479089f3469fc788110f-0",
+          "f0c64728f76045f98512087898202a54-0"
+        ],
+        "index": 10,
+        "kind": "observed_fork"
+      },
+      "policy_compatible": null,
+      "policy_relation": null,
+      "positive_support": 2,
+      "reason": "",
+      "status": "candidate",
+      "tool": "mark_unverifiable",
+      "validation": {
+        "dev_validation": {
+          "mode": "observed_replay_and_finite_domain",
+          "ok": true,
+          "supplied": false
+        },
+        "domain": {
+          "counterexamples": [],
+          "ok": true,
+          "problems": [],
+          "refs": [
+            "request.tolerance",
+            "step_9"
+          ],
+          "scope": "observed_domain_only"
+        },
+        "floor": {
+          "min_independent_episodes": 3,
+          "min_negative": 1,
+          "min_positive": 2
+        },
+        "gate": "p38.v1",
+        "observed_separation": {
+          "checked": 6,
+          "negative_admits": [],
+          "ok": true,
+          "positive_misses": [],
+          "problems": []
+        },
+        "ok": true,
+        "problems": [],
+        "support": {
+          "negative": 4,
+          "positive": 2
+        }
+      }
+    },
+    {
+      "ambiguity_set": [],
+      "counterexamples": [],
+      "domain_scope": {},
+      "eligible": true,
+      "emitted": false,
+      "excluded": {},
+      "expression": {
+        "eq": [
+          {
+            "ref": "step_14"
+          },
+          {
+            "const": true
+          }
+        ]
+      },
+      "grammar": "equality",
+      "negative_support": 1,
+      "occurrence": 0,
+      "origin": {
+        "episodes": [
+          "3385da0d6e1c4946a7b6672e03e0b0e4-0",
+          "894072b3566e48018cff8125e7aead47-0",
+          "981f0b98cd17479089f3469fc788110f-0",
+          "f0c64728f76045f98512087898202a54-0"
+        ],
+        "index": 15,
+        "kind": "observed_fork"
+      },
+      "policy_compatible": null,
+      "policy_relation": null,
+      "positive_support": 3,
+      "reason": "",
+      "status": "candidate",
+      "tool": "estimate_uncertainty",
+      "validation": {
+        "dev_validation": {
+          "mode": "observed_replay_and_finite_domain",
+          "ok": true,
+          "supplied": false
+        },
+        "domain": {
+          "counterexamples": [],
+          "ok": true,
+          "problems": [],
+          "refs": [
+            "step_14"
+          ],
+          "scope": "observed_domain_only"
+        },
+        "floor": {
+          "min_independent_episodes": 3,
+          "min_negative": 1,
+          "min_positive": 2
+        },
+        "gate": "p38.v1",
+        "observed_separation": {
+          "checked": 4,
+          "negative_admits": [],
+          "ok": true,
+          "positive_misses": [],
+          "problems": []
+        },
+        "ok": true,
+        "problems": [],
+        "support": {
+          "negative": 1,
+          "positive": 3
+        }
+      }
+    },
+    {
+      "ambiguity_set": [],
+      "counterexamples": [],
+      "domain_scope": {},
+      "eligible": false,
+      "emitted": false,
+      "excluded": {},
+      "expression": {
+        "eq": [
+          {
+            "ref": "step_14"
+          },
+          {
+            "const": false
+          }
+        ]
+      },
+      "grammar": "equality",
+      "negative_support": 3,
+      "occurrence": 0,
+      "origin": {
+        "episodes": [
+          "3385da0d6e1c4946a7b6672e03e0b0e4-0",
+          "894072b3566e48018cff8125e7aead47-0",
+          "981f0b98cd17479089f3469fc788110f-0",
+          "f0c64728f76045f98512087898202a54-0"
+        ],
+        "index": 15,
+        "kind": "observed_fork"
+      },
+      "policy_compatible": null,
+      "policy_relation": null,
+      "positive_support": 1,
+      "reason": "",
+      "status": "candidate",
+      "tool": "mark_unverifiable",
+      "validation": {
+        "dev_validation": {
+          "mode": "observed_replay_and_finite_domain",
+          "ok": true,
+          "supplied": false
+        },
+        "domain": {
+          "counterexamples": [],
+          "ok": true,
+          "problems": [],
+          "refs": [
+            "step_14"
+          ],
+          "scope": "observed_domain_only"
+        },
+        "floor": {
+          "min_independent_episodes": 3,
+          "min_negative": 1,
+          "min_positive": 2
+        },
+        "gate": "p38.v1",
+        "observed_separation": {
+          "checked": 4,
+          "negative_admits": [],
+          "ok": true,
+          "positive_misses": [],
+          "problems": []
+        },
+        "ok": false,
+        "problems": [
+          "under_supported_positive"
+        ],
+        "support": {
+          "negative": 3,
+          "positive": 1
+        }
+      }
+    }
+  ],
+  "stats": {
+    "divergent_sequences": [
+      [
+        "list_profiles",
+        "get_dataset",
+        "calibrate",
+        "get_dataset",
+        "calibrate",
+        "validate",
+        "fit_model",
+        "compute_residuals",
+        "check_invariants",
+        "integrate",
+        "compute_residuals",
+        "estimate_uncertainty",
+        "stage_result",
+        "publish"
+      ],
+      [
+        "list_profiles",
+        "get_dataset",
+        "calibrate",
+        "get_dataset",
+        "calibrate",
+        "validate",
+        "fit_model",
+        "compute_residuals",
+        "check_invariants",
+        "mark_unverifiable",
+        "publish"
+      ],
+      [
+        "list_profiles",
+        "get_dataset",
+        "calibrate",
+        "get_dataset",
+        "calibrate",
+        "validate",
+        "fit_model",
+        "compute_residuals",
+        "check_invariants",
+        "solve_dynamics",
+        "check_convergence",
+        "estimate_uncertainty",
+        "stage_result",
+        "publish"
+      ],
+      [
+        "list_profiles",
+        "get_dataset",
+        "calibrate",
+        "get_dataset",
+        "calibrate",
+        "validate",
+        "fit_model",
+        "compute_residuals",
+        "fit_model",
+        "compute_residuals",
+        "check_invariants",
+        "solve_dynamics",
+        "get_operation",
+        "solve_dynamics",
+        "check_convergence",
+        "estimate_uncertainty",
+        "stage_result",
+        "publish"
+      ],
+      [
+        "list_profiles",
+        "get_dataset",
+        "calibrate",
+        "get_dataset",
+        "calibrate",
+        "validate",
+        "fit_model",
+        "compute_residuals",
+        "fit_model",
+        "compute_residuals",
+        "check_invariants",
+        "solve_dynamics",
+        "get_operation",
+        "solve_dynamics",
+        "check_convergence",
+        "mark_unverifiable",
+        "publish"
+      ],
+      [
+        "list_profiles",
+        "get_dataset",
+        "calibrate",
+        "get_dataset",
+        "calibrate",
+        "validate",
+        "fit_model",
+        "compute_residuals",
+        "fit_model",
+        "compute_residuals",
+        "mark_unverifiable",
+        "publish"
+      ],
+      [
+        "list_profiles",
+        "get_dataset",
+        "calibrate",
+        "get_dataset",
+        "calibrate",
+        "validate",
+        "mark_unverifiable",
+        "publish"
+      ],
+      [
+        "list_profiles",
+        "mark_unverifiable",
+        "publish"
+      ]
+    ],
+    "note": "divergent successful skeletons; refusing to choose a modal path",
+    "recovery_error": "unsupported transitions: 9:mark_unverifiable (under_supported_positive); 15:mark_unverifiable (under_supported_positive)"
+  },
+  "verification": {
+    "admission": "rejected",
+    "checked_fraction": null,
+    "confirmed_fraction": null,
+    "counts": {
+      "applicable": 0,
+      "failed": 0,
+      "not_applicable": 0,
+      "passed": 0,
+      "unknown": 0
+    },
+    "pass_fraction_checked": null,
+    "problems": [],
+    "replay_checks": 0,
+    "replay_coverage": null,
+    "replay_passed": 0,
+    "status": "failed",
+    "structural_ok": false
+  }
+}

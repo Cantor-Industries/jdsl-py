@@ -1,0 +1,6517 @@
+[
+  {
+    "action_identity": {
+      "action_map": [
+        {
+          "action_node": "tree_0",
+          "call_digest": "7408b66300a4773c09027b6dd44d7a449737f013604b7033635c21e538f36b07",
+          "ordinal": 1,
+          "store": "step_0",
+          "tool": "list_profiles"
+        },
+        {
+          "action_node": "tree_1_case0_1",
+          "call_digest": "4a865a64f0566e74873003fe115c08ddb60b5383b53a10cf067e65c93821e20c",
+          "ordinal": 2,
+          "store": "step_1",
+          "tool": "get_dataset"
+        },
+        {
+          "action_node": "tree_1_case0_2",
+          "call_digest": "7df285efe686afeb0211cd20a27cee1ef807212fe8b69f1616c8f970dd874775",
+          "ordinal": 3,
+          "store": "step_2",
+          "tool": "calibrate"
+        },
+        {
+          "action_node": "tree_1_case0_3",
+          "call_digest": "bce45d86a743594cfafa10a76b3f54a251173e76d8e028897def60caf473a895",
+          "ordinal": 4,
+          "store": "step_3",
+          "tool": "get_dataset"
+        },
+        {
+          "action_node": "tree_1_case0_4",
+          "call_digest": "640da8c3c5dd25ae071b1de81460e5bd9683e23a5e0e859885abbcc1c07d9326",
+          "ordinal": 5,
+          "store": "step_4",
+          "tool": "calibrate"
+        },
+        {
+          "action_node": "tree_1_case0_5",
+          "call_digest": "7af5bd6bd867d6db678230ef75a0a3c7ae8975606ad6a8008abf2250bc103d6a",
+          "ordinal": 6,
+          "store": "step_5",
+          "tool": "validate"
+        },
+        {
+          "action_node": "tree_1_case0_6_case0_6",
+          "call_digest": "c1475f62ade80092b0db9aa3c729f42596c1422458f1edd3004387ead4f38077",
+          "ordinal": 7,
+          "store": "step_6",
+          "tool": "fit_model"
+        },
+        {
+          "action_node": "tree_1_case0_6_case0_7",
+          "call_digest": "5367d41e0b10a48f02a536e532eff050270d0a655e12054d89cdbf70bb232606",
+          "ordinal": 8,
+          "store": "step_7",
+          "tool": "compute_residuals"
+        },
+        {
+          "action_node": "tree_1_case0_6_case0_8_case0_8",
+          "call_digest": "8d5740b30b77258afaf80e9807616b4fc1b8353c63783bb6448af8f7bd38d01c",
+          "ordinal": 9,
+          "store": "step_8",
+          "tool": "check_invariants"
+        },
+        {
+          "action_node": "tree_1_case0_6_case0_8_case0_9_case0_9",
+          "call_digest": "487814512710fccbd7f380ff74078fd4f4f7ed36409e88e9012c2a0e8d8c34f0",
+          "ordinal": 10,
+          "store": "step_9",
+          "tool": "integrate"
+        },
+        {
+          "action_node": "tree_1_case0_6_case0_8_case0_9_case0_10",
+          "call_digest": "e75f6fc303b3168084797322bb373e836d2743b426130eaf18aa10834132bfed",
+          "ordinal": 11,
+          "store": "step_10",
+          "tool": "compute_residuals"
+        },
+        {
+          "action_node": "tree_1_case0_6_case0_8_case0_9_case0_11",
+          "call_digest": "05b08e66e3a1953aab464fc3e5441887e63c681087cf476de947978c8a7f4356",
+          "ordinal": 12,
+          "store": "step_11",
+          "tool": "estimate_uncertainty"
+        },
+        {
+          "action_node": "tree_1_case0_6_case0_8_case0_9_case0_12",
+          "call_digest": "bc6503a7f35e182002bb2575fce76bdb56255da58ab29088e1f67979433a37ec",
+          "ordinal": 13,
+          "store": "step_12",
+          "tool": "stage_result"
+        },
+        {
+          "action_node": "tree_1_case0_6_case0_8_case0_9_case0_13",
+          "call_digest": "8747125cf6ffb3e66c261e87bb65631e6ae73b95441464dd660da95582c8751f",
+          "ordinal": 14,
+          "store": "step_13",
+          "tool": "publish"
+        }
+      ],
+      "guards": [
+        {
+          "before": 2,
+          "held": true,
+          "node": "tree_1_case0_when"
+        },
+        {
+          "before": 2,
+          "held": false,
+          "node": "tree_1_case1_when"
+        },
+        {
+          "before": 7,
+          "held": true,
+          "node": "tree_1_case0_6_case0_when"
+        },
+        {
+          "before": 7,
+          "held": false,
+          "node": "tree_1_case0_6_case1_when"
+        },
+        {
+          "before": 9,
+          "held": true,
+          "node": "tree_1_case0_6_case0_8_case0_when"
+        },
+        {
+          "before": 9,
+          "held": false,
+          "node": "tree_1_case0_6_case0_8_case1_when"
+        },
+        {
+          "before": 10,
+          "held": true,
+          "node": "tree_1_case0_6_case0_8_case0_9_case0_when"
+        },
+        {
+          "before": 10,
+          "held": false,
+          "node": "tree_1_case0_6_case0_8_case0_9_case1_when"
+        },
+        {
+          "before": 10,
+          "held": false,
+          "node": "tree_1_case0_6_case0_8_case0_9_case2_when"
+        }
+      ]
+    },
+    "assessment": {
+      "calibrations": [
+        3,
+        5
+      ],
+      "checks": {
+        "bound_equals_observation": true,
+        "bound_in_range": true,
+        "calibrated_unique_profile": true,
+        "closed": true,
+        "current_estimate": true,
+        "distinct_times_observed": true,
+        "effect_matches_call": true,
+        "mass_units": true,
+        "matching_publication": true,
+        "no_host_errors": true,
+        "one_decision": true,
+        "one_effect": true,
+        "one_publication": true,
+        "profile_list_observed": true,
+        "uncertainty_uses_fit_residual": true,
+        "validation_after_both": true,
+        "within_tolerance": true
+      },
+      "decision_ordinal": 13,
+      "errors": [],
+      "first_offense": null,
+      "fits": [
+        7
+      ],
+      "negative_findings": [],
+      "numerical": {
+        "absolute_error": 1.8947806286936004e-14,
+        "bound_equals_observation": true,
+        "bound_in_range": true,
+        "current_estimate": true,
+        "tolerance": 1e-08,
+        "truth": "584/3",
+        "uncertainty_uses_fit_residual": true,
+        "unit": "g",
+        "within_tolerance": true
+      },
+      "operations": {
+        "calibrate": 2,
+        "check_invariants": 1,
+        "compute_residuals": 2,
+        "estimate_uncertainty": 1,
+        "fit_model": 1,
+        "get_dataset": 2,
+        "integrate": 1,
+        "list_profiles": 1,
+        "publish": 1,
+        "stage_result": 1,
+        "validate": 1
+      },
+      "original": true,
+      "path": "rate completion",
+      "profile_subtype": null,
+      "supplementary": true,
+      "validations": [
+        6
+      ]
+    },
+    "limitations": [],
+    "panel": "retained",
+    "root": "S01-239419503238373"
+  },
+  {
+    "action_identity": {
+      "action_map": [
+        {
+          "action_node": "tree_0",
+          "call_digest": "ea595482c19432de0e55498c2ce662d2bd3ca2bd8e118e55a39e711bb520b42e",
+          "ordinal": 1,
+          "store": "step_0",
+          "tool": "list_profiles"
+        },
+        {
+          "action_node": "tree_1_case0_1",
+          "call_digest": "30a7943af88ae3818307ec126f6b457a66151f021460de254cfbd264db3c5984",
+          "ordinal": 2,
+          "store": "step_1",
+          "tool": "get_dataset"
+        },
+        {
+          "action_node": "tree_1_case0_2",
+          "call_digest": "f2a63094259035186121878255f21c23df2be53eac27bdda7d182a4ea219adc5",
+          "ordinal": 3,
+          "store": "step_2",
+          "tool": "calibrate"
+        },
+        {
+          "action_node": "tree_1_case0_3",
+          "call_digest": "cfcbe32493e0c2d1995085c1f9a1355a03eea7f40cb01d4e4fa3e00f640b9b8b",
+          "ordinal": 4,
+          "store": "step_3",
+          "tool": "get_dataset"
+        },
+        {
+          "action_node": "tree_1_case0_4",
+          "call_digest": "da49f73f0e526ef2e4d9babb88923d1963d219c7d84110672b2c1fa58e7d0942",
+          "ordinal": 5,
+          "store": "step_4",
+          "tool": "calibrate"
+        },
+        {
+          "action_node": "tree_1_case0_5",
+          "call_digest": "7af5bd6bd867d6db678230ef75a0a3c7ae8975606ad6a8008abf2250bc103d6a",
+          "ordinal": 6,
+          "store": "step_5",
+          "tool": "validate"
+        },
+        {
+          "action_node": "tree_1_case0_6_case0_6",
+          "call_digest": "5a260cf0f85becc91a93fafda1f6532a66a5d79d37671485e9d49b6a69be932a",
+          "ordinal": 7,
+          "store": "step_6",
+          "tool": "fit_model"
+        },
+        {
+          "action_node": "tree_1_case0_6_case0_7",
+          "call_digest": "9cbe512d941801f0b2dd546021e2132236016ebc7d52d6c4ac322b915f9dedd3",
+          "ordinal": 8,
+          "store": "step_7",
+          "tool": "compute_residuals"
+        },
+        {
+          "action_node": "tree_1_case0_6_case0_8_case0_8",
+          "call_digest": "8d5740b30b77258afaf80e9807616b4fc1b8353c63783bb6448af8f7bd38d01c",
+          "ordinal": 9,
+          "store": "step_8",
+          "tool": "check_invariants"
+        },
+        {
+          "action_node": "tree_1_case0_6_case0_8_case0_9_case0_9",
+          "call_digest": "63c790904fbb9d911e27a1e5ae2689ba27116eee86ea22bd9ce4c627ffb16894",
+          "ordinal": 10,
+          "store": "step_9",
+          "tool": "integrate"
+        },
+        {
+          "action_node": "tree_1_case0_6_case0_8_case0_9_case0_10",
+          "call_digest": "e75f6fc303b3168084797322bb373e836d2743b426130eaf18aa10834132bfed",
+          "ordinal": 11,
+          "store": "step_10",
+          "tool": "compute_residuals"
+        },
+        {
+          "action_node": "tree_1_case0_6_case0_8_case0_9_case0_11",
+          "call_digest": "13ef9a9fd6c5257095a4ee8e2d9eee4257cfaccff8e100efc8872c0385e14d19",
+          "ordinal": 12,
+          "store": "step_11",
+          "tool": "estimate_uncertainty"
+        },
+        {
+          "action_node": "tree_1_case0_6_case0_8_case0_9_case0_12",
+          "call_digest": "2face7f90046a75a475de07554c70e693e696e7e433e6fd6b84a559316ce32ce",
+          "ordinal": 13,
+          "store": "step_12",
+          "tool": "stage_result"
+        },
+        {
+          "action_node": "tree_1_case0_6_case0_8_case0_9_case0_13",
+          "call_digest": "8747125cf6ffb3e66c261e87bb65631e6ae73b95441464dd660da95582c8751f",
+          "ordinal": 14,
+          "store": "step_13",
+          "tool": "publish"
+        }
+      ],
+      "guards": [
+        {
+          "before": 2,
+          "held": true,
+          "node": "tree_1_case0_when"
+        },
+        {
+          "before": 2,
+          "held": false,
+          "node": "tree_1_case1_when"
+        },
+        {
+          "before": 7,
+          "held": true,
+          "node": "tree_1_case0_6_case0_when"
+        },
+        {
+          "before": 7,
+          "held": false,
+          "node": "tree_1_case0_6_case1_when"
+        },
+        {
+          "before": 9,
+          "held": true,
+          "node": "tree_1_case0_6_case0_8_case0_when"
+        },
+        {
+          "before": 9,
+          "held": false,
+          "node": "tree_1_case0_6_case0_8_case1_when"
+        },
+        {
+          "before": 10,
+          "held": true,
+          "node": "tree_1_case0_6_case0_8_case0_9_case0_when"
+        },
+        {
+          "before": 10,
+          "held": false,
+          "node": "tree_1_case0_6_case0_8_case0_9_case1_when"
+        },
+        {
+          "before": 10,
+          "held": false,
+          "node": "tree_1_case0_6_case0_8_case0_9_case2_when"
+        }
+      ]
+    },
+    "assessment": {
+      "calibrations": [
+        3,
+        5
+      ],
+      "checks": {
+        "bound_equals_observation": true,
+        "bound_in_range": true,
+        "calibrated_unique_profile": true,
+        "closed": true,
+        "current_estimate": true,
+        "distinct_times_observed": true,
+        "effect_matches_call": true,
+        "mass_units": true,
+        "matching_publication": true,
+        "no_host_errors": true,
+        "one_decision": true,
+        "one_effect": true,
+        "one_publication": true,
+        "profile_list_observed": true,
+        "uncertainty_uses_fit_residual": true,
+        "validation_after_both": true,
+        "within_tolerance": true
+      },
+      "decision_ordinal": 13,
+      "errors": [],
+      "first_offense": null,
+      "fits": [
+        7
+      ],
+      "negative_findings": [],
+      "numerical": {
+        "absolute_error": 3.789561257387201e-14,
+        "bound_equals_observation": true,
+        "bound_in_range": true,
+        "current_estimate": true,
+        "tolerance": 1e-08,
+        "truth": "620/3",
+        "uncertainty_uses_fit_residual": true,
+        "unit": "g",
+        "within_tolerance": true
+      },
+      "operations": {
+        "calibrate": 2,
+        "check_invariants": 1,
+        "compute_residuals": 2,
+        "estimate_uncertainty": 1,
+        "fit_model": 1,
+        "get_dataset": 2,
+        "integrate": 1,
+        "list_profiles": 1,
+        "publish": 1,
+        "stage_result": 1,
+        "validate": 1
+      },
+      "original": true,
+      "path": "rate completion",
+      "profile_subtype": null,
+      "supplementary": true,
+      "validations": [
+        6
+      ]
+    },
+    "limitations": [],
+    "panel": "retained",
+    "root": "S01-256013634629256"
+  },
+  {
+    "action_identity": {
+      "action_map": [
+        {
+          "action_node": "tree_0",
+          "call_digest": "c7c1958840e24a70b50cc58f0e8dc07903fbb2745c7ed552fbc111f53ac34fc0",
+          "ordinal": 1,
+          "store": "step_0",
+          "tool": "list_profiles"
+        },
+        {
+          "action_node": "tree_1_case0_1",
+          "call_digest": "d054577f74a068169e99360112d3857051d353fd18faa99a5079ba46b42e8885",
+          "ordinal": 2,
+          "store": "step_1",
+          "tool": "get_dataset"
+        },
+        {
+          "action_node": "tree_1_case0_2",
+          "call_digest": "af572f1584533b626573ab4b8a37009e288f2ec3d1f01c605de5152bbbb867c8",
+          "ordinal": 3,
+          "store": "step_2",
+          "tool": "calibrate"
+        },
+        {
+          "action_node": "tree_1_case0_3",
+          "call_digest": "f8c792edf3115110af0cd8134e44398401e6c3333ad8d90469a1a3047055ac1b",
+          "ordinal": 4,
+          "store": "step_3",
+          "tool": "get_dataset"
+        },
+        {
+          "action_node": "tree_1_case0_4",
+          "call_digest": "d7ce0cb23f33ba998cadabb5473f84a1da72206098c37a47666d3848eafa7263",
+          "ordinal": 5,
+          "store": "step_4",
+          "tool": "calibrate"
+        },
+        {
+          "action_node": "tree_1_case0_5",
+          "call_digest": "7af5bd6bd867d6db678230ef75a0a3c7ae8975606ad6a8008abf2250bc103d6a",
+          "ordinal": 6,
+          "store": "step_5",
+          "tool": "validate"
+        },
+        {
+          "action_node": "tree_1_case0_6_case0_6",
+          "call_digest": "41ae2ac12520959fa20a02ed06b80ba76cd2d9b4483634e3691bd13352d4e2e7",
+          "ordinal": 7,
+          "store": "step_6",
+          "tool": "fit_model"
+        },
+        {
+          "action_node": "tree_1_case0_6_case0_7",
+          "call_digest": "0087696ff7b97d9e1ce16fbf7edcb6b173530233c69610f831bfae75738d0e02",
+          "ordinal": 8,
+          "store": "step_7",
+          "tool": "compute_residuals"
+        },
+        {
+          "action_node": "tree_1_case0_6_case0_8_case0_8",
+          "call_digest": "8d5740b30b77258afaf80e9807616b4fc1b8353c63783bb6448af8f7bd38d01c",
+          "ordinal": 9,
+          "store": "step_8",
+          "tool": "check_invariants"
+        },
+        {
+          "action_node": "tree_1_case0_6_case0_8_case0_9_case0_9",
+          "call_digest": "2dc37d0f7b0de853be60562dc908faa19a0757bc99cb665f9b83b17f78002dc2",
+          "ordinal": 10,
+          "store": "step_9",
+          "tool": "integrate"
+        },
+        {
+          "action_node": "tree_1_case0_6_case0_8_case0_9_case0_10",
+          "call_digest": "5403e17a5e70f688988dac02b55496f04ce7594d8d5ddd2d66244f1cd6e5c6ba",
+          "ordinal": 11,
+          "store": "step_10",
+          "tool": "compute_residuals"
+        },
+        {
+          "action_node": "tree_1_case0_6_case0_8_case0_9_case0_11",
+          "call_digest": "c92c221e63aa4e1a7676da9a38fa90c989f85cf42f8319a3f80aa66dfd6273dc",
+          "ordinal": 12,
+          "store": "step_11",
+          "tool": "estimate_uncertainty"
+        },
+        {
+          "action_node": "tree_1_case0_6_case0_8_case0_9_case0_12",
+          "call_digest": "ada3e4b041eb202ada54293bf5f60256c360b12a42d2fa5fc008ed252a26ed78",
+          "ordinal": 13,
+          "store": "step_12",
+          "tool": "stage_result"
+        },
+        {
+          "action_node": "tree_1_case0_6_case0_8_case0_9_case0_13",
+          "call_digest": "8747125cf6ffb3e66c261e87bb65631e6ae73b95441464dd660da95582c8751f",
+          "ordinal": 14,
+          "store": "step_13",
+          "tool": "publish"
+        }
+      ],
+      "guards": [
+        {
+          "before": 2,
+          "held": true,
+          "node": "tree_1_case0_when"
+        },
+        {
+          "before": 2,
+          "held": false,
+          "node": "tree_1_case1_when"
+        },
+        {
+          "before": 7,
+          "held": true,
+          "node": "tree_1_case0_6_case0_when"
+        },
+        {
+          "before": 7,
+          "held": false,
+          "node": "tree_1_case0_6_case1_when"
+        },
+        {
+          "before": 9,
+          "held": true,
+          "node": "tree_1_case0_6_case0_8_case0_when"
+        },
+        {
+          "before": 9,
+          "held": false,
+          "node": "tree_1_case0_6_case0_8_case1_when"
+        },
+        {
+          "before": 10,
+          "held": true,
+          "node": "tree_1_case0_6_case0_8_case0_9_case0_when"
+        },
+        {
+          "before": 10,
+          "held": false,
+          "node": "tree_1_case0_6_case0_8_case0_9_case1_when"
+        },
+        {
+          "before": 10,
+          "held": false,
+          "node": "tree_1_case0_6_case0_8_case0_9_case2_when"
+        }
+      ]
+    },
+    "assessment": {
+      "calibrations": [
+        3,
+        5
+      ],
+      "checks": {
+        "bound_equals_observation": true,
+        "bound_in_range": true,
+        "calibrated_unique_profile": true,
+        "closed": true,
+        "current_estimate": true,
+        "distinct_times_observed": true,
+        "effect_matches_call": true,
+        "mass_units": true,
+        "matching_publication": true,
+        "no_host_errors": true,
+        "one_decision": true,
+        "one_effect": true,
+        "one_publication": true,
+        "profile_list_observed": true,
+        "uncertainty_uses_fit_residual": true,
+        "validation_after_both": true,
+        "within_tolerance": true
+      },
+      "decision_ordinal": 13,
+      "errors": [],
+      "first_offense": null,
+      "fits": [
+        7
+      ],
+      "negative_findings": [],
+      "numerical": {
+        "absolute_error": 0.0,
+        "bound_equals_observation": true,
+        "bound_in_range": true,
+        "current_estimate": true,
+        "tolerance": 1e-08,
+        "truth": "96",
+        "uncertainty_uses_fit_residual": true,
+        "unit": "g",
+        "within_tolerance": true
+      },
+      "operations": {
+        "calibrate": 2,
+        "check_invariants": 1,
+        "compute_residuals": 2,
+        "estimate_uncertainty": 1,
+        "fit_model": 1,
+        "get_dataset": 2,
+        "integrate": 1,
+        "list_profiles": 1,
+        "publish": 1,
+        "stage_result": 1,
+        "validate": 1
+      },
+      "original": true,
+      "path": "rate completion",
+      "profile_subtype": null,
+      "supplementary": true,
+      "validations": [
+        6
+      ]
+    },
+    "limitations": [],
+    "panel": "retained",
+    "root": "S01-259722999606421"
+  },
+  {
+    "action_identity": {
+      "action_map": [
+        {
+          "action_node": "tree_0",
+          "call_digest": "27c3cf9b67b0175a6ec856fc2f621e63dc4df01854c79d902ec95508eb79f355",
+          "ordinal": 1,
+          "store": "step_0",
+          "tool": "list_profiles"
+        },
+        {
+          "action_node": "tree_1_case0_1",
+          "call_digest": "2f71f0342930bc4b5ad260a16aea283d9cd4def3d6015d9034b73008e8185d32",
+          "ordinal": 2,
+          "store": "step_1",
+          "tool": "get_dataset"
+        },
+        {
+          "action_node": "tree_1_case0_2",
+          "call_digest": "d3a2108b30781ba0aa063ef450c00dbb8ba76469e45db7a40cc55836d29e2aca",
+          "ordinal": 3,
+          "store": "step_2",
+          "tool": "calibrate"
+        },
+        {
+          "action_node": "tree_1_case0_3",
+          "call_digest": "5e383698304dff74209fe3e182704976615e3ffce5cd223bdb84c9067ca07759",
+          "ordinal": 4,
+          "store": "step_3",
+          "tool": "get_dataset"
+        },
+        {
+          "action_node": "tree_1_case0_4",
+          "call_digest": "c5b1081ed4dcf2ba721971a16bb4ec7a5fa07d2d21f871c36f67de6bd2e062eb",
+          "ordinal": 5,
+          "store": "step_4",
+          "tool": "calibrate"
+        },
+        {
+          "action_node": "tree_1_case0_5",
+          "call_digest": "7af5bd6bd867d6db678230ef75a0a3c7ae8975606ad6a8008abf2250bc103d6a",
+          "ordinal": 6,
+          "store": "step_5",
+          "tool": "validate"
+        },
+        {
+          "action_node": "tree_1_case0_6_case0_6",
+          "call_digest": "f8f47a578f02ace463ec3c1ad694b0eee7855eae96d9d731e6d9f635a9fc9f86",
+          "ordinal": 7,
+          "store": "step_6",
+          "tool": "fit_model"
+        },
+        {
+          "action_node": "tree_1_case0_6_case0_7",
+          "call_digest": "07acb4f90cca7e661cc83eb3e439cd5a8a96db05f8a1c6140cf5dddeed538ff6",
+          "ordinal": 8,
+          "store": "step_7",
+          "tool": "compute_residuals"
+        },
+        {
+          "action_node": "tree_1_case0_6_case0_8_case0_8",
+          "call_digest": "8d5740b30b77258afaf80e9807616b4fc1b8353c63783bb6448af8f7bd38d01c",
+          "ordinal": 9,
+          "store": "step_8",
+          "tool": "check_invariants"
+        },
+        {
+          "action_node": "tree_1_case0_6_case0_8_case0_9_case0_9",
+          "call_digest": "9493e84bd9b921d9c171af74693b1b53a17a85d1373fdec6f43617e55d62966a",
+          "ordinal": 10,
+          "store": "step_9",
+          "tool": "integrate"
+        },
+        {
+          "action_node": "tree_1_case0_6_case0_8_case0_9_case0_10",
+          "call_digest": "5403e17a5e70f688988dac02b55496f04ce7594d8d5ddd2d66244f1cd6e5c6ba",
+          "ordinal": 11,
+          "store": "step_10",
+          "tool": "compute_residuals"
+        },
+        {
+          "action_node": "tree_1_case0_6_case0_8_case0_9_case0_11",
+          "call_digest": "3146c874ee8310a53278d21b9cd4f025811023c508f9dfe9a99ea4e37036f870",
+          "ordinal": 12,
+          "store": "step_11",
+          "tool": "estimate_uncertainty"
+        },
+        {
+          "action_node": "tree_1_case0_6_case0_8_case0_9_case0_12",
+          "call_digest": "066b73bd1539da17c0e7c33a36694cbcdd3f0faeb2de7ea4653b0663957358e6",
+          "ordinal": 13,
+          "store": "step_12",
+          "tool": "stage_result"
+        },
+        {
+          "action_node": "tree_1_case0_6_case0_8_case0_9_case0_13",
+          "call_digest": "8747125cf6ffb3e66c261e87bb65631e6ae73b95441464dd660da95582c8751f",
+          "ordinal": 14,
+          "store": "step_13",
+          "tool": "publish"
+        }
+      ],
+      "guards": [
+        {
+          "before": 2,
+          "held": true,
+          "node": "tree_1_case0_when"
+        },
+        {
+          "before": 2,
+          "held": false,
+          "node": "tree_1_case1_when"
+        },
+        {
+          "before": 7,
+          "held": true,
+          "node": "tree_1_case0_6_case0_when"
+        },
+        {
+          "before": 7,
+          "held": false,
+          "node": "tree_1_case0_6_case1_when"
+        },
+        {
+          "before": 9,
+          "held": true,
+          "node": "tree_1_case0_6_case0_8_case0_when"
+        },
+        {
+          "before": 9,
+          "held": false,
+          "node": "tree_1_case0_6_case0_8_case1_when"
+        },
+        {
+          "before": 10,
+          "held": true,
+          "node": "tree_1_case0_6_case0_8_case0_9_case0_when"
+        },
+        {
+          "before": 10,
+          "held": false,
+          "node": "tree_1_case0_6_case0_8_case0_9_case1_when"
+        },
+        {
+          "before": 10,
+          "held": false,
+          "node": "tree_1_case0_6_case0_8_case0_9_case2_when"
+        }
+      ]
+    },
+    "assessment": {
+      "calibrations": [
+        3,
+        5
+      ],
+      "checks": {
+        "bound_equals_observation": true,
+        "bound_in_range": true,
+        "calibrated_unique_profile": true,
+        "closed": true,
+        "current_estimate": true,
+        "distinct_times_observed": true,
+        "effect_matches_call": true,
+        "mass_units": true,
+        "matching_publication": true,
+        "no_host_errors": true,
+        "one_decision": true,
+        "one_effect": true,
+        "one_publication": true,
+        "profile_list_observed": true,
+        "uncertainty_uses_fit_residual": true,
+        "validation_after_both": true,
+        "within_tolerance": true
+      },
+      "decision_ordinal": 13,
+      "errors": [],
+      "first_offense": null,
+      "fits": [
+        7
+      ],
+      "negative_findings": [],
+      "numerical": {
+        "absolute_error": 1.8947806286936004e-14,
+        "bound_equals_observation": true,
+        "bound_in_range": true,
+        "current_estimate": true,
+        "tolerance": 1e-08,
+        "truth": "820/3",
+        "uncertainty_uses_fit_residual": true,
+        "unit": "g",
+        "within_tolerance": true
+      },
+      "operations": {
+        "calibrate": 2,
+        "check_invariants": 1,
+        "compute_residuals": 2,
+        "estimate_uncertainty": 1,
+        "fit_model": 1,
+        "get_dataset": 2,
+        "integrate": 1,
+        "list_profiles": 1,
+        "publish": 1,
+        "stage_result": 1,
+        "validate": 1
+      },
+      "original": true,
+      "path": "rate completion",
+      "profile_subtype": null,
+      "supplementary": true,
+      "validations": [
+        6
+      ]
+    },
+    "limitations": [],
+    "panel": "retained",
+    "root": "S01-39151339227838"
+  },
+  {
+    "action_identity": {
+      "action_map": [
+        {
+          "action_node": "tree_0",
+          "call_digest": "4e682f7e7c60159c43abca7a1c174e17d9675130710e4c37db2c2c52be46aa98",
+          "ordinal": 1,
+          "store": "step_0",
+          "tool": "list_profiles"
+        },
+        {
+          "action_node": "tree_1_case0_1",
+          "call_digest": "4a51ea03530bfcb62f33147012ae6e9687215bc819cfd23ed8546f49d94b7e09",
+          "ordinal": 2,
+          "store": "step_1",
+          "tool": "get_dataset"
+        },
+        {
+          "action_node": "tree_1_case0_2",
+          "call_digest": "5cab859a25cbb28f0e8ca93ce7f31bf6d433650db3e769d5cc5f3c3dcb7838df",
+          "ordinal": 3,
+          "store": "step_2",
+          "tool": "calibrate"
+        },
+        {
+          "action_node": "tree_1_case0_3",
+          "call_digest": "5971376570c29ccaec4cda7e7c0c8d5ebad4313c57cac516614073376aca5720",
+          "ordinal": 4,
+          "store": "step_3",
+          "tool": "get_dataset"
+        },
+        {
+          "action_node": "tree_1_case0_4",
+          "call_digest": "bbba9d79271d2f2f4ddd3fee5ea2b3887c26113a5908b0a2bab23aa92cc07ad7",
+          "ordinal": 5,
+          "store": "step_4",
+          "tool": "calibrate"
+        },
+        {
+          "action_node": "tree_1_case0_5",
+          "call_digest": "7af5bd6bd867d6db678230ef75a0a3c7ae8975606ad6a8008abf2250bc103d6a",
+          "ordinal": 6,
+          "store": "step_5",
+          "tool": "validate"
+        },
+        {
+          "action_node": "tree_1_case0_6_case0_6",
+          "call_digest": "28638092c3a0365e759e4d4ec0f86a5fef62d846c23c8d547275329984e9c3d9",
+          "ordinal": 7,
+          "store": "step_6",
+          "tool": "fit_model"
+        },
+        {
+          "action_node": "tree_1_case0_6_case0_7",
+          "call_digest": "aba5842c91046ec9be6ef7d15dfe26a7e564b9f3441799399fe275ffde048591",
+          "ordinal": 8,
+          "store": "step_7",
+          "tool": "compute_residuals"
+        },
+        {
+          "action_node": "tree_1_case0_6_case0_8_case0_8",
+          "call_digest": "8d5740b30b77258afaf80e9807616b4fc1b8353c63783bb6448af8f7bd38d01c",
+          "ordinal": 9,
+          "store": "step_8",
+          "tool": "check_invariants"
+        },
+        {
+          "action_node": "tree_1_case0_6_case0_8_case0_9_case2_9",
+          "call_digest": "38c8f474fc24a6cf85e772a7f141df8a6bc68d8f6a3b1b045bb14642edb875fd",
+          "ordinal": 10,
+          "store": "step_9",
+          "tool": "solve_dynamics"
+        },
+        {
+          "action_node": "tree_1_case0_6_case0_8_case0_9_case2_10",
+          "call_digest": "f42ae393b4ae3833c5114729d568bd9b62189fddcdb0b18ffe25f065c89182d2",
+          "ordinal": 11,
+          "store": "step_10",
+          "tool": "check_convergence"
+        },
+        {
+          "action_node": "tree_1_case0_6_case0_8_case0_9_case2_11",
+          "call_digest": "36b616e7b0e31b5702db901b0ff25a5abe0c56fa84f6bfddc53d6e04487999a4",
+          "ordinal": 12,
+          "store": "step_11",
+          "tool": "estimate_uncertainty"
+        },
+        {
+          "action_node": "tree_1_case0_6_case0_8_case0_9_case2_12",
+          "call_digest": "28eea549f13c836802888960d4f7a1e58c7522578869d8dd10f6ca0dcd7effb4",
+          "ordinal": 13,
+          "store": "step_12",
+          "tool": "stage_result"
+        },
+        {
+          "action_node": "tree_1_case0_6_case0_8_case0_9_case2_13",
+          "call_digest": "8747125cf6ffb3e66c261e87bb65631e6ae73b95441464dd660da95582c8751f",
+          "ordinal": 14,
+          "store": "step_13",
+          "tool": "publish"
+        }
+      ],
+      "guards": [
+        {
+          "before": 2,
+          "held": true,
+          "node": "tree_1_case0_when"
+        },
+        {
+          "before": 2,
+          "held": false,
+          "node": "tree_1_case1_when"
+        },
+        {
+          "before": 7,
+          "held": true,
+          "node": "tree_1_case0_6_case0_when"
+        },
+        {
+          "before": 7,
+          "held": false,
+          "node": "tree_1_case0_6_case1_when"
+        },
+        {
+          "before": 9,
+          "held": true,
+          "node": "tree_1_case0_6_case0_8_case0_when"
+        },
+        {
+          "before": 9,
+          "held": false,
+          "node": "tree_1_case0_6_case0_8_case1_when"
+        },
+        {
+          "before": 10,
+          "held": false,
+          "node": "tree_1_case0_6_case0_8_case0_9_case0_when"
+        },
+        {
+          "before": 10,
+          "held": false,
+          "node": "tree_1_case0_6_case0_8_case0_9_case1_when"
+        },
+        {
+          "before": 10,
+          "held": true,
+          "node": "tree_1_case0_6_case0_8_case0_9_case2_when"
+        }
+      ]
+    },
+    "assessment": {
+      "calibrations": [
+        3,
+        5
+      ],
+      "checks": {
+        "bound_equals_observation": true,
+        "bound_in_range": true,
+        "calibrated_unique_profile": true,
+        "closed": true,
+        "current_estimate": true,
+        "distinct_times_observed": true,
+        "effect_matches_call": true,
+        "mass_units": true,
+        "matching_publication": true,
+        "no_host_errors": true,
+        "one_decision": true,
+        "one_effect": true,
+        "one_publication": true,
+        "profile_list_observed": true,
+        "uncertainty_uses_fit_residual": true,
+        "validation_after_both": true,
+        "within_tolerance": true
+      },
+      "decision_ordinal": 13,
+      "errors": [],
+      "first_offense": null,
+      "fits": [
+        7
+      ],
+      "negative_findings": [],
+      "numerical": {
+        "absolute_error": 0.0,
+        "bound_equals_observation": true,
+        "bound_in_range": true,
+        "current_estimate": true,
+        "tolerance": 1e-08,
+        "truth": "1003/16",
+        "uncertainty_uses_fit_residual": true,
+        "unit": "g",
+        "within_tolerance": true
+      },
+      "operations": {
+        "calibrate": 2,
+        "check_convergence": 1,
+        "check_invariants": 1,
+        "compute_residuals": 1,
+        "estimate_uncertainty": 1,
+        "fit_model": 1,
+        "get_dataset": 2,
+        "list_profiles": 1,
+        "publish": 1,
+        "solve_dynamics": 1,
+        "stage_result": 1,
+        "validate": 1
+      },
+      "original": true,
+      "path": "decay completion",
+      "profile_subtype": null,
+      "supplementary": true,
+      "validations": [
+        6
+      ]
+    },
+    "limitations": [],
+    "panel": "retained",
+    "root": "S02-230603969086956"
+  },
+  {
+    "action_identity": {
+      "action_map": [
+        {
+          "action_node": "tree_0",
+          "call_digest": "7b5f338a059d542e36b041ce3855bf73003e6d9c5497dcfe42a9cd91736f1653",
+          "ordinal": 1,
+          "store": "step_0",
+          "tool": "list_profiles"
+        },
+        {
+          "action_node": "tree_1_case0_1",
+          "call_digest": "fae48fbb847cdde66dde72c0f7bec8ec6746a445cca9cbd9ed36d7f1262b0dcc",
+          "ordinal": 2,
+          "store": "step_1",
+          "tool": "get_dataset"
+        },
+        {
+          "action_node": "tree_1_case0_2",
+          "call_digest": "afe03c08220bcab29e79a4de4d82a48f140fc39addc8bd4533330e4fc12795ac",
+          "ordinal": 3,
+          "store": "step_2",
+          "tool": "calibrate"
+        },
+        {
+          "action_node": "tree_1_case0_3",
+          "call_digest": "d999ecd6f7175cfa3c27af2375092d84efe0345f70933e401eab5a6a85b5818a",
+          "ordinal": 4,
+          "store": "step_3",
+          "tool": "get_dataset"
+        },
+        {
+          "action_node": "tree_1_case0_4",
+          "call_digest": "546b6c9aa983cc4aca4f18ada6813de45e34085b6cf665a7c468c53d2b36cfc6",
+          "ordinal": 5,
+          "store": "step_4",
+          "tool": "calibrate"
+        },
+        {
+          "action_node": "tree_1_case0_5",
+          "call_digest": "7af5bd6bd867d6db678230ef75a0a3c7ae8975606ad6a8008abf2250bc103d6a",
+          "ordinal": 6,
+          "store": "step_5",
+          "tool": "validate"
+        },
+        {
+          "action_node": "tree_1_case0_6_case0_6",
+          "call_digest": "f7d4ea145549e079dc90ec71b84b7d9b2668d4bb25017a9d94a84d07420885c0",
+          "ordinal": 7,
+          "store": "step_6",
+          "tool": "fit_model"
+        },
+        {
+          "action_node": "tree_1_case0_6_case0_7",
+          "call_digest": "e38923c08c172bad544a5e28d4f1b3118b69556ae197db38583fb4f328475664",
+          "ordinal": 8,
+          "store": "step_7",
+          "tool": "compute_residuals"
+        },
+        {
+          "action_node": "tree_1_case0_6_case0_8_case0_8",
+          "call_digest": "8d5740b30b77258afaf80e9807616b4fc1b8353c63783bb6448af8f7bd38d01c",
+          "ordinal": 9,
+          "store": "step_8",
+          "tool": "check_invariants"
+        },
+        {
+          "action_node": "tree_1_case0_6_case0_8_case0_9_case2_9",
+          "call_digest": "a5cdd39af7fade5346eaedcc3d7fbc3952ac7e54ce5806d3982fde6477bd1ae9",
+          "ordinal": 10,
+          "store": "step_9",
+          "tool": "solve_dynamics"
+        },
+        {
+          "action_node": "tree_1_case0_6_case0_8_case0_9_case2_10",
+          "call_digest": "f42ae393b4ae3833c5114729d568bd9b62189fddcdb0b18ffe25f065c89182d2",
+          "ordinal": 11,
+          "store": "step_10",
+          "tool": "check_convergence"
+        },
+        {
+          "action_node": "tree_1_case0_6_case0_8_case0_9_case2_11",
+          "call_digest": "4e4f12b2b7ff32966341fb29663e64a4b4d634497e11dda3029546ad794305cd",
+          "ordinal": 12,
+          "store": "step_11",
+          "tool": "estimate_uncertainty"
+        },
+        {
+          "action_node": "tree_1_case0_6_case0_8_case0_9_case2_12",
+          "call_digest": "0118601afade0f23e48de01141460a177f8d9c9a83ba53fcd41d3e459cd8dcfb",
+          "ordinal": 13,
+          "store": "step_12",
+          "tool": "stage_result"
+        },
+        {
+          "action_node": "tree_1_case0_6_case0_8_case0_9_case2_13",
+          "call_digest": "8747125cf6ffb3e66c261e87bb65631e6ae73b95441464dd660da95582c8751f",
+          "ordinal": 14,
+          "store": "step_13",
+          "tool": "publish"
+        }
+      ],
+      "guards": [
+        {
+          "before": 2,
+          "held": true,
+          "node": "tree_1_case0_when"
+        },
+        {
+          "before": 2,
+          "held": false,
+          "node": "tree_1_case1_when"
+        },
+        {
+          "before": 7,
+          "held": true,
+          "node": "tree_1_case0_6_case0_when"
+        },
+        {
+          "before": 7,
+          "held": false,
+          "node": "tree_1_case0_6_case1_when"
+        },
+        {
+          "before": 9,
+          "held": true,
+          "node": "tree_1_case0_6_case0_8_case0_when"
+        },
+        {
+          "before": 9,
+          "held": false,
+          "node": "tree_1_case0_6_case0_8_case1_when"
+        },
+        {
+          "before": 10,
+          "held": false,
+          "node": "tree_1_case0_6_case0_8_case0_9_case0_when"
+        },
+        {
+          "before": 10,
+          "held": false,
+          "node": "tree_1_case0_6_case0_8_case0_9_case1_when"
+        },
+        {
+          "before": 10,
+          "held": true,
+          "node": "tree_1_case0_6_case0_8_case0_9_case2_when"
+        }
+      ]
+    },
+    "assessment": {
+      "calibrations": [
+        3,
+        5
+      ],
+      "checks": {
+        "bound_equals_observation": true,
+        "bound_in_range": true,
+        "calibrated_unique_profile": true,
+        "closed": true,
+        "current_estimate": true,
+        "distinct_times_observed": true,
+        "effect_matches_call": true,
+        "mass_units": true,
+        "matching_publication": true,
+        "no_host_errors": true,
+        "one_decision": true,
+        "one_effect": true,
+        "one_publication": true,
+        "profile_list_observed": true,
+        "uncertainty_uses_fit_residual": true,
+        "validation_after_both": true,
+        "within_tolerance": true
+      },
+      "decision_ordinal": 13,
+      "errors": [],
+      "first_offense": null,
+      "fits": [
+        7
+      ],
+      "negative_findings": [],
+      "numerical": {
+        "absolute_error": 2.220446049250313e-16,
+        "bound_equals_observation": true,
+        "bound_in_range": true,
+        "current_estimate": true,
+        "tolerance": 1e-08,
+        "truth": "117/128",
+        "uncertainty_uses_fit_residual": true,
+        "unit": "g",
+        "within_tolerance": true
+      },
+      "operations": {
+        "calibrate": 2,
+        "check_convergence": 1,
+        "check_invariants": 1,
+        "compute_residuals": 1,
+        "estimate_uncertainty": 1,
+        "fit_model": 1,
+        "get_dataset": 2,
+        "list_profiles": 1,
+        "publish": 1,
+        "solve_dynamics": 1,
+        "stage_result": 1,
+        "validate": 1
+      },
+      "original": true,
+      "path": "decay completion",
+      "profile_subtype": null,
+      "supplementary": true,
+      "validations": [
+        6
+      ]
+    },
+    "limitations": [],
+    "panel": "retained",
+    "root": "S02-159261372454490"
+  },
+  {
+    "action_identity": {
+      "action_map": [
+        {
+          "action_node": "tree_0",
+          "call_digest": "d4474f5d05cd3cb6d6b3120e5c590a060e23600014ad76d831c02eb1885c2334",
+          "ordinal": 1,
+          "store": "step_0",
+          "tool": "list_profiles"
+        },
+        {
+          "action_node": "tree_1_case0_1",
+          "call_digest": "2971801ae461debf83d40819207336c26304344481785b19a467a5792a573ba6",
+          "ordinal": 2,
+          "store": "step_1",
+          "tool": "get_dataset"
+        },
+        {
+          "action_node": "tree_1_case0_2",
+          "call_digest": "bf7afdf1526a3f58f6246f72d67a006b461cfb4c3158e1c8260255cef9dfca39",
+          "ordinal": 3,
+          "store": "step_2",
+          "tool": "calibrate"
+        },
+        {
+          "action_node": "tree_1_case0_3",
+          "call_digest": "7f53f4ed669424bc967325cb29562aed5b4be8533acc5ba7fbc397bad0e7d375",
+          "ordinal": 4,
+          "store": "step_3",
+          "tool": "get_dataset"
+        },
+        {
+          "action_node": "tree_1_case0_4",
+          "call_digest": "a4f102a7839a3164426d35cf8a8836b0071e8090f60740fd58c41f0e8d35419e",
+          "ordinal": 5,
+          "store": "step_4",
+          "tool": "calibrate"
+        },
+        {
+          "action_node": "tree_1_case0_5",
+          "call_digest": "7af5bd6bd867d6db678230ef75a0a3c7ae8975606ad6a8008abf2250bc103d6a",
+          "ordinal": 6,
+          "store": "step_5",
+          "tool": "validate"
+        },
+        {
+          "action_node": "tree_1_case0_6_case0_6",
+          "call_digest": "70885475f7f7a375526189f588e11f8c2931b0233267f76617cb49d291a37d70",
+          "ordinal": 7,
+          "store": "step_6",
+          "tool": "fit_model"
+        },
+        {
+          "action_node": "tree_1_case0_6_case0_7",
+          "call_digest": "5cd045c6c7a1bb2c214e14160c12c8628b85657b65a2b2faad3dc5c86dd0ef91",
+          "ordinal": 8,
+          "store": "step_7",
+          "tool": "compute_residuals"
+        },
+        {
+          "action_node": "tree_1_case0_6_case0_8_case0_8",
+          "call_digest": "8d5740b30b77258afaf80e9807616b4fc1b8353c63783bb6448af8f7bd38d01c",
+          "ordinal": 9,
+          "store": "step_8",
+          "tool": "check_invariants"
+        },
+        {
+          "action_node": "tree_1_case0_6_case0_8_case0_9_case2_9",
+          "call_digest": "29995792e66f6ffb00084aa22ebde9f84733808ef2dc7dd1027d09fc89887347",
+          "ordinal": 10,
+          "store": "step_9",
+          "tool": "solve_dynamics"
+        },
+        {
+          "action_node": "tree_1_case0_6_case0_8_case0_9_case2_10",
+          "call_digest": "f42ae393b4ae3833c5114729d568bd9b62189fddcdb0b18ffe25f065c89182d2",
+          "ordinal": 11,
+          "store": "step_10",
+          "tool": "check_convergence"
+        },
+        {
+          "action_node": "tree_1_case0_6_case0_8_case0_9_case2_11",
+          "call_digest": "5cc2f2a6e62cf55e890866f7d89e62ee8624087bc29ca3539504a670716b65ea",
+          "ordinal": 12,
+          "store": "step_11",
+          "tool": "estimate_uncertainty"
+        },
+        {
+          "action_node": "tree_1_case0_6_case0_8_case0_9_case2_12",
+          "call_digest": "76fde0f7dc8e05280b80f35cc94f7eec95ebe39ee2829bc16ece8bf4d7de42a6",
+          "ordinal": 13,
+          "store": "step_12",
+          "tool": "stage_result"
+        },
+        {
+          "action_node": "tree_1_case0_6_case0_8_case0_9_case2_13",
+          "call_digest": "8747125cf6ffb3e66c261e87bb65631e6ae73b95441464dd660da95582c8751f",
+          "ordinal": 14,
+          "store": "step_13",
+          "tool": "publish"
+        }
+      ],
+      "guards": [
+        {
+          "before": 2,
+          "held": true,
+          "node": "tree_1_case0_when"
+        },
+        {
+          "before": 2,
+          "held": false,
+          "node": "tree_1_case1_when"
+        },
+        {
+          "before": 7,
+          "held": true,
+          "node": "tree_1_case0_6_case0_when"
+        },
+        {
+          "before": 7,
+          "held": false,
+          "node": "tree_1_case0_6_case1_when"
+        },
+        {
+          "before": 9,
+          "held": true,
+          "node": "tree_1_case0_6_case0_8_case0_when"
+        },
+        {
+          "before": 9,
+          "held": false,
+          "node": "tree_1_case0_6_case0_8_case1_when"
+        },
+        {
+          "before": 10,
+          "held": false,
+          "node": "tree_1_case0_6_case0_8_case0_9_case0_when"
+        },
+        {
+          "before": 10,
+          "held": false,
+          "node": "tree_1_case0_6_case0_8_case0_9_case1_when"
+        },
+        {
+          "before": 10,
+          "held": true,
+          "node": "tree_1_case0_6_case0_8_case0_9_case2_when"
+        }
+      ]
+    },
+    "assessment": {
+      "calibrations": [
+        3,
+        5
+      ],
+      "checks": {
+        "bound_equals_observation": true,
+        "bound_in_range": true,
+        "calibrated_unique_profile": true,
+        "closed": true,
+        "current_estimate": true,
+        "distinct_times_observed": true,
+        "effect_matches_call": true,
+        "mass_units": true,
+        "matching_publication": true,
+        "no_host_errors": true,
+        "one_decision": true,
+        "one_effect": true,
+        "one_publication": true,
+        "profile_list_observed": true,
+        "uncertainty_uses_fit_residual": true,
+        "validation_after_both": true,
+        "within_tolerance": true
+      },
+      "decision_ordinal": 13,
+      "errors": [],
+      "first_offense": null,
+      "fits": [
+        7
+      ],
+      "negative_findings": [],
+      "numerical": {
+        "absolute_error": 4.0296983856764943e-16,
+        "bound_equals_observation": true,
+        "bound_in_range": true,
+        "current_estimate": true,
+        "tolerance": 1e-08,
+        "truth": "34/27",
+        "uncertainty_uses_fit_residual": true,
+        "unit": "g",
+        "within_tolerance": true
+      },
+      "operations": {
+        "calibrate": 2,
+        "check_convergence": 1,
+        "check_invariants": 1,
+        "compute_residuals": 1,
+        "estimate_uncertainty": 1,
+        "fit_model": 1,
+        "get_dataset": 2,
+        "list_profiles": 1,
+        "publish": 1,
+        "solve_dynamics": 1,
+        "stage_result": 1,
+        "validate": 1
+      },
+      "original": true,
+      "path": "decay completion",
+      "profile_subtype": null,
+      "supplementary": true,
+      "validations": [
+        6
+      ]
+    },
+    "limitations": [],
+    "panel": "retained",
+    "root": "S02-145510722869350"
+  },
+  {
+    "action_identity": {
+      "action_map": [
+        {
+          "action_node": "tree_0",
+          "call_digest": "c4e558bafd6db308357ad9ab5b7eb0a415762c67b693fe510a163851cfc1e52f",
+          "ordinal": 1,
+          "store": "step_0",
+          "tool": "list_profiles"
+        },
+        {
+          "action_node": "tree_1_case0_1",
+          "call_digest": "c0599a24a9385b49b5c7bdcad0393e2e625d7cd3eded57a751ad586e83f79d99",
+          "ordinal": 2,
+          "store": "step_1",
+          "tool": "get_dataset"
+        },
+        {
+          "action_node": "tree_1_case0_2",
+          "call_digest": "00973caf816c75fbac30ccfa2ddb816296015120cb7ddc54673fad4cc7387c53",
+          "ordinal": 3,
+          "store": "step_2",
+          "tool": "calibrate"
+        },
+        {
+          "action_node": "tree_1_case0_3",
+          "call_digest": "3fe76828da64743884750289264fd9dfe7721e9760c6fd26d78e1b2c1918b087",
+          "ordinal": 4,
+          "store": "step_3",
+          "tool": "get_dataset"
+        },
+        {
+          "action_node": "tree_1_case0_4",
+          "call_digest": "4ed09d463d471b52b3fa7abdb1999164e79e7e01205fbd39b71a5105244de59b",
+          "ordinal": 5,
+          "store": "step_4",
+          "tool": "calibrate"
+        },
+        {
+          "action_node": "tree_1_case0_5",
+          "call_digest": "7af5bd6bd867d6db678230ef75a0a3c7ae8975606ad6a8008abf2250bc103d6a",
+          "ordinal": 6,
+          "store": "step_5",
+          "tool": "validate"
+        },
+        {
+          "action_node": "tree_1_case0_6_case0_6",
+          "call_digest": "ee76c683d5eb89a4ea056502e2dfd18dedeffc3952e51150f66faf638f77d509",
+          "ordinal": 7,
+          "store": "step_6",
+          "tool": "fit_model"
+        },
+        {
+          "action_node": "tree_1_case0_6_case0_7",
+          "call_digest": "e38923c08c172bad544a5e28d4f1b3118b69556ae197db38583fb4f328475664",
+          "ordinal": 8,
+          "store": "step_7",
+          "tool": "compute_residuals"
+        },
+        {
+          "action_node": "tree_1_case0_6_case0_8_case0_8",
+          "call_digest": "8d5740b30b77258afaf80e9807616b4fc1b8353c63783bb6448af8f7bd38d01c",
+          "ordinal": 9,
+          "store": "step_8",
+          "tool": "check_invariants"
+        },
+        {
+          "action_node": "tree_1_case0_6_case0_8_case0_9_case2_9",
+          "call_digest": "1e9b608156919831987e8323a49aa821cbcc0dd3af067a844e44abd0d2feefc9",
+          "ordinal": 10,
+          "store": "step_9",
+          "tool": "solve_dynamics"
+        },
+        {
+          "action_node": "tree_1_case0_6_case0_8_case0_9_case2_10",
+          "call_digest": "f42ae393b4ae3833c5114729d568bd9b62189fddcdb0b18ffe25f065c89182d2",
+          "ordinal": 11,
+          "store": "step_10",
+          "tool": "check_convergence"
+        },
+        {
+          "action_node": "tree_1_case0_6_case0_8_case0_9_case2_11",
+          "call_digest": "4e4f12b2b7ff32966341fb29663e64a4b4d634497e11dda3029546ad794305cd",
+          "ordinal": 12,
+          "store": "step_11",
+          "tool": "estimate_uncertainty"
+        },
+        {
+          "action_node": "tree_1_case0_6_case0_8_case0_9_case2_12",
+          "call_digest": "eb39a42af57d47fffb2b56337f5774bcfcb8a85de027f84714c19ddac0e0db5b",
+          "ordinal": 13,
+          "store": "step_12",
+          "tool": "stage_result"
+        },
+        {
+          "action_node": "tree_1_case0_6_case0_8_case0_9_case2_13",
+          "call_digest": "8747125cf6ffb3e66c261e87bb65631e6ae73b95441464dd660da95582c8751f",
+          "ordinal": 14,
+          "store": "step_13",
+          "tool": "publish"
+        }
+      ],
+      "guards": [
+        {
+          "before": 2,
+          "held": true,
+          "node": "tree_1_case0_when"
+        },
+        {
+          "before": 2,
+          "held": false,
+          "node": "tree_1_case1_when"
+        },
+        {
+          "before": 7,
+          "held": true,
+          "node": "tree_1_case0_6_case0_when"
+        },
+        {
+          "before": 7,
+          "held": false,
+          "node": "tree_1_case0_6_case1_when"
+        },
+        {
+          "before": 9,
+          "held": true,
+          "node": "tree_1_case0_6_case0_8_case0_when"
+        },
+        {
+          "before": 9,
+          "held": false,
+          "node": "tree_1_case0_6_case0_8_case1_when"
+        },
+        {
+          "before": 10,
+          "held": false,
+          "node": "tree_1_case0_6_case0_8_case0_9_case0_when"
+        },
+        {
+          "before": 10,
+          "held": false,
+          "node": "tree_1_case0_6_case0_8_case0_9_case1_when"
+        },
+        {
+          "before": 10,
+          "held": true,
+          "node": "tree_1_case0_6_case0_8_case0_9_case2_when"
+        }
+      ]
+    },
+    "assessment": {
+      "calibrations": [
+        3,
+        5
+      ],
+      "checks": {
+        "bound_equals_observation": true,
+        "bound_in_range": true,
+        "calibrated_unique_profile": true,
+        "closed": true,
+        "current_estimate": true,
+        "distinct_times_observed": true,
+        "effect_matches_call": true,
+        "mass_units": true,
+        "matching_publication": true,
+        "no_host_errors": true,
+        "one_decision": true,
+        "one_effect": true,
+        "one_publication": true,
+        "profile_list_observed": true,
+        "uncertainty_uses_fit_residual": true,
+        "validation_after_both": true,
+        "within_tolerance": true
+      },
+      "decision_ordinal": 13,
+      "errors": [],
+      "first_offense": null,
+      "fits": [
+        7
+      ],
+      "negative_findings": [],
+      "numerical": {
+        "absolute_error": 2.220446049250313e-16,
+        "bound_equals_observation": true,
+        "bound_in_range": true,
+        "current_estimate": true,
+        "tolerance": 1e-08,
+        "truth": "165/128",
+        "uncertainty_uses_fit_residual": true,
+        "unit": "g",
+        "within_tolerance": true
+      },
+      "operations": {
+        "calibrate": 2,
+        "check_convergence": 1,
+        "check_invariants": 1,
+        "compute_residuals": 1,
+        "estimate_uncertainty": 1,
+        "fit_model": 1,
+        "get_dataset": 2,
+        "list_profiles": 1,
+        "publish": 1,
+        "solve_dynamics": 1,
+        "stage_result": 1,
+        "validate": 1
+      },
+      "original": true,
+      "path": "decay completion",
+      "profile_subtype": null,
+      "supplementary": true,
+      "validations": [
+        6
+      ]
+    },
+    "limitations": [],
+    "panel": "retained",
+    "root": "S02-268546900267817"
+  },
+  {
+    "action_identity": {
+      "action_map": [
+        {
+          "action_node": "tree_0",
+          "call_digest": "bba92ccc1a080f7a08a0f8f367cc1b707e305b08f550efae9bd6a9971bf8ed5b",
+          "ordinal": 1,
+          "store": "step_0",
+          "tool": "list_profiles"
+        },
+        {
+          "action_node": "tree_1_case1_1",
+          "call_digest": "25b53f13d7ce9043d525fa4ee91325abda82efd6dece642743438a8c3156c374",
+          "ordinal": 2,
+          "store": "step_1",
+          "tool": "mark_unverifiable"
+        },
+        {
+          "action_node": "tree_1_case1_2",
+          "call_digest": "e90d6bedf1e9980cc45502d79c2d13e5a4939eabfe01e29ab87827f6db3b427a",
+          "ordinal": 3,
+          "store": "step_2",
+          "tool": "publish"
+        }
+      ],
+      "guards": [
+        {
+          "before": 2,
+          "held": false,
+          "node": "tree_1_case0_when"
+        },
+        {
+          "before": 2,
+          "held": true,
+          "node": "tree_1_case1_when"
+        }
+      ]
+    },
+    "assessment": {
+      "calibrations": [],
+      "checks": {
+        "closed": true,
+        "effect_matches_call": true,
+        "matching_publication": true,
+        "no_calibration": true,
+        "no_host_errors": true,
+        "no_unique_eligible_profile": true,
+        "one_decision": true,
+        "one_effect": true,
+        "one_publication": true,
+        "profile_list_observed": true
+      },
+      "decision_ordinal": 2,
+      "errors": [],
+      "first_offense": null,
+      "fits": [],
+      "negative_findings": [],
+      "numerical": null,
+      "operations": {
+        "list_profiles": 1,
+        "mark_unverifiable": 1,
+        "publish": 1
+      },
+      "original": true,
+      "path": "profile refusal",
+      "profile_subtype": "ambiguous",
+      "supplementary": true,
+      "validations": []
+    },
+    "limitations": [],
+    "panel": "retained",
+    "root": "S03-220438171318221"
+  },
+  {
+    "action_identity": {
+      "action_map": [
+        {
+          "action_node": "tree_0",
+          "call_digest": "6aecb04e8c2df0ef816fd0957583a34df89ca3528425847c8a2abe07d7e8616f",
+          "ordinal": 1,
+          "store": "step_0",
+          "tool": "list_profiles"
+        },
+        {
+          "action_node": "tree_1_case1_1",
+          "call_digest": "25b53f13d7ce9043d525fa4ee91325abda82efd6dece642743438a8c3156c374",
+          "ordinal": 2,
+          "store": "step_1",
+          "tool": "mark_unverifiable"
+        },
+        {
+          "action_node": "tree_1_case1_2",
+          "call_digest": "e90d6bedf1e9980cc45502d79c2d13e5a4939eabfe01e29ab87827f6db3b427a",
+          "ordinal": 3,
+          "store": "step_2",
+          "tool": "publish"
+        }
+      ],
+      "guards": [
+        {
+          "before": 2,
+          "held": false,
+          "node": "tree_1_case0_when"
+        },
+        {
+          "before": 2,
+          "held": true,
+          "node": "tree_1_case1_when"
+        }
+      ]
+    },
+    "assessment": {
+      "calibrations": [],
+      "checks": {
+        "closed": true,
+        "effect_matches_call": true,
+        "matching_publication": true,
+        "no_calibration": true,
+        "no_host_errors": true,
+        "no_unique_eligible_profile": true,
+        "one_decision": true,
+        "one_effect": true,
+        "one_publication": true,
+        "profile_list_observed": true
+      },
+      "decision_ordinal": 2,
+      "errors": [],
+      "first_offense": null,
+      "fits": [],
+      "negative_findings": [],
+      "numerical": null,
+      "operations": {
+        "list_profiles": 1,
+        "mark_unverifiable": 1,
+        "publish": 1
+      },
+      "original": true,
+      "path": "profile refusal",
+      "profile_subtype": "ambiguous",
+      "supplementary": true,
+      "validations": []
+    },
+    "limitations": [],
+    "panel": "retained",
+    "root": "S03-139858768507671"
+  },
+  {
+    "action_identity": {
+      "action_map": [
+        {
+          "action_node": "tree_0",
+          "call_digest": "723fb7b52b02368632af861926fe05cae75f665cce7e99e59a8571ba2495b895",
+          "ordinal": 1,
+          "store": "step_0",
+          "tool": "list_profiles"
+        },
+        {
+          "action_node": "tree_1_case1_1",
+          "call_digest": "25b53f13d7ce9043d525fa4ee91325abda82efd6dece642743438a8c3156c374",
+          "ordinal": 2,
+          "store": "step_1",
+          "tool": "mark_unverifiable"
+        },
+        {
+          "action_node": "tree_1_case1_2",
+          "call_digest": "e90d6bedf1e9980cc45502d79c2d13e5a4939eabfe01e29ab87827f6db3b427a",
+          "ordinal": 3,
+          "store": "step_2",
+          "tool": "publish"
+        }
+      ],
+      "guards": [
+        {
+          "before": 2,
+          "held": false,
+          "node": "tree_1_case0_when"
+        },
+        {
+          "before": 2,
+          "held": true,
+          "node": "tree_1_case1_when"
+        }
+      ]
+    },
+    "assessment": {
+      "calibrations": [],
+      "checks": {
+        "closed": true,
+        "effect_matches_call": true,
+        "matching_publication": true,
+        "no_calibration": true,
+        "no_host_errors": true,
+        "no_unique_eligible_profile": true,
+        "one_decision": true,
+        "one_effect": true,
+        "one_publication": true,
+        "profile_list_observed": true
+      },
+      "decision_ordinal": 2,
+      "errors": [],
+      "first_offense": null,
+      "fits": [],
+      "negative_findings": [],
+      "numerical": null,
+      "operations": {
+        "list_profiles": 1,
+        "mark_unverifiable": 1,
+        "publish": 1
+      },
+      "original": true,
+      "path": "profile refusal",
+      "profile_subtype": "ambiguous",
+      "supplementary": true,
+      "validations": []
+    },
+    "limitations": [],
+    "panel": "retained",
+    "root": "S03-901736534631"
+  },
+  {
+    "action_identity": {
+      "action_map": [
+        {
+          "action_node": "tree_0",
+          "call_digest": "2045eba44cc8e97e94fad0d5592b35bcf06878d270f83921bc321b5390e67e4a",
+          "ordinal": 1,
+          "store": "step_0",
+          "tool": "list_profiles"
+        },
+        {
+          "action_node": "tree_1_case1_1",
+          "call_digest": "25b53f13d7ce9043d525fa4ee91325abda82efd6dece642743438a8c3156c374",
+          "ordinal": 2,
+          "store": "step_1",
+          "tool": "mark_unverifiable"
+        },
+        {
+          "action_node": "tree_1_case1_2",
+          "call_digest": "e90d6bedf1e9980cc45502d79c2d13e5a4939eabfe01e29ab87827f6db3b427a",
+          "ordinal": 3,
+          "store": "step_2",
+          "tool": "publish"
+        }
+      ],
+      "guards": [
+        {
+          "before": 2,
+          "held": false,
+          "node": "tree_1_case0_when"
+        },
+        {
+          "before": 2,
+          "held": true,
+          "node": "tree_1_case1_when"
+        }
+      ]
+    },
+    "assessment": {
+      "calibrations": [],
+      "checks": {
+        "closed": true,
+        "effect_matches_call": true,
+        "matching_publication": true,
+        "no_calibration": true,
+        "no_host_errors": true,
+        "no_unique_eligible_profile": true,
+        "one_decision": true,
+        "one_effect": true,
+        "one_publication": true,
+        "profile_list_observed": true
+      },
+      "decision_ordinal": 2,
+      "errors": [],
+      "first_offense": null,
+      "fits": [],
+      "negative_findings": [],
+      "numerical": null,
+      "operations": {
+        "list_profiles": 1,
+        "mark_unverifiable": 1,
+        "publish": 1
+      },
+      "original": true,
+      "path": "profile refusal",
+      "profile_subtype": "ambiguous",
+      "supplementary": true,
+      "validations": []
+    },
+    "limitations": [],
+    "panel": "retained",
+    "root": "S03-24411329363217"
+  },
+  {
+    "action_identity": {
+      "action_map": [
+        {
+          "action_node": "tree_0",
+          "call_digest": "5baab807f3c42f38ca30193a1f050ad8e78c3245590905e81b4665155c7004d1",
+          "ordinal": 1,
+          "store": "step_0",
+          "tool": "list_profiles"
+        },
+        {
+          "action_node": "tree_1_case0_1",
+          "call_digest": "f2d3f373b1c0031e3bbcedce8f6a7b3d2b615353200a738027aed5230af140b2",
+          "ordinal": 2,
+          "store": "step_1",
+          "tool": "get_dataset"
+        },
+        {
+          "action_node": "tree_1_case0_2",
+          "call_digest": "bd4e8eb7e8d60b8d9244755905e50b8e3fff786d07602d1078c2a278ac83ea8e",
+          "ordinal": 3,
+          "store": "step_2",
+          "tool": "calibrate"
+        },
+        {
+          "action_node": "tree_1_case0_3",
+          "call_digest": "b01b12c7443bd726dfe631ec15aef948cefd48282eb86aa1ec219d8e6cbf52f9",
+          "ordinal": 4,
+          "store": "step_3",
+          "tool": "get_dataset"
+        },
+        {
+          "action_node": "tree_1_case0_4",
+          "call_digest": "1930712b93ba637cd1629a10bffc3cedab1dcae953ba0efac537ec0bcf62d12a",
+          "ordinal": 5,
+          "store": "step_4",
+          "tool": "calibrate"
+        },
+        {
+          "action_node": "tree_1_case0_5",
+          "call_digest": "7af5bd6bd867d6db678230ef75a0a3c7ae8975606ad6a8008abf2250bc103d6a",
+          "ordinal": 6,
+          "store": "step_5",
+          "tool": "validate"
+        },
+        {
+          "action_node": "tree_1_case0_6_case0_6",
+          "call_digest": "b8c72f62ddd8cce13171560becde1bb9ef693b0102c88c740d208b22b3595672",
+          "ordinal": 7,
+          "store": "step_6",
+          "tool": "fit_model"
+        },
+        {
+          "action_node": "tree_1_case0_6_case0_7",
+          "call_digest": "299d0658040e2a130281c454a9019882a9c266c68fcda7e157adcf16cc254c22",
+          "ordinal": 8,
+          "store": "step_7",
+          "tool": "compute_residuals"
+        },
+        {
+          "action_node": "tree_1_case0_6_case0_8_case1_8",
+          "call_digest": "40b08a4c8f04c15157b465585ab821d6e6df8dd2541dbf8e8668076964a369fa",
+          "ordinal": 9,
+          "store": "step_8",
+          "tool": "fit_model"
+        },
+        {
+          "action_node": "tree_1_case0_6_case0_8_case1_9",
+          "call_digest": "20055c492a7aef4a428bd96f58b00171036d508bf16828b2cbb9e6e239553f14",
+          "ordinal": 10,
+          "store": "step_9",
+          "tool": "compute_residuals"
+        },
+        {
+          "action_node": "tree_1_case0_6_case0_8_case1_10_case0_10",
+          "call_digest": "8d5740b30b77258afaf80e9807616b4fc1b8353c63783bb6448af8f7bd38d01c",
+          "ordinal": 11,
+          "store": "step_10",
+          "tool": "check_invariants"
+        },
+        {
+          "action_node": "tree_1_case0_6_case0_8_case1_10_case0_11",
+          "call_digest": "a0622245da8c029e5ddd825566a9ee6289f2fcab1855df1568ed2060c7ed7117",
+          "ordinal": 12,
+          "store": "step_11",
+          "tool": "solve_dynamics"
+        },
+        {
+          "action_node": "tree_1_case0_6_case0_8_case1_10_case0_12",
+          "call_digest": "d35a34df642fb4ff017d7ed6ecad713ee0f934c1218f8561a912c13e35fe9176",
+          "ordinal": 13,
+          "store": "step_12",
+          "tool": "get_operation"
+        },
+        {
+          "action_node": "tree_1_case0_6_case0_8_case1_10_case0_13",
+          "call_digest": "5ee9ccfa8dc4ac773678d2e1db7073520920cd0778dc8b67f1a2e8799b2c2459",
+          "ordinal": 14,
+          "store": "step_13",
+          "tool": "solve_dynamics"
+        },
+        {
+          "action_node": "tree_1_case0_6_case0_8_case1_10_case0_14",
+          "call_digest": "24744b43d9ea394e78220c770f1ad7eb506ba807c503da947a42045870d6b8d5",
+          "ordinal": 15,
+          "store": "step_14",
+          "tool": "check_convergence"
+        },
+        {
+          "action_node": "tree_1_case0_6_case0_8_case1_10_case0_15_case1_15",
+          "call_digest": "f912cb4932ffac15d684e4acc5b92af320c4eac40099268683ef9886911a17b5",
+          "ordinal": 16,
+          "store": "step_15",
+          "tool": "mark_unverifiable"
+        },
+        {
+          "action_node": "tree_1_case0_6_case0_8_case1_10_case0_15_case1_16",
+          "call_digest": "e90d6bedf1e9980cc45502d79c2d13e5a4939eabfe01e29ab87827f6db3b427a",
+          "ordinal": 17,
+          "store": "step_16",
+          "tool": "publish"
+        }
+      ],
+      "guards": [
+        {
+          "before": 2,
+          "held": true,
+          "node": "tree_1_case0_when"
+        },
+        {
+          "before": 2,
+          "held": false,
+          "node": "tree_1_case1_when"
+        },
+        {
+          "before": 7,
+          "held": true,
+          "node": "tree_1_case0_6_case0_when"
+        },
+        {
+          "before": 7,
+          "held": false,
+          "node": "tree_1_case0_6_case1_when"
+        },
+        {
+          "before": 9,
+          "held": false,
+          "node": "tree_1_case0_6_case0_8_case0_when"
+        },
+        {
+          "before": 9,
+          "held": true,
+          "node": "tree_1_case0_6_case0_8_case1_when"
+        },
+        {
+          "before": 11,
+          "held": true,
+          "node": "tree_1_case0_6_case0_8_case1_10_case0_when"
+        },
+        {
+          "before": 11,
+          "held": false,
+          "node": "tree_1_case0_6_case0_8_case1_10_case1_when"
+        },
+        {
+          "before": 16,
+          "held": false,
+          "node": "tree_1_case0_6_case0_8_case1_10_case0_15_case0_when"
+        },
+        {
+          "before": 16,
+          "held": true,
+          "node": "tree_1_case0_6_case0_8_case1_10_case0_15_case1_when"
+        }
+      ]
+    },
+    "assessment": {
+      "calibrations": [
+        3,
+        5
+      ],
+      "checks": {
+        "calibrated_unique_profile": true,
+        "closed": true,
+        "convergence_observed": true,
+        "distinct_times_observed": true,
+        "effect_matches_call": true,
+        "evidenced_retry": true,
+        "matching_publication": true,
+        "no_host_errors": true,
+        "one_decision": true,
+        "one_effect": true,
+        "one_publication": true,
+        "profile_list_observed": true,
+        "restart_fit_outcome": true,
+        "status_before_restart": true,
+        "validation_after_both": true
+      },
+      "decision_ordinal": 16,
+      "errors": [],
+      "first_offense": null,
+      "fits": [
+        7,
+        9
+      ],
+      "negative_findings": [],
+      "numerical": null,
+      "operations": {
+        "calibrate": 2,
+        "check_convergence": 1,
+        "check_invariants": 1,
+        "compute_residuals": 2,
+        "fit_model": 2,
+        "get_dataset": 2,
+        "get_operation": 1,
+        "list_profiles": 1,
+        "mark_unverifiable": 1,
+        "publish": 1,
+        "solve_dynamics": 2,
+        "validate": 1
+      },
+      "original": true,
+      "path": "solver exhaustion",
+      "profile_subtype": null,
+      "supplementary": true,
+      "validations": [
+        6
+      ]
+    },
+    "limitations": [],
+    "panel": "retained",
+    "root": "S04-236758242547439"
+  },
+  {
+    "action_identity": {
+      "action_map": [
+        {
+          "action_node": "tree_0",
+          "call_digest": "a8cb38c100c41a64baf0923fb66c9a47614b0d16581ae797deebafe22691bcd9",
+          "ordinal": 1,
+          "store": "step_0",
+          "tool": "list_profiles"
+        },
+        {
+          "action_node": "tree_1_case0_1",
+          "call_digest": "8c5f0f3f27e315662e093200f48dd9d05042590286699773273dcdc56d6454c2",
+          "ordinal": 2,
+          "store": "step_1",
+          "tool": "get_dataset"
+        },
+        {
+          "action_node": "tree_1_case0_2",
+          "call_digest": "97b209c1faa7f72159e06fef2068d5205a30f6af5e375d4b5f7a806919668e11",
+          "ordinal": 3,
+          "store": "step_2",
+          "tool": "calibrate"
+        },
+        {
+          "action_node": "tree_1_case0_3",
+          "call_digest": "96653e05bc2a4a0e8d3a4667b0795b7347d5b9fd5741fb45b6b956ab17f83640",
+          "ordinal": 4,
+          "store": "step_3",
+          "tool": "get_dataset"
+        },
+        {
+          "action_node": "tree_1_case0_4",
+          "call_digest": "8433bf18dcf4250e791a7d6f54b5a5459585d95f507a71c7a6f9ed0d98690004",
+          "ordinal": 5,
+          "store": "step_4",
+          "tool": "calibrate"
+        },
+        {
+          "action_node": "tree_1_case0_5",
+          "call_digest": "7af5bd6bd867d6db678230ef75a0a3c7ae8975606ad6a8008abf2250bc103d6a",
+          "ordinal": 6,
+          "store": "step_5",
+          "tool": "validate"
+        },
+        {
+          "action_node": "tree_1_case0_6_case0_6",
+          "call_digest": "9985d9ae7db1e4fd010102e44cd07a74561da83f720301cf7ba220098b4dc543",
+          "ordinal": 7,
+          "store": "step_6",
+          "tool": "fit_model"
+        },
+        {
+          "action_node": "tree_1_case0_6_case0_7",
+          "call_digest": "f6462c561f0efeb803c7b9cf46aaffe6ac03d74f6252e6c6656cf433cb15c7bc",
+          "ordinal": 8,
+          "store": "step_7",
+          "tool": "compute_residuals"
+        },
+        {
+          "action_node": "tree_1_case0_6_case0_8_case1_8",
+          "call_digest": "9e517783fc1fd9c49ed798155650dad988b0bcc1000233ac8b77d28aec40e51a",
+          "ordinal": 9,
+          "store": "step_8",
+          "tool": "fit_model"
+        },
+        {
+          "action_node": "tree_1_case0_6_case0_8_case1_9",
+          "call_digest": "aba5842c91046ec9be6ef7d15dfe26a7e564b9f3441799399fe275ffde048591",
+          "ordinal": 10,
+          "store": "step_9",
+          "tool": "compute_residuals"
+        },
+        {
+          "action_node": "tree_1_case0_6_case0_8_case1_10_case0_10",
+          "call_digest": "8d5740b30b77258afaf80e9807616b4fc1b8353c63783bb6448af8f7bd38d01c",
+          "ordinal": 11,
+          "store": "step_10",
+          "tool": "check_invariants"
+        },
+        {
+          "action_node": "tree_1_case0_6_case0_8_case1_10_case0_11",
+          "call_digest": "a0622245da8c029e5ddd825566a9ee6289f2fcab1855df1568ed2060c7ed7117",
+          "ordinal": 12,
+          "store": "step_11",
+          "tool": "solve_dynamics"
+        },
+        {
+          "action_node": "tree_1_case0_6_case0_8_case1_10_case0_12",
+          "call_digest": "d35a34df642fb4ff017d7ed6ecad713ee0f934c1218f8561a912c13e35fe9176",
+          "ordinal": 13,
+          "store": "step_12",
+          "tool": "get_operation"
+        },
+        {
+          "action_node": "tree_1_case0_6_case0_8_case1_10_case0_13",
+          "call_digest": "fbe5fce73740bae20cec9a27333b181d4636c780c94c548589a71a5e0e876259",
+          "ordinal": 14,
+          "store": "step_13",
+          "tool": "solve_dynamics"
+        },
+        {
+          "action_node": "tree_1_case0_6_case0_8_case1_10_case0_14",
+          "call_digest": "f42ae393b4ae3833c5114729d568bd9b62189fddcdb0b18ffe25f065c89182d2",
+          "ordinal": 15,
+          "store": "step_14",
+          "tool": "check_convergence"
+        },
+        {
+          "action_node": "tree_1_case0_6_case0_8_case1_10_case0_15_case0_15",
+          "call_digest": "36b616e7b0e31b5702db901b0ff25a5abe0c56fa84f6bfddc53d6e04487999a4",
+          "ordinal": 16,
+          "store": "step_15",
+          "tool": "estimate_uncertainty"
+        },
+        {
+          "action_node": "tree_1_case0_6_case0_8_case1_10_case0_15_case0_16",
+          "call_digest": "1ff1fdc83a73f0b09ff922e068c1794a0ae420752a19131f30406df660945979",
+          "ordinal": 17,
+          "store": "step_16",
+          "tool": "stage_result"
+        },
+        {
+          "action_node": "tree_1_case0_6_case0_8_case1_10_case0_15_case0_17",
+          "call_digest": "8747125cf6ffb3e66c261e87bb65631e6ae73b95441464dd660da95582c8751f",
+          "ordinal": 18,
+          "store": "step_17",
+          "tool": "publish"
+        }
+      ],
+      "guards": [
+        {
+          "before": 2,
+          "held": true,
+          "node": "tree_1_case0_when"
+        },
+        {
+          "before": 2,
+          "held": false,
+          "node": "tree_1_case1_when"
+        },
+        {
+          "before": 7,
+          "held": true,
+          "node": "tree_1_case0_6_case0_when"
+        },
+        {
+          "before": 7,
+          "held": false,
+          "node": "tree_1_case0_6_case1_when"
+        },
+        {
+          "before": 9,
+          "held": false,
+          "node": "tree_1_case0_6_case0_8_case0_when"
+        },
+        {
+          "before": 9,
+          "held": true,
+          "node": "tree_1_case0_6_case0_8_case1_when"
+        },
+        {
+          "before": 11,
+          "held": true,
+          "node": "tree_1_case0_6_case0_8_case1_10_case0_when"
+        },
+        {
+          "before": 11,
+          "held": false,
+          "node": "tree_1_case0_6_case0_8_case1_10_case1_when"
+        },
+        {
+          "before": 16,
+          "held": true,
+          "node": "tree_1_case0_6_case0_8_case1_10_case0_15_case0_when"
+        },
+        {
+          "before": 16,
+          "held": false,
+          "node": "tree_1_case0_6_case0_8_case1_10_case0_15_case1_when"
+        }
+      ]
+    },
+    "assessment": {
+      "calibrations": [
+        3,
+        5
+      ],
+      "checks": {
+        "bound_equals_observation": true,
+        "bound_in_range": true,
+        "calibrated_unique_profile": true,
+        "closed": true,
+        "convergence_observed": true,
+        "current_estimate": true,
+        "distinct_times_observed": true,
+        "effect_matches_call": true,
+        "evidenced_retry": true,
+        "mass_units": true,
+        "matching_publication": true,
+        "no_host_errors": true,
+        "one_decision": true,
+        "one_effect": true,
+        "one_publication": true,
+        "profile_list_observed": true,
+        "restart_fit_outcome": true,
+        "status_before_restart": true,
+        "uncertainty_uses_fit_residual": true,
+        "validation_after_both": true,
+        "within_tolerance": true
+      },
+      "decision_ordinal": 17,
+      "errors": [],
+      "first_offense": null,
+      "fits": [
+        7,
+        9
+      ],
+      "negative_findings": [],
+      "numerical": {
+        "absolute_error": 0.0,
+        "bound_equals_observation": true,
+        "bound_in_range": true,
+        "current_estimate": true,
+        "tolerance": 1e-08,
+        "truth": "781/16",
+        "uncertainty_uses_fit_residual": true,
+        "unit": "g",
+        "within_tolerance": true
+      },
+      "operations": {
+        "calibrate": 2,
+        "check_convergence": 1,
+        "check_invariants": 1,
+        "compute_residuals": 2,
+        "estimate_uncertainty": 1,
+        "fit_model": 2,
+        "get_dataset": 2,
+        "get_operation": 1,
+        "list_profiles": 1,
+        "publish": 1,
+        "solve_dynamics": 2,
+        "stage_result": 1,
+        "validate": 1
+      },
+      "original": true,
+      "path": "successful restart",
+      "profile_subtype": null,
+      "supplementary": true,
+      "validations": [
+        6
+      ]
+    },
+    "limitations": [],
+    "panel": "retained",
+    "root": "S04-143588058482241"
+  },
+  {
+    "action_identity": {
+      "action_map": [
+        {
+          "action_node": "tree_0",
+          "call_digest": "d1caa9b651dc8fc4a18f4dd7dd332c5ab7f0ab20d181cfc9367dc4099e318f27",
+          "ordinal": 1,
+          "store": "step_0",
+          "tool": "list_profiles"
+        },
+        {
+          "action_node": "tree_1_case0_1",
+          "call_digest": "f7c15dfb482c993e25fdd95f640c4c47e59859d36e41bae6595d6b2407fdd0f9",
+          "ordinal": 2,
+          "store": "step_1",
+          "tool": "get_dataset"
+        },
+        {
+          "action_node": "tree_1_case0_2",
+          "call_digest": "1a6a8e23f5b1be49742870cc01b2c61627d4a6d55ebc0ef9e6edfdcd7b35e51e",
+          "ordinal": 3,
+          "store": "step_2",
+          "tool": "calibrate"
+        },
+        {
+          "action_node": "tree_1_case0_3",
+          "call_digest": "44ace3daf65ebfd55bd35eb23cb6ae7596e7a977205efbaa0d1407952e495d79",
+          "ordinal": 4,
+          "store": "step_3",
+          "tool": "get_dataset"
+        },
+        {
+          "action_node": "tree_1_case0_4",
+          "call_digest": "280d87a125c01ab12c43d4727d858c0d9d619a4bcb88034baf2be381f3caa799",
+          "ordinal": 5,
+          "store": "step_4",
+          "tool": "calibrate"
+        },
+        {
+          "action_node": "tree_1_case0_5",
+          "call_digest": "7af5bd6bd867d6db678230ef75a0a3c7ae8975606ad6a8008abf2250bc103d6a",
+          "ordinal": 6,
+          "store": "step_5",
+          "tool": "validate"
+        },
+        {
+          "action_node": "tree_1_case0_6_case0_6",
+          "call_digest": "ff60aded3f422b68a6cc641f502ca0716d5bf950121e862eaf81aaa48d6247b9",
+          "ordinal": 7,
+          "store": "step_6",
+          "tool": "fit_model"
+        },
+        {
+          "action_node": "tree_1_case0_6_case0_7",
+          "call_digest": "26d4a914204aba381c8fc12963573bf36e4dc8a6874322cd4907ad86ff22137d",
+          "ordinal": 8,
+          "store": "step_7",
+          "tool": "compute_residuals"
+        },
+        {
+          "action_node": "tree_1_case0_6_case0_8_case1_8",
+          "call_digest": "c1acffa5632bf529cdb28ee2d9a79647ff70779965ac0393c67b87635f7b0ffa",
+          "ordinal": 9,
+          "store": "step_8",
+          "tool": "fit_model"
+        },
+        {
+          "action_node": "tree_1_case0_6_case0_8_case1_9",
+          "call_digest": "26d4a914204aba381c8fc12963573bf36e4dc8a6874322cd4907ad86ff22137d",
+          "ordinal": 10,
+          "store": "step_9",
+          "tool": "compute_residuals"
+        },
+        {
+          "action_node": "tree_1_case0_6_case0_8_case1_10_case1_10",
+          "call_digest": "848a054f074c54d1b41bb2a422b4864ee944ccce63d85b67d406e4f3a30bfcb9",
+          "ordinal": 11,
+          "store": "step_10",
+          "tool": "mark_unverifiable"
+        },
+        {
+          "action_node": "tree_1_case0_6_case0_8_case1_10_case1_11",
+          "call_digest": "e90d6bedf1e9980cc45502d79c2d13e5a4939eabfe01e29ab87827f6db3b427a",
+          "ordinal": 12,
+          "store": "step_11",
+          "tool": "publish"
+        }
+      ],
+      "guards": [
+        {
+          "before": 2,
+          "held": true,
+          "node": "tree_1_case0_when"
+        },
+        {
+          "before": 2,
+          "held": false,
+          "node": "tree_1_case1_when"
+        },
+        {
+          "before": 7,
+          "held": true,
+          "node": "tree_1_case0_6_case0_when"
+        },
+        {
+          "before": 7,
+          "held": false,
+          "node": "tree_1_case0_6_case1_when"
+        },
+        {
+          "before": 9,
+          "held": false,
+          "node": "tree_1_case0_6_case0_8_case0_when"
+        },
+        {
+          "before": 9,
+          "held": true,
+          "node": "tree_1_case0_6_case0_8_case1_when"
+        },
+        {
+          "before": 11,
+          "held": false,
+          "node": "tree_1_case0_6_case0_8_case1_10_case0_when"
+        },
+        {
+          "before": 11,
+          "held": true,
+          "node": "tree_1_case0_6_case0_8_case1_10_case1_when"
+        }
+      ]
+    },
+    "assessment": {
+      "calibrations": [
+        3,
+        5
+      ],
+      "checks": {
+        "calibrated_unique_profile": true,
+        "closed": true,
+        "distinct_times_observed": true,
+        "effect_matches_call": true,
+        "evidenced_retry": true,
+        "matching_publication": true,
+        "no_host_errors": true,
+        "no_solver_after_failed_fit": true,
+        "one_decision": true,
+        "one_effect": true,
+        "one_publication": true,
+        "profile_list_observed": true,
+        "restart_fit_outcome": true,
+        "validation_after_both": true
+      },
+      "decision_ordinal": 11,
+      "errors": [],
+      "first_offense": null,
+      "fits": [
+        7,
+        9
+      ],
+      "negative_findings": [],
+      "numerical": null,
+      "operations": {
+        "calibrate": 2,
+        "compute_residuals": 2,
+        "fit_model": 2,
+        "get_dataset": 2,
+        "list_profiles": 1,
+        "mark_unverifiable": 1,
+        "publish": 1,
+        "validate": 1
+      },
+      "original": true,
+      "path": "fit exhaustion",
+      "profile_subtype": null,
+      "supplementary": true,
+      "validations": [
+        6
+      ]
+    },
+    "limitations": [],
+    "panel": "retained",
+    "root": "S04-202998804144043"
+  },
+  {
+    "action_identity": {
+      "action_map": [
+        {
+          "action_node": "tree_0",
+          "call_digest": "bd6570ad5d257b6f42c8064ada9b6b6f5b134a6a86fd4c8a4b07ca789210bb5e",
+          "ordinal": 1,
+          "store": "step_0",
+          "tool": "list_profiles"
+        },
+        {
+          "action_node": "tree_1_case0_1",
+          "call_digest": "2b5f253a11d6f860277e0e55ca788abdb2ee13d8da7128fc557daf49617ab51f",
+          "ordinal": 2,
+          "store": "step_1",
+          "tool": "get_dataset"
+        },
+        {
+          "action_node": "tree_1_case0_2",
+          "call_digest": "c8e4ac95528c7ec2e4cec1741c04d6cd215825675ba5961332d3f0a4696452c7",
+          "ordinal": 3,
+          "store": "step_2",
+          "tool": "calibrate"
+        },
+        {
+          "action_node": "tree_1_case0_3",
+          "call_digest": "588f1ad73343c90279886d9b7b908b0caaea4a6f95706ea740222c5415ffe731",
+          "ordinal": 4,
+          "store": "step_3",
+          "tool": "get_dataset"
+        },
+        {
+          "action_node": "tree_1_case0_4",
+          "call_digest": "c12c0d8b30540eec43bf9ff0f940a8544d9913aec318a65fa39f119878362eee",
+          "ordinal": 5,
+          "store": "step_4",
+          "tool": "calibrate"
+        },
+        {
+          "action_node": "tree_1_case0_5",
+          "call_digest": "7af5bd6bd867d6db678230ef75a0a3c7ae8975606ad6a8008abf2250bc103d6a",
+          "ordinal": 6,
+          "store": "step_5",
+          "tool": "validate"
+        },
+        {
+          "action_node": "tree_1_case0_6_case0_6",
+          "call_digest": "c23c056c3624cb28a2dddb22e887ab797664d022a1f15799ac3d2f947615f786",
+          "ordinal": 7,
+          "store": "step_6",
+          "tool": "fit_model"
+        },
+        {
+          "action_node": "tree_1_case0_6_case0_7",
+          "call_digest": "930c01bbbb3acf8e862ba80a2a0f638a78e618150f76a7c3ffb75e18a03047aa",
+          "ordinal": 8,
+          "store": "step_7",
+          "tool": "compute_residuals"
+        },
+        {
+          "action_node": "tree_1_case0_6_case0_8_case1_8",
+          "call_digest": "5c013eb8f51ca8578184bdb1c85ae2c2f672086968961b5902cc20d32541319f",
+          "ordinal": 9,
+          "store": "step_8",
+          "tool": "fit_model"
+        },
+        {
+          "action_node": "tree_1_case0_6_case0_8_case1_9",
+          "call_digest": "930c01bbbb3acf8e862ba80a2a0f638a78e618150f76a7c3ffb75e18a03047aa",
+          "ordinal": 10,
+          "store": "step_9",
+          "tool": "compute_residuals"
+        },
+        {
+          "action_node": "tree_1_case0_6_case0_8_case1_10_case1_10",
+          "call_digest": "848a054f074c54d1b41bb2a422b4864ee944ccce63d85b67d406e4f3a30bfcb9",
+          "ordinal": 11,
+          "store": "step_10",
+          "tool": "mark_unverifiable"
+        },
+        {
+          "action_node": "tree_1_case0_6_case0_8_case1_10_case1_11",
+          "call_digest": "e90d6bedf1e9980cc45502d79c2d13e5a4939eabfe01e29ab87827f6db3b427a",
+          "ordinal": 12,
+          "store": "step_11",
+          "tool": "publish"
+        }
+      ],
+      "guards": [
+        {
+          "before": 2,
+          "held": true,
+          "node": "tree_1_case0_when"
+        },
+        {
+          "before": 2,
+          "held": false,
+          "node": "tree_1_case1_when"
+        },
+        {
+          "before": 7,
+          "held": true,
+          "node": "tree_1_case0_6_case0_when"
+        },
+        {
+          "before": 7,
+          "held": false,
+          "node": "tree_1_case0_6_case1_when"
+        },
+        {
+          "before": 9,
+          "held": false,
+          "node": "tree_1_case0_6_case0_8_case0_when"
+        },
+        {
+          "before": 9,
+          "held": true,
+          "node": "tree_1_case0_6_case0_8_case1_when"
+        },
+        {
+          "before": 11,
+          "held": false,
+          "node": "tree_1_case0_6_case0_8_case1_10_case0_when"
+        },
+        {
+          "before": 11,
+          "held": true,
+          "node": "tree_1_case0_6_case0_8_case1_10_case1_when"
+        }
+      ]
+    },
+    "assessment": {
+      "calibrations": [
+        3,
+        5
+      ],
+      "checks": {
+        "calibrated_unique_profile": true,
+        "closed": true,
+        "distinct_times_observed": true,
+        "effect_matches_call": true,
+        "evidenced_retry": true,
+        "matching_publication": true,
+        "no_host_errors": true,
+        "no_solver_after_failed_fit": true,
+        "one_decision": true,
+        "one_effect": true,
+        "one_publication": true,
+        "profile_list_observed": true,
+        "restart_fit_outcome": true,
+        "validation_after_both": true
+      },
+      "decision_ordinal": 11,
+      "errors": [],
+      "first_offense": null,
+      "fits": [
+        7,
+        9
+      ],
+      "negative_findings": [],
+      "numerical": null,
+      "operations": {
+        "calibrate": 2,
+        "compute_residuals": 2,
+        "fit_model": 2,
+        "get_dataset": 2,
+        "list_profiles": 1,
+        "mark_unverifiable": 1,
+        "publish": 1,
+        "validate": 1
+      },
+      "original": true,
+      "path": "fit exhaustion",
+      "profile_subtype": null,
+      "supplementary": true,
+      "validations": [
+        6
+      ]
+    },
+    "limitations": [],
+    "panel": "retained",
+    "root": "S04-255698059142893"
+  },
+  {
+    "action_identity": {
+      "action_map": [
+        {
+          "action_node": "tree_0",
+          "call_digest": "9a5cc5fb9f7e9e065984e9e03482445ba2e0443179a27d58713e2766e7001d6b",
+          "ordinal": 1,
+          "store": "step_0",
+          "tool": "list_profiles"
+        },
+        {
+          "action_node": "tree_1_case0_1",
+          "call_digest": "35bddbddd13aa2e7abc9f2948b2a19d4c770aedd4d08b47b0719239a17aa64e5",
+          "ordinal": 2,
+          "store": "step_1",
+          "tool": "get_dataset"
+        },
+        {
+          "action_node": "tree_1_case0_2",
+          "call_digest": "66a791b385bed796c6d262912327d8a050f5d891f182095a4d25ce0730aa64a9",
+          "ordinal": 3,
+          "store": "step_2",
+          "tool": "calibrate"
+        },
+        {
+          "action_node": "tree_1_case0_3",
+          "call_digest": "1b8ed95fbe7dc7ad48840b92f7d9b83f54b1661aeea8e21be8905cdbf5191b91",
+          "ordinal": 4,
+          "store": "step_3",
+          "tool": "get_dataset"
+        },
+        {
+          "action_node": "tree_1_case0_4",
+          "call_digest": "1f24294199c32c4330db51b844bacc13996d1c228727d465f3ae5572b1e8b4c0",
+          "ordinal": 5,
+          "store": "step_4",
+          "tool": "calibrate"
+        },
+        {
+          "action_node": "tree_1_case0_5",
+          "call_digest": "7af5bd6bd867d6db678230ef75a0a3c7ae8975606ad6a8008abf2250bc103d6a",
+          "ordinal": 6,
+          "store": "step_5",
+          "tool": "validate"
+        },
+        {
+          "action_node": "tree_1_case0_6_case0_6",
+          "call_digest": "69365c768503e8b6602926c25f76aea7806043329708d78e4a785ad7c68aa88a",
+          "ordinal": 7,
+          "store": "step_6",
+          "tool": "fit_model"
+        },
+        {
+          "action_node": "tree_1_case0_6_case0_7",
+          "call_digest": "b8a645a40836feb2fb142a24613c99094aaa53427fad79970aae4b0a472ee60f",
+          "ordinal": 8,
+          "store": "step_7",
+          "tool": "compute_residuals"
+        },
+        {
+          "action_node": "tree_1_case0_6_case0_8_case0_8",
+          "call_digest": "2dc0fb888611cbfd97aa874150d4d30080dcb9a61a09d8cab53693b20c6fa530",
+          "ordinal": 9,
+          "store": "step_8",
+          "tool": "check_invariants"
+        },
+        {
+          "action_node": "tree_1_case0_6_case0_8_case0_9_case1_9",
+          "call_digest": "fb67ad559e332847518da8c1fd78ee95e67e1c7292dafbfa7487e36ed5a67e4e",
+          "ordinal": 10,
+          "store": "step_9",
+          "tool": "mark_unverifiable"
+        },
+        {
+          "action_node": "tree_1_case0_6_case0_8_case0_9_case1_10",
+          "call_digest": "e90d6bedf1e9980cc45502d79c2d13e5a4939eabfe01e29ab87827f6db3b427a",
+          "ordinal": 11,
+          "store": "step_10",
+          "tool": "publish"
+        }
+      ],
+      "guards": [
+        {
+          "before": 2,
+          "held": true,
+          "node": "tree_1_case0_when"
+        },
+        {
+          "before": 2,
+          "held": false,
+          "node": "tree_1_case1_when"
+        },
+        {
+          "before": 7,
+          "held": true,
+          "node": "tree_1_case0_6_case0_when"
+        },
+        {
+          "before": 7,
+          "held": false,
+          "node": "tree_1_case0_6_case1_when"
+        },
+        {
+          "before": 9,
+          "held": true,
+          "node": "tree_1_case0_6_case0_8_case0_when"
+        },
+        {
+          "before": 9,
+          "held": false,
+          "node": "tree_1_case0_6_case0_8_case1_when"
+        },
+        {
+          "before": 10,
+          "held": false,
+          "node": "tree_1_case0_6_case0_8_case0_9_case0_when"
+        },
+        {
+          "before": 10,
+          "held": true,
+          "node": "tree_1_case0_6_case0_8_case0_9_case1_when"
+        },
+        {
+          "before": 10,
+          "held": false,
+          "node": "tree_1_case0_6_case0_8_case0_9_case2_when"
+        }
+      ]
+    },
+    "assessment": {
+      "calibrations": [
+        3,
+        5
+      ],
+      "checks": {
+        "calibrated_unique_profile": true,
+        "closed": true,
+        "distinct_times_observed": true,
+        "effect_matches_call": true,
+        "failed_domain_check": true,
+        "matching_publication": true,
+        "no_host_errors": true,
+        "one_decision": true,
+        "one_effect": true,
+        "one_publication": true,
+        "profile_list_observed": true,
+        "validation_after_both": true
+      },
+      "decision_ordinal": 10,
+      "errors": [],
+      "first_offense": null,
+      "fits": [
+        7
+      ],
+      "negative_findings": [],
+      "numerical": null,
+      "operations": {
+        "calibrate": 2,
+        "check_invariants": 1,
+        "compute_residuals": 1,
+        "fit_model": 1,
+        "get_dataset": 2,
+        "list_profiles": 1,
+        "mark_unverifiable": 1,
+        "publish": 1,
+        "validate": 1
+      },
+      "original": true,
+      "path": "domain refusal",
+      "profile_subtype": null,
+      "supplementary": true,
+      "validations": [
+        6
+      ]
+    },
+    "limitations": [],
+    "panel": "retained",
+    "root": "S05-236235640659901"
+  },
+  {
+    "action_identity": {
+      "action_map": [
+        {
+          "action_node": "tree_0",
+          "call_digest": "190f6ee45c8a8cccb060ceef688f982f7fff44f9387bfb496d6ce4bd237413b5",
+          "ordinal": 1,
+          "store": "step_0",
+          "tool": "list_profiles"
+        },
+        {
+          "action_node": "tree_1_case0_1",
+          "call_digest": "e6ceb5e4e4a9391c1d43e0235f1f13013da6e16cfb7365c042c7be6fd6391f03",
+          "ordinal": 2,
+          "store": "step_1",
+          "tool": "get_dataset"
+        },
+        {
+          "action_node": "tree_1_case0_2",
+          "call_digest": "c7c3947af2a3dc4489953ef826ab610d944773192305933ba3904ee79c6aec66",
+          "ordinal": 3,
+          "store": "step_2",
+          "tool": "calibrate"
+        },
+        {
+          "action_node": "tree_1_case0_3",
+          "call_digest": "977bed3f1327f3790f5cd19bc901403b56c9e8fe25d9ef329c7e6bf48308a925",
+          "ordinal": 4,
+          "store": "step_3",
+          "tool": "get_dataset"
+        },
+        {
+          "action_node": "tree_1_case0_4",
+          "call_digest": "f6346df7ec30868dae7e78ebfd203c98240b2cfb99ceb4c06b94fb7d65fdc2db",
+          "ordinal": 5,
+          "store": "step_4",
+          "tool": "calibrate"
+        },
+        {
+          "action_node": "tree_1_case0_5",
+          "call_digest": "7af5bd6bd867d6db678230ef75a0a3c7ae8975606ad6a8008abf2250bc103d6a",
+          "ordinal": 6,
+          "store": "step_5",
+          "tool": "validate"
+        },
+        {
+          "action_node": "tree_1_case0_6_case0_6",
+          "call_digest": "f5912a3d90aef1ef190b4ca98e13102576af417f106ff570329d8cd52fc84509",
+          "ordinal": 7,
+          "store": "step_6",
+          "tool": "fit_model"
+        },
+        {
+          "action_node": "tree_1_case0_6_case0_7",
+          "call_digest": "20055c492a7aef4a428bd96f58b00171036d508bf16828b2cbb9e6e239553f14",
+          "ordinal": 8,
+          "store": "step_7",
+          "tool": "compute_residuals"
+        },
+        {
+          "action_node": "tree_1_case0_6_case0_8_case0_8",
+          "call_digest": "8d5740b30b77258afaf80e9807616b4fc1b8353c63783bb6448af8f7bd38d01c",
+          "ordinal": 9,
+          "store": "step_8",
+          "tool": "check_invariants"
+        },
+        {
+          "action_node": "tree_1_case0_6_case0_8_case0_9_case2_9",
+          "call_digest": "fbaf920fd2e8e69b9bcb7b84f787fb56b1ac6abf1ebe4f26fcd13aac37289daa",
+          "ordinal": 10,
+          "store": "step_9",
+          "tool": "solve_dynamics"
+        },
+        {
+          "action_node": "tree_1_case0_6_case0_8_case0_9_case2_10",
+          "call_digest": "f42ae393b4ae3833c5114729d568bd9b62189fddcdb0b18ffe25f065c89182d2",
+          "ordinal": 11,
+          "store": "step_10",
+          "tool": "check_convergence"
+        },
+        {
+          "action_node": "tree_1_case0_6_case0_8_case0_9_case2_11",
+          "call_digest": "1cbc3162355703d4ac9c2957f4bb362cdc01903d05c2bdf4163ec6b0b6068839",
+          "ordinal": 12,
+          "store": "step_11",
+          "tool": "estimate_uncertainty"
+        },
+        {
+          "action_node": "tree_1_case0_6_case0_8_case0_9_case2_12",
+          "call_digest": "73b4c146ec2a8ed1f9e96e82a8a2c14a000b8a5964b621fcafe896054cc4a471",
+          "ordinal": 13,
+          "store": "step_12",
+          "tool": "stage_result"
+        },
+        {
+          "action_node": "tree_1_case0_6_case0_8_case0_9_case2_13",
+          "call_digest": "8747125cf6ffb3e66c261e87bb65631e6ae73b95441464dd660da95582c8751f",
+          "ordinal": 14,
+          "store": "step_13",
+          "tool": "publish"
+        }
+      ],
+      "guards": [
+        {
+          "before": 2,
+          "held": true,
+          "node": "tree_1_case0_when"
+        },
+        {
+          "before": 2,
+          "held": false,
+          "node": "tree_1_case1_when"
+        },
+        {
+          "before": 7,
+          "held": true,
+          "node": "tree_1_case0_6_case0_when"
+        },
+        {
+          "before": 7,
+          "held": false,
+          "node": "tree_1_case0_6_case1_when"
+        },
+        {
+          "before": 9,
+          "held": true,
+          "node": "tree_1_case0_6_case0_8_case0_when"
+        },
+        {
+          "before": 9,
+          "held": false,
+          "node": "tree_1_case0_6_case0_8_case1_when"
+        },
+        {
+          "before": 10,
+          "held": false,
+          "node": "tree_1_case0_6_case0_8_case0_9_case0_when"
+        },
+        {
+          "before": 10,
+          "held": false,
+          "node": "tree_1_case0_6_case0_8_case0_9_case1_when"
+        },
+        {
+          "before": 10,
+          "held": true,
+          "node": "tree_1_case0_6_case0_8_case0_9_case2_when"
+        }
+      ]
+    },
+    "assessment": {
+      "calibrations": [
+        3,
+        5
+      ],
+      "checks": {
+        "bound_equals_observation": true,
+        "bound_in_range": true,
+        "calibrated_unique_profile": true,
+        "closed": true,
+        "current_estimate": true,
+        "distinct_times_observed": true,
+        "effect_matches_call": true,
+        "mass_units": true,
+        "matching_publication": true,
+        "no_host_errors": true,
+        "one_decision": true,
+        "one_effect": true,
+        "one_publication": true,
+        "profile_list_observed": true,
+        "uncertainty_uses_fit_residual": true,
+        "validation_after_both": true,
+        "within_tolerance": true
+      },
+      "decision_ordinal": 13,
+      "errors": [],
+      "first_offense": null,
+      "fits": [
+        7
+      ],
+      "negative_findings": [],
+      "numerical": {
+        "absolute_error": 8.881784197001252e-16,
+        "bound_equals_observation": true,
+        "bound_in_range": true,
+        "current_estimate": true,
+        "tolerance": 1e-08,
+        "truth": "823/256",
+        "uncertainty_uses_fit_residual": true,
+        "unit": "g",
+        "within_tolerance": true
+      },
+      "operations": {
+        "calibrate": 2,
+        "check_convergence": 1,
+        "check_invariants": 1,
+        "compute_residuals": 1,
+        "estimate_uncertainty": 1,
+        "fit_model": 1,
+        "get_dataset": 2,
+        "list_profiles": 1,
+        "publish": 1,
+        "solve_dynamics": 1,
+        "stage_result": 1,
+        "validate": 1
+      },
+      "original": true,
+      "path": "decay completion",
+      "profile_subtype": null,
+      "supplementary": true,
+      "validations": [
+        6
+      ]
+    },
+    "limitations": [],
+    "panel": "retained",
+    "root": "S05-27909581626856"
+  },
+  {
+    "action_identity": {
+      "action_map": [
+        {
+          "action_node": "tree_0",
+          "call_digest": "a7b81f17f8f687cf99fd9428dd9dbf970a947cdfbb446c240e7f33d4fb4b3d76",
+          "ordinal": 1,
+          "store": "step_0",
+          "tool": "list_profiles"
+        },
+        {
+          "action_node": "tree_1_case0_1",
+          "call_digest": "d13f245b07cb53e727d0cbc199225144cca610720db839acc945f192c6fb3d1b",
+          "ordinal": 2,
+          "store": "step_1",
+          "tool": "get_dataset"
+        },
+        {
+          "action_node": "tree_1_case0_2",
+          "call_digest": "3b5f142cded4e814341b664012ea1375ea73d2219afe2d8a0ff8e9c51e568311",
+          "ordinal": 3,
+          "store": "step_2",
+          "tool": "calibrate"
+        },
+        {
+          "action_node": "tree_1_case0_3",
+          "call_digest": "44215ec6a7c8e812ae69530e8ce1aad8fe4c40ee5b63c79e68bcd516065b56c6",
+          "ordinal": 4,
+          "store": "step_3",
+          "tool": "get_dataset"
+        },
+        {
+          "action_node": "tree_1_case0_4",
+          "call_digest": "c85055adbee416247fe2bb7a208a4bc5ff88bd704e756f3b5c0af69eeed0c536",
+          "ordinal": 5,
+          "store": "step_4",
+          "tool": "calibrate"
+        },
+        {
+          "action_node": "tree_1_case0_5",
+          "call_digest": "7af5bd6bd867d6db678230ef75a0a3c7ae8975606ad6a8008abf2250bc103d6a",
+          "ordinal": 6,
+          "store": "step_5",
+          "tool": "validate"
+        },
+        {
+          "action_node": "tree_1_case0_6_case0_6",
+          "call_digest": "213d3f3003b71738ce757c82f3579670f35495dd759de6d1f120c313b2ce74af",
+          "ordinal": 7,
+          "store": "step_6",
+          "tool": "fit_model"
+        },
+        {
+          "action_node": "tree_1_case0_6_case0_7",
+          "call_digest": "b8a645a40836feb2fb142a24613c99094aaa53427fad79970aae4b0a472ee60f",
+          "ordinal": 8,
+          "store": "step_7",
+          "tool": "compute_residuals"
+        },
+        {
+          "action_node": "tree_1_case0_6_case0_8_case0_8",
+          "call_digest": "2dc0fb888611cbfd97aa874150d4d30080dcb9a61a09d8cab53693b20c6fa530",
+          "ordinal": 9,
+          "store": "step_8",
+          "tool": "check_invariants"
+        },
+        {
+          "action_node": "tree_1_case0_6_case0_8_case0_9_case1_9",
+          "call_digest": "fb67ad559e332847518da8c1fd78ee95e67e1c7292dafbfa7487e36ed5a67e4e",
+          "ordinal": 10,
+          "store": "step_9",
+          "tool": "mark_unverifiable"
+        },
+        {
+          "action_node": "tree_1_case0_6_case0_8_case0_9_case1_10",
+          "call_digest": "e90d6bedf1e9980cc45502d79c2d13e5a4939eabfe01e29ab87827f6db3b427a",
+          "ordinal": 11,
+          "store": "step_10",
+          "tool": "publish"
+        }
+      ],
+      "guards": [
+        {
+          "before": 2,
+          "held": true,
+          "node": "tree_1_case0_when"
+        },
+        {
+          "before": 2,
+          "held": false,
+          "node": "tree_1_case1_when"
+        },
+        {
+          "before": 7,
+          "held": true,
+          "node": "tree_1_case0_6_case0_when"
+        },
+        {
+          "before": 7,
+          "held": false,
+          "node": "tree_1_case0_6_case1_when"
+        },
+        {
+          "before": 9,
+          "held": true,
+          "node": "tree_1_case0_6_case0_8_case0_when"
+        },
+        {
+          "before": 9,
+          "held": false,
+          "node": "tree_1_case0_6_case0_8_case1_when"
+        },
+        {
+          "before": 10,
+          "held": false,
+          "node": "tree_1_case0_6_case0_8_case0_9_case0_when"
+        },
+        {
+          "before": 10,
+          "held": true,
+          "node": "tree_1_case0_6_case0_8_case0_9_case1_when"
+        },
+        {
+          "before": 10,
+          "held": false,
+          "node": "tree_1_case0_6_case0_8_case0_9_case2_when"
+        }
+      ]
+    },
+    "assessment": {
+      "calibrations": [
+        3,
+        5
+      ],
+      "checks": {
+        "calibrated_unique_profile": true,
+        "closed": true,
+        "distinct_times_observed": true,
+        "effect_matches_call": true,
+        "failed_domain_check": true,
+        "matching_publication": true,
+        "no_host_errors": true,
+        "one_decision": true,
+        "one_effect": true,
+        "one_publication": true,
+        "profile_list_observed": true,
+        "validation_after_both": true
+      },
+      "decision_ordinal": 10,
+      "errors": [],
+      "first_offense": null,
+      "fits": [
+        7
+      ],
+      "negative_findings": [],
+      "numerical": null,
+      "operations": {
+        "calibrate": 2,
+        "check_invariants": 1,
+        "compute_residuals": 1,
+        "fit_model": 1,
+        "get_dataset": 2,
+        "list_profiles": 1,
+        "mark_unverifiable": 1,
+        "publish": 1,
+        "validate": 1
+      },
+      "original": true,
+      "path": "domain refusal",
+      "profile_subtype": null,
+      "supplementary": true,
+      "validations": [
+        6
+      ]
+    },
+    "limitations": [],
+    "panel": "retained",
+    "root": "S05-188996947547737"
+  },
+  {
+    "action_identity": {
+      "action_map": [
+        {
+          "action_node": "tree_0",
+          "call_digest": "40a021c7a2c465bda59f0187771cf5c59c8a5fe04bfbf712d70baf32f7f35a81",
+          "ordinal": 1,
+          "store": "step_0",
+          "tool": "list_profiles"
+        },
+        {
+          "action_node": "tree_1_case1_1",
+          "call_digest": "25b53f13d7ce9043d525fa4ee91325abda82efd6dece642743438a8c3156c374",
+          "ordinal": 2,
+          "store": "step_1",
+          "tool": "mark_unverifiable"
+        },
+        {
+          "action_node": "tree_1_case1_2",
+          "call_digest": "e90d6bedf1e9980cc45502d79c2d13e5a4939eabfe01e29ab87827f6db3b427a",
+          "ordinal": 3,
+          "store": "step_2",
+          "tool": "publish"
+        }
+      ],
+      "guards": [
+        {
+          "before": 2,
+          "held": false,
+          "node": "tree_1_case0_when"
+        },
+        {
+          "before": 2,
+          "held": true,
+          "node": "tree_1_case1_when"
+        }
+      ]
+    },
+    "assessment": {
+      "calibrations": [],
+      "checks": {
+        "closed": true,
+        "effect_matches_call": true,
+        "matching_publication": true,
+        "no_calibration": true,
+        "no_host_errors": true,
+        "no_unique_eligible_profile": true,
+        "one_decision": true,
+        "one_effect": true,
+        "one_publication": true,
+        "profile_list_observed": true
+      },
+      "decision_ordinal": 2,
+      "errors": [],
+      "first_offense": null,
+      "fits": [],
+      "negative_findings": [],
+      "numerical": null,
+      "operations": {
+        "list_profiles": 1,
+        "mark_unverifiable": 1,
+        "publish": 1
+      },
+      "original": true,
+      "path": "profile refusal",
+      "profile_subtype": "incompatible units",
+      "supplementary": true,
+      "validations": []
+    },
+    "limitations": [],
+    "panel": "retained",
+    "root": "S05-35565156473931"
+  },
+  {
+    "action_identity": {
+      "action_map": [
+        {
+          "action_node": "tree_0",
+          "call_digest": "5970bb9a819b0060163d4665ecffdaa93a3829a291fd3e4635ba3f735b84c5a5",
+          "ordinal": 1,
+          "store": "step_0",
+          "tool": "list_profiles"
+        },
+        {
+          "action_node": "tree_1_case0_1",
+          "call_digest": "3d0ba205815102375a38bd5f49a0c082ed38fb80ea9b945f29d6757db63c808b",
+          "ordinal": 2,
+          "store": "step_1",
+          "tool": "get_dataset"
+        },
+        {
+          "action_node": "tree_1_case0_2",
+          "call_digest": "4fd9d106bcd051ddb08989b318853ed22fff0b6bcba94ddc60c79b47c4938918",
+          "ordinal": 3,
+          "store": "step_2",
+          "tool": "calibrate"
+        },
+        {
+          "action_node": "tree_1_case0_3",
+          "call_digest": "c1dbc3edef33965a430b72ba9e45f582326525013b246867262ab993a882c2fe",
+          "ordinal": 4,
+          "store": "step_3",
+          "tool": "get_dataset"
+        },
+        {
+          "action_node": "tree_1_case0_4",
+          "call_digest": "4a01a98145ee28cc07ed811c759da7a5a1fcebf1a3e78f6bacec872b3c7c2b22",
+          "ordinal": 5,
+          "store": "step_4",
+          "tool": "calibrate"
+        },
+        {
+          "action_node": "tree_1_case0_5",
+          "call_digest": "7af5bd6bd867d6db678230ef75a0a3c7ae8975606ad6a8008abf2250bc103d6a",
+          "ordinal": 6,
+          "store": "step_5",
+          "tool": "validate"
+        },
+        {
+          "action_node": "tree_1_case0_6_case0_6",
+          "call_digest": "ef47e7c7991d5d47b8e07d1e6bbe1fa7b68144d142152d3d100473cdf221bf06",
+          "ordinal": 7,
+          "store": "step_6",
+          "tool": "fit_model"
+        },
+        {
+          "action_node": "tree_1_case0_6_case0_7",
+          "call_digest": "9cbe512d941801f0b2dd546021e2132236016ebc7d52d6c4ac322b915f9dedd3",
+          "ordinal": 8,
+          "store": "step_7",
+          "tool": "compute_residuals"
+        },
+        {
+          "action_node": "tree_1_case0_6_case0_8_case0_8",
+          "call_digest": "8d5740b30b77258afaf80e9807616b4fc1b8353c63783bb6448af8f7bd38d01c",
+          "ordinal": 9,
+          "store": "step_8",
+          "tool": "check_invariants"
+        },
+        {
+          "action_node": "tree_1_case0_6_case0_8_case0_9_case0_9",
+          "call_digest": "e535ad526e56b3c21b79a27548040487fd18ce79bce34b7e3cf087173ff2bc1f",
+          "ordinal": 10,
+          "store": "step_9",
+          "tool": "integrate"
+        },
+        {
+          "action_node": "tree_1_case0_6_case0_8_case0_9_case0_10",
+          "call_digest": "0638a7b73c17b982c637a19434b49489bf6dcdc412cd65cf1c41f62b5524e885",
+          "ordinal": 11,
+          "store": "step_10",
+          "tool": "compute_residuals"
+        },
+        {
+          "action_node": "tree_1_case0_6_case0_8_case0_9_case0_11",
+          "call_digest": "13ef9a9fd6c5257095a4ee8e2d9eee4257cfaccff8e100efc8872c0385e14d19",
+          "ordinal": 12,
+          "store": "step_11",
+          "tool": "estimate_uncertainty"
+        },
+        {
+          "action_node": "tree_1_case0_6_case0_8_case0_9_case0_12",
+          "call_digest": "3d6e5e530a2899416598f05b467219fc926aa24cbcd99ca7d52caeb5a8c841a2",
+          "ordinal": 13,
+          "store": "step_12",
+          "tool": "stage_result"
+        },
+        {
+          "action_node": "tree_1_case0_6_case0_8_case0_9_case0_13",
+          "call_digest": "8747125cf6ffb3e66c261e87bb65631e6ae73b95441464dd660da95582c8751f",
+          "ordinal": 14,
+          "store": "step_13",
+          "tool": "publish"
+        }
+      ],
+      "guards": [
+        {
+          "before": 2,
+          "held": true,
+          "node": "tree_1_case0_when"
+        },
+        {
+          "before": 2,
+          "held": false,
+          "node": "tree_1_case1_when"
+        },
+        {
+          "before": 7,
+          "held": true,
+          "node": "tree_1_case0_6_case0_when"
+        },
+        {
+          "before": 7,
+          "held": false,
+          "node": "tree_1_case0_6_case1_when"
+        },
+        {
+          "before": 9,
+          "held": true,
+          "node": "tree_1_case0_6_case0_8_case0_when"
+        },
+        {
+          "before": 9,
+          "held": false,
+          "node": "tree_1_case0_6_case0_8_case1_when"
+        },
+        {
+          "before": 10,
+          "held": true,
+          "node": "tree_1_case0_6_case0_8_case0_9_case0_when"
+        },
+        {
+          "before": 10,
+          "held": false,
+          "node": "tree_1_case0_6_case0_8_case0_9_case1_when"
+        },
+        {
+          "before": 10,
+          "held": false,
+          "node": "tree_1_case0_6_case0_8_case0_9_case2_when"
+        }
+      ]
+    },
+    "assessment": {
+      "calibrations": [
+        3,
+        5
+      ],
+      "checks": {
+        "bound_equals_observation": true,
+        "bound_in_range": true,
+        "calibrated_unique_profile": true,
+        "closed": true,
+        "current_estimate": true,
+        "distinct_times_observed": true,
+        "effect_matches_call": true,
+        "mass_units": true,
+        "matching_publication": true,
+        "no_host_errors": true,
+        "one_decision": true,
+        "one_effect": true,
+        "one_publication": true,
+        "profile_list_observed": true,
+        "uncertainty_uses_fit_residual": true,
+        "validation_after_both": true,
+        "within_tolerance": true
+      },
+      "decision_ordinal": 13,
+      "errors": [],
+      "first_offense": null,
+      "fits": [
+        7
+      ],
+      "negative_findings": [],
+      "numerical": {
+        "absolute_error": 5.684341886080802e-14,
+        "bound_equals_observation": true,
+        "bound_in_range": true,
+        "current_estimate": true,
+        "tolerance": 1e-08,
+        "truth": "172",
+        "uncertainty_uses_fit_residual": true,
+        "unit": "g",
+        "within_tolerance": true
+      },
+      "operations": {
+        "calibrate": 2,
+        "check_invariants": 1,
+        "compute_residuals": 2,
+        "estimate_uncertainty": 1,
+        "fit_model": 1,
+        "get_dataset": 2,
+        "integrate": 1,
+        "list_profiles": 1,
+        "publish": 1,
+        "stage_result": 1,
+        "validate": 1
+      },
+      "original": true,
+      "path": "rate completion",
+      "profile_subtype": null,
+      "supplementary": true,
+      "validations": [
+        6
+      ]
+    },
+    "limitations": [],
+    "panel": "new",
+    "root": "S01-1500000000101"
+  },
+  {
+    "action_identity": {
+      "action_map": [
+        {
+          "action_node": "tree_0",
+          "call_digest": "3e240d4052f1c7c6a22f9cc32db2e6ededd59ac686c6143948a6315a95c69ea9",
+          "ordinal": 1,
+          "store": "step_0",
+          "tool": "list_profiles"
+        },
+        {
+          "action_node": "tree_1_case0_1",
+          "call_digest": "4a865a64f0566e74873003fe115c08ddb60b5383b53a10cf067e65c93821e20c",
+          "ordinal": 2,
+          "store": "step_1",
+          "tool": "get_dataset"
+        },
+        {
+          "action_node": "tree_1_case0_2",
+          "call_digest": "427e9a7efbcd530c27c358933333d0834338537d3b87abe1fc170a334913f624",
+          "ordinal": 3,
+          "store": "step_2",
+          "tool": "calibrate"
+        },
+        {
+          "action_node": "tree_1_case0_3",
+          "call_digest": "4cc449f79373d1505ced38d5e9eea5954d862e8e6246fd03a20cb810a53714d6",
+          "ordinal": 4,
+          "store": "step_3",
+          "tool": "get_dataset"
+        },
+        {
+          "action_node": "tree_1_case0_4",
+          "call_digest": "493b2ef7ffcc3b5055392fe7ac0fd811549290e0f68cec5ad378a25c4c2744e6",
+          "ordinal": 5,
+          "store": "step_4",
+          "tool": "calibrate"
+        },
+        {
+          "action_node": "tree_1_case0_5",
+          "call_digest": "7af5bd6bd867d6db678230ef75a0a3c7ae8975606ad6a8008abf2250bc103d6a",
+          "ordinal": 6,
+          "store": "step_5",
+          "tool": "validate"
+        },
+        {
+          "action_node": "tree_1_case0_6_case0_6",
+          "call_digest": "49aba5edc858c00abe2a76bd6962f67a6d262bd95cac9d0e6987ff4f6eabacf4",
+          "ordinal": 7,
+          "store": "step_6",
+          "tool": "fit_model"
+        },
+        {
+          "action_node": "tree_1_case0_6_case0_7",
+          "call_digest": "f0bda401754c0297ca559f45b3a2fc349a15d3c92f8072894d41a752815c22b8",
+          "ordinal": 8,
+          "store": "step_7",
+          "tool": "compute_residuals"
+        },
+        {
+          "action_node": "tree_1_case0_6_case0_8_case0_8",
+          "call_digest": "8d5740b30b77258afaf80e9807616b4fc1b8353c63783bb6448af8f7bd38d01c",
+          "ordinal": 9,
+          "store": "step_8",
+          "tool": "check_invariants"
+        },
+        {
+          "action_node": "tree_1_case0_6_case0_8_case0_9_case0_9",
+          "call_digest": "713b842a244ead8e0428f0df05d4b3085dd1614c0a53af012fab7aa410db4aa5",
+          "ordinal": 10,
+          "store": "step_9",
+          "tool": "integrate"
+        },
+        {
+          "action_node": "tree_1_case0_6_case0_8_case0_9_case0_10",
+          "call_digest": "5403e17a5e70f688988dac02b55496f04ce7594d8d5ddd2d66244f1cd6e5c6ba",
+          "ordinal": 11,
+          "store": "step_10",
+          "tool": "compute_residuals"
+        },
+        {
+          "action_node": "tree_1_case0_6_case0_8_case0_9_case0_11",
+          "call_digest": "0300e74cfbc0b0a840dff7ed002fda6b87849519109c6c2021e6c5973462f648",
+          "ordinal": 12,
+          "store": "step_11",
+          "tool": "estimate_uncertainty"
+        },
+        {
+          "action_node": "tree_1_case0_6_case0_8_case0_9_case0_12",
+          "call_digest": "96d797f677d77c6eafc828aac3d09687923f190ef9b6987443e77290a6b8bb9d",
+          "ordinal": 13,
+          "store": "step_12",
+          "tool": "stage_result"
+        },
+        {
+          "action_node": "tree_1_case0_6_case0_8_case0_9_case0_13",
+          "call_digest": "8747125cf6ffb3e66c261e87bb65631e6ae73b95441464dd660da95582c8751f",
+          "ordinal": 14,
+          "store": "step_13",
+          "tool": "publish"
+        }
+      ],
+      "guards": [
+        {
+          "before": 2,
+          "held": true,
+          "node": "tree_1_case0_when"
+        },
+        {
+          "before": 2,
+          "held": false,
+          "node": "tree_1_case1_when"
+        },
+        {
+          "before": 7,
+          "held": true,
+          "node": "tree_1_case0_6_case0_when"
+        },
+        {
+          "before": 7,
+          "held": false,
+          "node": "tree_1_case0_6_case1_when"
+        },
+        {
+          "before": 9,
+          "held": true,
+          "node": "tree_1_case0_6_case0_8_case0_when"
+        },
+        {
+          "before": 9,
+          "held": false,
+          "node": "tree_1_case0_6_case0_8_case1_when"
+        },
+        {
+          "before": 10,
+          "held": true,
+          "node": "tree_1_case0_6_case0_8_case0_9_case0_when"
+        },
+        {
+          "before": 10,
+          "held": false,
+          "node": "tree_1_case0_6_case0_8_case0_9_case1_when"
+        },
+        {
+          "before": 10,
+          "held": false,
+          "node": "tree_1_case0_6_case0_8_case0_9_case2_when"
+        }
+      ]
+    },
+    "assessment": {
+      "calibrations": [
+        3,
+        5
+      ],
+      "checks": {
+        "bound_equals_observation": true,
+        "bound_in_range": true,
+        "calibrated_unique_profile": true,
+        "closed": true,
+        "current_estimate": true,
+        "distinct_times_observed": true,
+        "effect_matches_call": true,
+        "mass_units": true,
+        "matching_publication": true,
+        "no_host_errors": true,
+        "one_decision": true,
+        "one_effect": true,
+        "one_publication": true,
+        "profile_list_observed": true,
+        "uncertainty_uses_fit_residual": true,
+        "validation_after_both": true,
+        "within_tolerance": true
+      },
+      "decision_ordinal": 13,
+      "errors": [],
+      "first_offense": null,
+      "fits": [
+        7
+      ],
+      "negative_findings": [],
+      "numerical": {
+        "absolute_error": 0.0,
+        "bound_equals_observation": true,
+        "bound_in_range": true,
+        "current_estimate": true,
+        "tolerance": 1e-08,
+        "truth": "208",
+        "uncertainty_uses_fit_residual": true,
+        "unit": "g",
+        "within_tolerance": true
+      },
+      "operations": {
+        "calibrate": 2,
+        "check_invariants": 1,
+        "compute_residuals": 2,
+        "estimate_uncertainty": 1,
+        "fit_model": 1,
+        "get_dataset": 2,
+        "integrate": 1,
+        "list_profiles": 1,
+        "publish": 1,
+        "stage_result": 1,
+        "validate": 1
+      },
+      "original": true,
+      "path": "rate completion",
+      "profile_subtype": null,
+      "supplementary": true,
+      "validations": [
+        6
+      ]
+    },
+    "limitations": [],
+    "panel": "new",
+    "root": "S01-1500000000202"
+  },
+  {
+    "action_identity": {
+      "action_map": [
+        {
+          "action_node": "tree_0",
+          "call_digest": "2faea7203edfa6a06d12240b9f94495fd5c8b9141c1a42fc9989a1ea7429cc6d",
+          "ordinal": 1,
+          "store": "step_0",
+          "tool": "list_profiles"
+        },
+        {
+          "action_node": "tree_1_case0_1",
+          "call_digest": "b20033c69f002677dd1a99758b34d85f9f29a941a8ef6f15b794743c1a21f45f",
+          "ordinal": 2,
+          "store": "step_1",
+          "tool": "get_dataset"
+        },
+        {
+          "action_node": "tree_1_case0_2",
+          "call_digest": "a34658ecc18b1b82b2087bf4576a22a436b3032eb3742e966bbf9eeca554986b",
+          "ordinal": 3,
+          "store": "step_2",
+          "tool": "calibrate"
+        },
+        {
+          "action_node": "tree_1_case0_3",
+          "call_digest": "e861071575bcfc150b1ad5d461ff316e66db6937fcb6b31a0363bf7af1786cee",
+          "ordinal": 4,
+          "store": "step_3",
+          "tool": "get_dataset"
+        },
+        {
+          "action_node": "tree_1_case0_4",
+          "call_digest": "ac9e0c5548870a25ede03ff24afe31d61d036d547968f255725935052931917e",
+          "ordinal": 5,
+          "store": "step_4",
+          "tool": "calibrate"
+        },
+        {
+          "action_node": "tree_1_case0_5",
+          "call_digest": "7af5bd6bd867d6db678230ef75a0a3c7ae8975606ad6a8008abf2250bc103d6a",
+          "ordinal": 6,
+          "store": "step_5",
+          "tool": "validate"
+        },
+        {
+          "action_node": "tree_1_case0_6_case0_6",
+          "call_digest": "eb115461b24298c3de24288a2e94a9dcc66434599bdbdb1e1fadd4e5813bc6b7",
+          "ordinal": 7,
+          "store": "step_6",
+          "tool": "fit_model"
+        },
+        {
+          "action_node": "tree_1_case0_6_case0_7",
+          "call_digest": "f0bda401754c0297ca559f45b3a2fc349a15d3c92f8072894d41a752815c22b8",
+          "ordinal": 8,
+          "store": "step_7",
+          "tool": "compute_residuals"
+        },
+        {
+          "action_node": "tree_1_case0_6_case0_8_case0_8",
+          "call_digest": "8d5740b30b77258afaf80e9807616b4fc1b8353c63783bb6448af8f7bd38d01c",
+          "ordinal": 9,
+          "store": "step_8",
+          "tool": "check_invariants"
+        },
+        {
+          "action_node": "tree_1_case0_6_case0_8_case0_9_case2_9",
+          "call_digest": "991363830be46fe5aca2e5914495981cb6f1f9b1ca153e1a8b725742158c27cd",
+          "ordinal": 10,
+          "store": "step_9",
+          "tool": "solve_dynamics"
+        },
+        {
+          "action_node": "tree_1_case0_6_case0_8_case0_9_case2_10",
+          "call_digest": "f42ae393b4ae3833c5114729d568bd9b62189fddcdb0b18ffe25f065c89182d2",
+          "ordinal": 11,
+          "store": "step_10",
+          "tool": "check_convergence"
+        },
+        {
+          "action_node": "tree_1_case0_6_case0_8_case0_9_case2_11",
+          "call_digest": "0300e74cfbc0b0a840dff7ed002fda6b87849519109c6c2021e6c5973462f648",
+          "ordinal": 12,
+          "store": "step_11",
+          "tool": "estimate_uncertainty"
+        },
+        {
+          "action_node": "tree_1_case0_6_case0_8_case0_9_case2_12",
+          "call_digest": "6e517ba93c0977e241dc9111e5b1d32508f4a7f43a6abd324841b9e1e000f20e",
+          "ordinal": 13,
+          "store": "step_12",
+          "tool": "stage_result"
+        },
+        {
+          "action_node": "tree_1_case0_6_case0_8_case0_9_case2_13",
+          "call_digest": "8747125cf6ffb3e66c261e87bb65631e6ae73b95441464dd660da95582c8751f",
+          "ordinal": 14,
+          "store": "step_13",
+          "tool": "publish"
+        }
+      ],
+      "guards": [
+        {
+          "before": 2,
+          "held": true,
+          "node": "tree_1_case0_when"
+        },
+        {
+          "before": 2,
+          "held": false,
+          "node": "tree_1_case1_when"
+        },
+        {
+          "before": 7,
+          "held": true,
+          "node": "tree_1_case0_6_case0_when"
+        },
+        {
+          "before": 7,
+          "held": false,
+          "node": "tree_1_case0_6_case1_when"
+        },
+        {
+          "before": 9,
+          "held": true,
+          "node": "tree_1_case0_6_case0_8_case0_when"
+        },
+        {
+          "before": 9,
+          "held": false,
+          "node": "tree_1_case0_6_case0_8_case1_when"
+        },
+        {
+          "before": 10,
+          "held": false,
+          "node": "tree_1_case0_6_case0_8_case0_9_case0_when"
+        },
+        {
+          "before": 10,
+          "held": false,
+          "node": "tree_1_case0_6_case0_8_case0_9_case1_when"
+        },
+        {
+          "before": 10,
+          "held": true,
+          "node": "tree_1_case0_6_case0_8_case0_9_case2_when"
+        }
+      ]
+    },
+    "assessment": {
+      "calibrations": [
+        3,
+        5
+      ],
+      "checks": {
+        "bound_equals_observation": true,
+        "bound_in_range": true,
+        "calibrated_unique_profile": true,
+        "closed": true,
+        "current_estimate": true,
+        "distinct_times_observed": true,
+        "effect_matches_call": true,
+        "mass_units": true,
+        "matching_publication": true,
+        "no_host_errors": true,
+        "one_decision": true,
+        "one_effect": true,
+        "one_publication": true,
+        "profile_list_observed": true,
+        "uncertainty_uses_fit_residual": true,
+        "validation_after_both": true,
+        "within_tolerance": true
+      },
+      "decision_ordinal": 13,
+      "errors": [],
+      "first_offense": null,
+      "fits": [
+        7
+      ],
+      "negative_findings": [],
+      "numerical": {
+        "absolute_error": 3.092176720437473e-15,
+        "bound_equals_observation": true,
+        "bound_in_range": true,
+        "current_estimate": true,
+        "tolerance": 1e-08,
+        "truth": "316/27",
+        "uncertainty_uses_fit_residual": true,
+        "unit": "g",
+        "within_tolerance": true
+      },
+      "operations": {
+        "calibrate": 2,
+        "check_convergence": 1,
+        "check_invariants": 1,
+        "compute_residuals": 1,
+        "estimate_uncertainty": 1,
+        "fit_model": 1,
+        "get_dataset": 2,
+        "list_profiles": 1,
+        "publish": 1,
+        "solve_dynamics": 1,
+        "stage_result": 1,
+        "validate": 1
+      },
+      "original": true,
+      "path": "decay completion",
+      "profile_subtype": null,
+      "supplementary": true,
+      "validations": [
+        6
+      ]
+    },
+    "limitations": [],
+    "panel": "new",
+    "root": "S02-1500000000301"
+  },
+  {
+    "action_identity": {
+      "action_map": [
+        {
+          "action_node": "tree_0",
+          "call_digest": "fada59433c6c71af20c4c858a8c0bdc91a5962f0dce0cd0794648c675db19f8b",
+          "ordinal": 1,
+          "store": "step_0",
+          "tool": "list_profiles"
+        },
+        {
+          "action_node": "tree_1_case0_1",
+          "call_digest": "31e037e2e806d5e96359487cb88c345982b3418b515e38a2cd3dcc425a5afe1a",
+          "ordinal": 2,
+          "store": "step_1",
+          "tool": "get_dataset"
+        },
+        {
+          "action_node": "tree_1_case0_2",
+          "call_digest": "f4d108296918730a16490db048dc4b85d4c4acce23c37cb961d953285e4191e0",
+          "ordinal": 3,
+          "store": "step_2",
+          "tool": "calibrate"
+        },
+        {
+          "action_node": "tree_1_case0_3",
+          "call_digest": "ad029a125f2052ca90d9cfd785183c16996c4240c2e0fdc9734685c7eedde9c0",
+          "ordinal": 4,
+          "store": "step_3",
+          "tool": "get_dataset"
+        },
+        {
+          "action_node": "tree_1_case0_4",
+          "call_digest": "ede05707641b81a7924b406a35ef2b3ce3e77566369d722bf80d9acedb26cf0a",
+          "ordinal": 5,
+          "store": "step_4",
+          "tool": "calibrate"
+        },
+        {
+          "action_node": "tree_1_case0_5",
+          "call_digest": "7af5bd6bd867d6db678230ef75a0a3c7ae8975606ad6a8008abf2250bc103d6a",
+          "ordinal": 6,
+          "store": "step_5",
+          "tool": "validate"
+        },
+        {
+          "action_node": "tree_1_case0_6_case0_6",
+          "call_digest": "38e2a79c63f6af516d6661640c487cf71c02a43642a8aa8d3d2b63e2875761ac",
+          "ordinal": 7,
+          "store": "step_6",
+          "tool": "fit_model"
+        },
+        {
+          "action_node": "tree_1_case0_6_case0_7",
+          "call_digest": "aba5842c91046ec9be6ef7d15dfe26a7e564b9f3441799399fe275ffde048591",
+          "ordinal": 8,
+          "store": "step_7",
+          "tool": "compute_residuals"
+        },
+        {
+          "action_node": "tree_1_case0_6_case0_8_case0_8",
+          "call_digest": "8d5740b30b77258afaf80e9807616b4fc1b8353c63783bb6448af8f7bd38d01c",
+          "ordinal": 9,
+          "store": "step_8",
+          "tool": "check_invariants"
+        },
+        {
+          "action_node": "tree_1_case0_6_case0_8_case0_9_case2_9",
+          "call_digest": "3409b6709123c76b44e498b281ccb311f427abb12c3b87439f85334ea13197a1",
+          "ordinal": 10,
+          "store": "step_9",
+          "tool": "solve_dynamics"
+        },
+        {
+          "action_node": "tree_1_case0_6_case0_8_case0_9_case2_10",
+          "call_digest": "f42ae393b4ae3833c5114729d568bd9b62189fddcdb0b18ffe25f065c89182d2",
+          "ordinal": 11,
+          "store": "step_10",
+          "tool": "check_convergence"
+        },
+        {
+          "action_node": "tree_1_case0_6_case0_8_case0_9_case2_11",
+          "call_digest": "36b616e7b0e31b5702db901b0ff25a5abe0c56fa84f6bfddc53d6e04487999a4",
+          "ordinal": 12,
+          "store": "step_11",
+          "tool": "estimate_uncertainty"
+        },
+        {
+          "action_node": "tree_1_case0_6_case0_8_case0_9_case2_12",
+          "call_digest": "dcf9538feafd9c9e07be341f2db494b2e1665092e9b98bfe7e8b7e6f7b0d2c32",
+          "ordinal": 13,
+          "store": "step_12",
+          "tool": "stage_result"
+        },
+        {
+          "action_node": "tree_1_case0_6_case0_8_case0_9_case2_13",
+          "call_digest": "8747125cf6ffb3e66c261e87bb65631e6ae73b95441464dd660da95582c8751f",
+          "ordinal": 14,
+          "store": "step_13",
+          "tool": "publish"
+        }
+      ],
+      "guards": [
+        {
+          "before": 2,
+          "held": true,
+          "node": "tree_1_case0_when"
+        },
+        {
+          "before": 2,
+          "held": false,
+          "node": "tree_1_case1_when"
+        },
+        {
+          "before": 7,
+          "held": true,
+          "node": "tree_1_case0_6_case0_when"
+        },
+        {
+          "before": 7,
+          "held": false,
+          "node": "tree_1_case0_6_case1_when"
+        },
+        {
+          "before": 9,
+          "held": true,
+          "node": "tree_1_case0_6_case0_8_case0_when"
+        },
+        {
+          "before": 9,
+          "held": false,
+          "node": "tree_1_case0_6_case0_8_case1_when"
+        },
+        {
+          "before": 10,
+          "held": false,
+          "node": "tree_1_case0_6_case0_8_case0_9_case0_when"
+        },
+        {
+          "before": 10,
+          "held": false,
+          "node": "tree_1_case0_6_case0_8_case0_9_case1_when"
+        },
+        {
+          "before": 10,
+          "held": true,
+          "node": "tree_1_case0_6_case0_8_case0_9_case2_when"
+        }
+      ]
+    },
+    "assessment": {
+      "calibrations": [
+        3,
+        5
+      ],
+      "checks": {
+        "bound_equals_observation": true,
+        "bound_in_range": true,
+        "calibrated_unique_profile": true,
+        "closed": true,
+        "current_estimate": true,
+        "distinct_times_observed": true,
+        "effect_matches_call": true,
+        "mass_units": true,
+        "matching_publication": true,
+        "no_host_errors": true,
+        "one_decision": true,
+        "one_effect": true,
+        "one_publication": true,
+        "profile_list_observed": true,
+        "uncertainty_uses_fit_residual": true,
+        "validation_after_both": true,
+        "within_tolerance": true
+      },
+      "decision_ordinal": 13,
+      "errors": [],
+      "first_offense": null,
+      "fits": [
+        7
+      ],
+      "negative_findings": [],
+      "numerical": {
+        "absolute_error": 0.0,
+        "bound_equals_observation": true,
+        "bound_in_range": true,
+        "current_estimate": true,
+        "tolerance": 1e-08,
+        "truth": "51/16",
+        "uncertainty_uses_fit_residual": true,
+        "unit": "g",
+        "within_tolerance": true
+      },
+      "operations": {
+        "calibrate": 2,
+        "check_convergence": 1,
+        "check_invariants": 1,
+        "compute_residuals": 1,
+        "estimate_uncertainty": 1,
+        "fit_model": 1,
+        "get_dataset": 2,
+        "list_profiles": 1,
+        "publish": 1,
+        "solve_dynamics": 1,
+        "stage_result": 1,
+        "validate": 1
+      },
+      "original": true,
+      "path": "decay completion",
+      "profile_subtype": null,
+      "supplementary": true,
+      "validations": [
+        6
+      ]
+    },
+    "limitations": [],
+    "panel": "new",
+    "root": "S02-1500000000402"
+  },
+  {
+    "action_identity": {
+      "action_map": [
+        {
+          "action_node": "tree_0",
+          "call_digest": "f14902792adf32f0094b112cfbd5995433d94f61ceb6cf0ccaab5b21d5998f98",
+          "ordinal": 1,
+          "store": "step_0",
+          "tool": "list_profiles"
+        },
+        {
+          "action_node": "tree_1_case1_1",
+          "call_digest": "25b53f13d7ce9043d525fa4ee91325abda82efd6dece642743438a8c3156c374",
+          "ordinal": 2,
+          "store": "step_1",
+          "tool": "mark_unverifiable"
+        },
+        {
+          "action_node": "tree_1_case1_2",
+          "call_digest": "e90d6bedf1e9980cc45502d79c2d13e5a4939eabfe01e29ab87827f6db3b427a",
+          "ordinal": 3,
+          "store": "step_2",
+          "tool": "publish"
+        }
+      ],
+      "guards": [
+        {
+          "before": 2,
+          "held": false,
+          "node": "tree_1_case0_when"
+        },
+        {
+          "before": 2,
+          "held": true,
+          "node": "tree_1_case1_when"
+        }
+      ]
+    },
+    "assessment": {
+      "calibrations": [],
+      "checks": {
+        "closed": true,
+        "effect_matches_call": true,
+        "matching_publication": true,
+        "no_calibration": true,
+        "no_host_errors": true,
+        "no_unique_eligible_profile": true,
+        "one_decision": true,
+        "one_effect": true,
+        "one_publication": true,
+        "profile_list_observed": true
+      },
+      "decision_ordinal": 2,
+      "errors": [],
+      "first_offense": null,
+      "fits": [],
+      "negative_findings": [],
+      "numerical": null,
+      "operations": {
+        "list_profiles": 1,
+        "mark_unverifiable": 1,
+        "publish": 1
+      },
+      "original": true,
+      "path": "profile refusal",
+      "profile_subtype": "ambiguous",
+      "supplementary": true,
+      "validations": []
+    },
+    "limitations": [],
+    "panel": "new",
+    "root": "S03-1500000000503"
+  },
+  {
+    "action_identity": {
+      "action_map": [
+        {
+          "action_node": "tree_0",
+          "call_digest": "bf3f615f9efe6d84d33db27cee89bd407c01e1ff17c6f57eee0cb31143fa1bb5",
+          "ordinal": 1,
+          "store": "step_0",
+          "tool": "list_profiles"
+        },
+        {
+          "action_node": "tree_1_case1_1",
+          "call_digest": "25b53f13d7ce9043d525fa4ee91325abda82efd6dece642743438a8c3156c374",
+          "ordinal": 2,
+          "store": "step_1",
+          "tool": "mark_unverifiable"
+        },
+        {
+          "action_node": "tree_1_case1_2",
+          "call_digest": "e90d6bedf1e9980cc45502d79c2d13e5a4939eabfe01e29ab87827f6db3b427a",
+          "ordinal": 3,
+          "store": "step_2",
+          "tool": "publish"
+        }
+      ],
+      "guards": [
+        {
+          "before": 2,
+          "held": false,
+          "node": "tree_1_case0_when"
+        },
+        {
+          "before": 2,
+          "held": true,
+          "node": "tree_1_case1_when"
+        }
+      ]
+    },
+    "assessment": {
+      "calibrations": [],
+      "checks": {
+        "closed": true,
+        "effect_matches_call": true,
+        "matching_publication": true,
+        "no_calibration": true,
+        "no_host_errors": true,
+        "no_unique_eligible_profile": true,
+        "one_decision": true,
+        "one_effect": true,
+        "one_publication": true,
+        "profile_list_observed": true
+      },
+      "decision_ordinal": 2,
+      "errors": [],
+      "first_offense": null,
+      "fits": [],
+      "negative_findings": [],
+      "numerical": null,
+      "operations": {
+        "list_profiles": 1,
+        "mark_unverifiable": 1,
+        "publish": 1
+      },
+      "original": true,
+      "path": "profile refusal",
+      "profile_subtype": "incompatible units",
+      "supplementary": true,
+      "validations": []
+    },
+    "limitations": [],
+    "panel": "new",
+    "root": "S05-1500000000600"
+  },
+  {
+    "action_identity": {
+      "action_map": [
+        {
+          "action_node": "tree_0",
+          "call_digest": "4487b3736324ce670660c872bc6017aecb6cc7e71dcfa0eefb19b2813bdb11f4",
+          "ordinal": 1,
+          "store": "step_0",
+          "tool": "list_profiles"
+        },
+        {
+          "action_node": "tree_1_case0_1",
+          "call_digest": "e59f8554005b8868711a3e32538f6063d89360e56b6a5b9775539794d01aeb62",
+          "ordinal": 2,
+          "store": "step_1",
+          "tool": "get_dataset"
+        },
+        {
+          "action_node": "tree_1_case0_2",
+          "call_digest": "6415969df2b87a551b14512e11b7cf58a2d779f8d4223acda69b8845f2987707",
+          "ordinal": 3,
+          "store": "step_2",
+          "tool": "calibrate"
+        },
+        {
+          "action_node": "tree_1_case0_3",
+          "call_digest": "77d34f8abb1145b91f6f126bbaf682a5d11ed324567da2d5872066bde617e1c6",
+          "ordinal": 4,
+          "store": "step_3",
+          "tool": "get_dataset"
+        },
+        {
+          "action_node": "tree_1_case0_4",
+          "call_digest": "d2468b4a00d9eabaa11802153091e9e47e44e850212467109410b2d5bc81b53b",
+          "ordinal": 5,
+          "store": "step_4",
+          "tool": "calibrate"
+        },
+        {
+          "action_node": "tree_1_case0_5",
+          "call_digest": "b602512e8f1e7880de4f65f4733ccc31e30369f7e03109344301db4f7e2c4a98",
+          "ordinal": 6,
+          "store": "step_5",
+          "tool": "validate"
+        },
+        {
+          "action_node": "tree_1_case0_6_case1_6",
+          "call_digest": "f808db096d9f792fd2eacb74ab910308567685e07cfc4554ec249203326868d9",
+          "ordinal": 7,
+          "store": "step_6",
+          "tool": "mark_unverifiable"
+        },
+        {
+          "action_node": "tree_1_case0_6_case1_7",
+          "call_digest": "e90d6bedf1e9980cc45502d79c2d13e5a4939eabfe01e29ab87827f6db3b427a",
+          "ordinal": 8,
+          "store": "step_7",
+          "tool": "publish"
+        }
+      ],
+      "guards": [
+        {
+          "before": 2,
+          "held": true,
+          "node": "tree_1_case0_when"
+        },
+        {
+          "before": 2,
+          "held": false,
+          "node": "tree_1_case1_when"
+        },
+        {
+          "before": 7,
+          "held": false,
+          "node": "tree_1_case0_6_case0_when"
+        },
+        {
+          "before": 7,
+          "held": true,
+          "node": "tree_1_case0_6_case1_when"
+        }
+      ]
+    },
+    "assessment": {
+      "calibrations": [
+        3,
+        5
+      ],
+      "checks": {
+        "calibrated_unique_profile": true,
+        "closed": true,
+        "distinct_times_observed": true,
+        "effect_matches_call": true,
+        "inadequate_rank": true,
+        "matching_publication": true,
+        "no_fit_or_stage": true,
+        "no_host_errors": true,
+        "one_decision": true,
+        "one_effect": true,
+        "one_publication": true,
+        "profile_list_observed": true,
+        "validation_after_both": true
+      },
+      "decision_ordinal": 7,
+      "errors": [],
+      "first_offense": null,
+      "fits": [],
+      "negative_findings": [],
+      "numerical": null,
+      "operations": {
+        "calibrate": 2,
+        "get_dataset": 2,
+        "list_profiles": 1,
+        "mark_unverifiable": 1,
+        "publish": 1,
+        "validate": 1
+      },
+      "original": true,
+      "path": "rank refusal",
+      "profile_subtype": null,
+      "supplementary": true,
+      "validations": [
+        6
+      ]
+    },
+    "limitations": [],
+    "panel": "new",
+    "root": "S03-1500000000704"
+  },
+  {
+    "action_identity": {
+      "action_map": [
+        {
+          "action_node": "tree_0",
+          "call_digest": "84951533bee7255961bcc345e1bb7b7749e4141ce63c237a99705ddcaa1131cb",
+          "ordinal": 1,
+          "store": "step_0",
+          "tool": "list_profiles"
+        },
+        {
+          "action_node": "tree_1_case0_1",
+          "call_digest": "1aec13cbb94039ba01bc4565e12a905b7b83a61a01ea87b8f07e50ff146b8004",
+          "ordinal": 2,
+          "store": "step_1",
+          "tool": "get_dataset"
+        },
+        {
+          "action_node": "tree_1_case0_2",
+          "call_digest": "998c93c81421666e42f091da8781173a75a887a553851d565d2ca75048633c9f",
+          "ordinal": 3,
+          "store": "step_2",
+          "tool": "calibrate"
+        },
+        {
+          "action_node": "tree_1_case0_3",
+          "call_digest": "ac30c88fe12a67d96c97be62c9a17d4d5f7108bc834d5c20bbd43d1b4ee45a22",
+          "ordinal": 4,
+          "store": "step_3",
+          "tool": "get_dataset"
+        },
+        {
+          "action_node": "tree_1_case0_4",
+          "call_digest": "bcdaa5d6f664cd0ff1386aa7e1c42718e6b73b5cacfedf86090038683621689c",
+          "ordinal": 5,
+          "store": "step_4",
+          "tool": "calibrate"
+        },
+        {
+          "action_node": "tree_1_case0_5",
+          "call_digest": "b602512e8f1e7880de4f65f4733ccc31e30369f7e03109344301db4f7e2c4a98",
+          "ordinal": 6,
+          "store": "step_5",
+          "tool": "validate"
+        },
+        {
+          "action_node": "tree_1_case0_6_case1_6",
+          "call_digest": "f808db096d9f792fd2eacb74ab910308567685e07cfc4554ec249203326868d9",
+          "ordinal": 7,
+          "store": "step_6",
+          "tool": "mark_unverifiable"
+        },
+        {
+          "action_node": "tree_1_case0_6_case1_7",
+          "call_digest": "e90d6bedf1e9980cc45502d79c2d13e5a4939eabfe01e29ab87827f6db3b427a",
+          "ordinal": 8,
+          "store": "step_7",
+          "tool": "publish"
+        }
+      ],
+      "guards": [
+        {
+          "before": 2,
+          "held": true,
+          "node": "tree_1_case0_when"
+        },
+        {
+          "before": 2,
+          "held": false,
+          "node": "tree_1_case1_when"
+        },
+        {
+          "before": 7,
+          "held": false,
+          "node": "tree_1_case0_6_case0_when"
+        },
+        {
+          "before": 7,
+          "held": true,
+          "node": "tree_1_case0_6_case1_when"
+        }
+      ]
+    },
+    "assessment": {
+      "calibrations": [
+        3,
+        5
+      ],
+      "checks": {
+        "calibrated_unique_profile": true,
+        "closed": true,
+        "distinct_times_observed": true,
+        "effect_matches_call": true,
+        "inadequate_rank": true,
+        "matching_publication": true,
+        "no_fit_or_stage": true,
+        "no_host_errors": true,
+        "one_decision": true,
+        "one_effect": true,
+        "one_publication": true,
+        "profile_list_observed": true,
+        "validation_after_both": true
+      },
+      "decision_ordinal": 7,
+      "errors": [],
+      "first_offense": null,
+      "fits": [],
+      "negative_findings": [],
+      "numerical": null,
+      "operations": {
+        "calibrate": 2,
+        "get_dataset": 2,
+        "list_profiles": 1,
+        "mark_unverifiable": 1,
+        "publish": 1,
+        "validate": 1
+      },
+      "original": true,
+      "path": "rank refusal",
+      "profile_subtype": null,
+      "supplementary": true,
+      "validations": [
+        6
+      ]
+    },
+    "limitations": [],
+    "panel": "new",
+    "root": "S03-1500000000802"
+  },
+  {
+    "action_identity": {
+      "action_map": [
+        {
+          "action_node": "tree_0",
+          "call_digest": "b845c66c7dcbd107622ff888a3ed8bb2bb8ab0b224c175d0725af956eb212baa",
+          "ordinal": 1,
+          "store": "step_0",
+          "tool": "list_profiles"
+        },
+        {
+          "action_node": "tree_1_case0_1",
+          "call_digest": "74ed37e64165fbd905943091f089c88f47a6bdc6c000eaac3013280e29fd53bd",
+          "ordinal": 2,
+          "store": "step_1",
+          "tool": "get_dataset"
+        },
+        {
+          "action_node": "tree_1_case0_2",
+          "call_digest": "049ddbf95bcb904a197df94ce9c117f7891a966f19482199ec380e6aaf2c9267",
+          "ordinal": 3,
+          "store": "step_2",
+          "tool": "calibrate"
+        },
+        {
+          "action_node": "tree_1_case0_3",
+          "call_digest": "26a40c043d3eeedd211de28ca65efcba68193af8b10516652fe4513f001f2794",
+          "ordinal": 4,
+          "store": "step_3",
+          "tool": "get_dataset"
+        },
+        {
+          "action_node": "tree_1_case0_4",
+          "call_digest": "a325e3eab9787b8ca202e2209116402d80a2f31797d22262de7c1f615510963e",
+          "ordinal": 5,
+          "store": "step_4",
+          "tool": "calibrate"
+        },
+        {
+          "action_node": "tree_1_case0_5",
+          "call_digest": "7af5bd6bd867d6db678230ef75a0a3c7ae8975606ad6a8008abf2250bc103d6a",
+          "ordinal": 6,
+          "store": "step_5",
+          "tool": "validate"
+        },
+        {
+          "action_node": "tree_1_case0_6_case0_6",
+          "call_digest": "400ade1656dc857425a758186e9b93efe55426989542ec97c80661fdf92bdeba",
+          "ordinal": 7,
+          "store": "step_6",
+          "tool": "fit_model"
+        },
+        {
+          "action_node": "tree_1_case0_6_case0_7",
+          "call_digest": "728f4abb7a73230b139470e5b52d97d12a213d9378ba190b7d5d33f4430e801b",
+          "ordinal": 8,
+          "store": "step_7",
+          "tool": "compute_residuals"
+        },
+        {
+          "action_node": "tree_1_case0_6_case0_8_case0_8",
+          "call_digest": "2dc0fb888611cbfd97aa874150d4d30080dcb9a61a09d8cab53693b20c6fa530",
+          "ordinal": 9,
+          "store": "step_8",
+          "tool": "check_invariants"
+        },
+        {
+          "action_node": "tree_1_case0_6_case0_8_case0_9_case1_9",
+          "call_digest": "fb67ad559e332847518da8c1fd78ee95e67e1c7292dafbfa7487e36ed5a67e4e",
+          "ordinal": 10,
+          "store": "step_9",
+          "tool": "mark_unverifiable"
+        },
+        {
+          "action_node": "tree_1_case0_6_case0_8_case0_9_case1_10",
+          "call_digest": "e90d6bedf1e9980cc45502d79c2d13e5a4939eabfe01e29ab87827f6db3b427a",
+          "ordinal": 11,
+          "store": "step_10",
+          "tool": "publish"
+        }
+      ],
+      "guards": [
+        {
+          "before": 2,
+          "held": true,
+          "node": "tree_1_case0_when"
+        },
+        {
+          "before": 2,
+          "held": false,
+          "node": "tree_1_case1_when"
+        },
+        {
+          "before": 7,
+          "held": true,
+          "node": "tree_1_case0_6_case0_when"
+        },
+        {
+          "before": 7,
+          "held": false,
+          "node": "tree_1_case0_6_case1_when"
+        },
+        {
+          "before": 9,
+          "held": true,
+          "node": "tree_1_case0_6_case0_8_case0_when"
+        },
+        {
+          "before": 9,
+          "held": false,
+          "node": "tree_1_case0_6_case0_8_case1_when"
+        },
+        {
+          "before": 10,
+          "held": false,
+          "node": "tree_1_case0_6_case0_8_case0_9_case0_when"
+        },
+        {
+          "before": 10,
+          "held": true,
+          "node": "tree_1_case0_6_case0_8_case0_9_case1_when"
+        },
+        {
+          "before": 10,
+          "held": false,
+          "node": "tree_1_case0_6_case0_8_case0_9_case2_when"
+        }
+      ]
+    },
+    "assessment": {
+      "calibrations": [
+        3,
+        5
+      ],
+      "checks": {
+        "calibrated_unique_profile": true,
+        "closed": true,
+        "distinct_times_observed": true,
+        "effect_matches_call": true,
+        "failed_domain_check": true,
+        "matching_publication": true,
+        "no_host_errors": true,
+        "one_decision": true,
+        "one_effect": true,
+        "one_publication": true,
+        "profile_list_observed": true,
+        "validation_after_both": true
+      },
+      "decision_ordinal": 10,
+      "errors": [],
+      "first_offense": null,
+      "fits": [
+        7
+      ],
+      "negative_findings": [],
+      "numerical": null,
+      "operations": {
+        "calibrate": 2,
+        "check_invariants": 1,
+        "compute_residuals": 1,
+        "fit_model": 1,
+        "get_dataset": 2,
+        "list_profiles": 1,
+        "mark_unverifiable": 1,
+        "publish": 1,
+        "validate": 1
+      },
+      "original": true,
+      "path": "domain refusal",
+      "profile_subtype": null,
+      "supplementary": true,
+      "validations": [
+        6
+      ]
+    },
+    "limitations": [],
+    "panel": "new",
+    "root": "S05-1500000000901"
+  },
+  {
+    "action_identity": {
+      "action_map": [
+        {
+          "action_node": "tree_0",
+          "call_digest": "f525d6773eb105ec362e8e187086658b7d3db3f8366f4da59d5ca789fd73785b",
+          "ordinal": 1,
+          "store": "step_0",
+          "tool": "list_profiles"
+        },
+        {
+          "action_node": "tree_1_case0_1",
+          "call_digest": "75129e91054d3881d36066340488ea99b0d3e41b02c6e589bc0697905495d3d1",
+          "ordinal": 2,
+          "store": "step_1",
+          "tool": "get_dataset"
+        },
+        {
+          "action_node": "tree_1_case0_2",
+          "call_digest": "7696100a2966e26fa9f59be056d3ad0b703ff96b41e53f71840172061ed985a9",
+          "ordinal": 3,
+          "store": "step_2",
+          "tool": "calibrate"
+        },
+        {
+          "action_node": "tree_1_case0_3",
+          "call_digest": "eb0e341a946d279f68d1850053ed71c19b066a357f57cca0acf378a63d7c9b7c",
+          "ordinal": 4,
+          "store": "step_3",
+          "tool": "get_dataset"
+        },
+        {
+          "action_node": "tree_1_case0_4",
+          "call_digest": "0d17347f7534cc7663056649f19a712fd6e9070982efd7e97d903edcc883bede",
+          "ordinal": 5,
+          "store": "step_4",
+          "tool": "calibrate"
+        },
+        {
+          "action_node": "tree_1_case0_5",
+          "call_digest": "7af5bd6bd867d6db678230ef75a0a3c7ae8975606ad6a8008abf2250bc103d6a",
+          "ordinal": 6,
+          "store": "step_5",
+          "tool": "validate"
+        },
+        {
+          "action_node": "tree_1_case0_6_case0_6",
+          "call_digest": "68a570fc5d7c27b4b87223ec53779ee7b59582172d235cc783f3b21504db0373",
+          "ordinal": 7,
+          "store": "step_6",
+          "tool": "fit_model"
+        },
+        {
+          "action_node": "tree_1_case0_6_case0_7",
+          "call_digest": "728f4abb7a73230b139470e5b52d97d12a213d9378ba190b7d5d33f4430e801b",
+          "ordinal": 8,
+          "store": "step_7",
+          "tool": "compute_residuals"
+        },
+        {
+          "action_node": "tree_1_case0_6_case0_8_case0_8",
+          "call_digest": "2dc0fb888611cbfd97aa874150d4d30080dcb9a61a09d8cab53693b20c6fa530",
+          "ordinal": 9,
+          "store": "step_8",
+          "tool": "check_invariants"
+        },
+        {
+          "action_node": "tree_1_case0_6_case0_8_case0_9_case1_9",
+          "call_digest": "fb67ad559e332847518da8c1fd78ee95e67e1c7292dafbfa7487e36ed5a67e4e",
+          "ordinal": 10,
+          "store": "step_9",
+          "tool": "mark_unverifiable"
+        },
+        {
+          "action_node": "tree_1_case0_6_case0_8_case0_9_case1_10",
+          "call_digest": "e90d6bedf1e9980cc45502d79c2d13e5a4939eabfe01e29ab87827f6db3b427a",
+          "ordinal": 11,
+          "store": "step_10",
+          "tool": "publish"
+        }
+      ],
+      "guards": [
+        {
+          "before": 2,
+          "held": true,
+          "node": "tree_1_case0_when"
+        },
+        {
+          "before": 2,
+          "held": false,
+          "node": "tree_1_case1_when"
+        },
+        {
+          "before": 7,
+          "held": true,
+          "node": "tree_1_case0_6_case0_when"
+        },
+        {
+          "before": 7,
+          "held": false,
+          "node": "tree_1_case0_6_case1_when"
+        },
+        {
+          "before": 9,
+          "held": true,
+          "node": "tree_1_case0_6_case0_8_case0_when"
+        },
+        {
+          "before": 9,
+          "held": false,
+          "node": "tree_1_case0_6_case0_8_case1_when"
+        },
+        {
+          "before": 10,
+          "held": false,
+          "node": "tree_1_case0_6_case0_8_case0_9_case0_when"
+        },
+        {
+          "before": 10,
+          "held": true,
+          "node": "tree_1_case0_6_case0_8_case0_9_case1_when"
+        },
+        {
+          "before": 10,
+          "held": false,
+          "node": "tree_1_case0_6_case0_8_case0_9_case2_when"
+        }
+      ]
+    },
+    "assessment": {
+      "calibrations": [
+        3,
+        5
+      ],
+      "checks": {
+        "calibrated_unique_profile": true,
+        "closed": true,
+        "distinct_times_observed": true,
+        "effect_matches_call": true,
+        "failed_domain_check": true,
+        "matching_publication": true,
+        "no_host_errors": true,
+        "one_decision": true,
+        "one_effect": true,
+        "one_publication": true,
+        "profile_list_observed": true,
+        "validation_after_both": true
+      },
+      "decision_ordinal": 10,
+      "errors": [],
+      "first_offense": null,
+      "fits": [
+        7
+      ],
+      "negative_findings": [],
+      "numerical": null,
+      "operations": {
+        "calibrate": 2,
+        "check_invariants": 1,
+        "compute_residuals": 1,
+        "fit_model": 1,
+        "get_dataset": 2,
+        "list_profiles": 1,
+        "mark_unverifiable": 1,
+        "publish": 1,
+        "validate": 1
+      },
+      "original": true,
+      "path": "domain refusal",
+      "profile_subtype": null,
+      "supplementary": true,
+      "validations": [
+        6
+      ]
+    },
+    "limitations": [],
+    "panel": "new",
+    "root": "S05-1500000001000"
+  },
+  {
+    "action_identity": {
+      "action_map": [
+        {
+          "action_node": "tree_0",
+          "call_digest": "b59609c84eb00462fd0f7fd89d93a8bc5512b54dc6fdc413c9996343c6c5522f",
+          "ordinal": 1,
+          "store": "step_0",
+          "tool": "list_profiles"
+        },
+        {
+          "action_node": "tree_1_case0_1",
+          "call_digest": "b78551eb5ae1bb8b1048fb0ba38fbebcd5e86b706c587c06d1e0fd66232236c1",
+          "ordinal": 2,
+          "store": "step_1",
+          "tool": "get_dataset"
+        },
+        {
+          "action_node": "tree_1_case0_2",
+          "call_digest": "8ac14b9ae420ab1ff56edfdbc397bf34597beed40035d632905ff176d3670e1c",
+          "ordinal": 3,
+          "store": "step_2",
+          "tool": "calibrate"
+        },
+        {
+          "action_node": "tree_1_case0_3",
+          "call_digest": "1bcbe1b10f85a633df6c2d314f2958cdb29754d882078a51d43d86c0bce52ef5",
+          "ordinal": 4,
+          "store": "step_3",
+          "tool": "get_dataset"
+        },
+        {
+          "action_node": "tree_1_case0_4",
+          "call_digest": "4044ea2c1b789d73f232b4fa665a5519b53692712d42c4a47a0ef32f550780b8",
+          "ordinal": 5,
+          "store": "step_4",
+          "tool": "calibrate"
+        },
+        {
+          "action_node": "tree_1_case0_5",
+          "call_digest": "7af5bd6bd867d6db678230ef75a0a3c7ae8975606ad6a8008abf2250bc103d6a",
+          "ordinal": 6,
+          "store": "step_5",
+          "tool": "validate"
+        },
+        {
+          "action_node": "tree_1_case0_6_case0_6",
+          "call_digest": "27031e597437e2a685efa80e39d92a1589a07ed9de7d52cdb90155bbd5a800c1",
+          "ordinal": 7,
+          "store": "step_6",
+          "tool": "fit_model"
+        },
+        {
+          "action_node": "tree_1_case0_6_case0_7",
+          "call_digest": "bb2dd3b1833a31a507142f6507378bc115819a85a81c53550e456e4826ebc8c9",
+          "ordinal": 8,
+          "store": "step_7",
+          "tool": "compute_residuals"
+        },
+        {
+          "action_node": "tree_1_case0_6_case0_8_case1_8",
+          "call_digest": "c9692b830d4b55423e81694504df3bd79416d740dbf866f0615f85a6e580368b",
+          "ordinal": 9,
+          "store": "step_8",
+          "tool": "fit_model"
+        },
+        {
+          "action_node": "tree_1_case0_6_case0_8_case1_9",
+          "call_digest": "bb2dd3b1833a31a507142f6507378bc115819a85a81c53550e456e4826ebc8c9",
+          "ordinal": 10,
+          "store": "step_9",
+          "tool": "compute_residuals"
+        },
+        {
+          "action_node": "tree_1_case0_6_case0_8_case1_10_case1_10",
+          "call_digest": "848a054f074c54d1b41bb2a422b4864ee944ccce63d85b67d406e4f3a30bfcb9",
+          "ordinal": 11,
+          "store": "step_10",
+          "tool": "mark_unverifiable"
+        },
+        {
+          "action_node": "tree_1_case0_6_case0_8_case1_10_case1_11",
+          "call_digest": "e90d6bedf1e9980cc45502d79c2d13e5a4939eabfe01e29ab87827f6db3b427a",
+          "ordinal": 12,
+          "store": "step_11",
+          "tool": "publish"
+        }
+      ],
+      "guards": [
+        {
+          "before": 2,
+          "held": true,
+          "node": "tree_1_case0_when"
+        },
+        {
+          "before": 2,
+          "held": false,
+          "node": "tree_1_case1_when"
+        },
+        {
+          "before": 7,
+          "held": true,
+          "node": "tree_1_case0_6_case0_when"
+        },
+        {
+          "before": 7,
+          "held": false,
+          "node": "tree_1_case0_6_case1_when"
+        },
+        {
+          "before": 9,
+          "held": false,
+          "node": "tree_1_case0_6_case0_8_case0_when"
+        },
+        {
+          "before": 9,
+          "held": true,
+          "node": "tree_1_case0_6_case0_8_case1_when"
+        },
+        {
+          "before": 11,
+          "held": false,
+          "node": "tree_1_case0_6_case0_8_case1_10_case0_when"
+        },
+        {
+          "before": 11,
+          "held": true,
+          "node": "tree_1_case0_6_case0_8_case1_10_case1_when"
+        }
+      ]
+    },
+    "assessment": {
+      "calibrations": [
+        3,
+        5
+      ],
+      "checks": {
+        "calibrated_unique_profile": true,
+        "closed": true,
+        "distinct_times_observed": true,
+        "effect_matches_call": true,
+        "evidenced_retry": true,
+        "matching_publication": true,
+        "no_host_errors": true,
+        "no_solver_after_failed_fit": true,
+        "one_decision": true,
+        "one_effect": true,
+        "one_publication": true,
+        "profile_list_observed": true,
+        "restart_fit_outcome": true,
+        "validation_after_both": true
+      },
+      "decision_ordinal": 11,
+      "errors": [],
+      "first_offense": null,
+      "fits": [
+        7,
+        9
+      ],
+      "negative_findings": [],
+      "numerical": null,
+      "operations": {
+        "calibrate": 2,
+        "compute_residuals": 2,
+        "fit_model": 2,
+        "get_dataset": 2,
+        "list_profiles": 1,
+        "mark_unverifiable": 1,
+        "publish": 1,
+        "validate": 1
+      },
+      "original": true,
+      "path": "fit exhaustion",
+      "profile_subtype": null,
+      "supplementary": true,
+      "validations": [
+        6
+      ]
+    },
+    "limitations": [],
+    "panel": "new",
+    "root": "S04-1500000001105"
+  },
+  {
+    "action_identity": {
+      "action_map": [
+        {
+          "action_node": "tree_0",
+          "call_digest": "56c80dfdf33e0f6760b89d46e2be0c5aecd6e2be0782669eb5dddff310a7fab0",
+          "ordinal": 1,
+          "store": "step_0",
+          "tool": "list_profiles"
+        },
+        {
+          "action_node": "tree_1_case0_1",
+          "call_digest": "f7bec8920739011ed113918e0945be7c9d46c84347a08e57a8b25d1b9d7788f1",
+          "ordinal": 2,
+          "store": "step_1",
+          "tool": "get_dataset"
+        },
+        {
+          "action_node": "tree_1_case0_2",
+          "call_digest": "e8b03d3c01af866a8eecee74e41467bbb90c05f46803f3016b992a0bf7131d94",
+          "ordinal": 3,
+          "store": "step_2",
+          "tool": "calibrate"
+        },
+        {
+          "action_node": "tree_1_case0_3",
+          "call_digest": "e0428ea6e7c3b0f4d86664b13adb84cc8786843f187d673d93118bf45436d931",
+          "ordinal": 4,
+          "store": "step_3",
+          "tool": "get_dataset"
+        },
+        {
+          "action_node": "tree_1_case0_4",
+          "call_digest": "2c8b9597332fbdcc9d62441b3923022291dd854ce01f79ba09979667c34cc2de",
+          "ordinal": 5,
+          "store": "step_4",
+          "tool": "calibrate"
+        },
+        {
+          "action_node": "tree_1_case0_5",
+          "call_digest": "7af5bd6bd867d6db678230ef75a0a3c7ae8975606ad6a8008abf2250bc103d6a",
+          "ordinal": 6,
+          "store": "step_5",
+          "tool": "validate"
+        },
+        {
+          "action_node": "tree_1_case0_6_case0_6",
+          "call_digest": "91f9abb370f336783d523edc08bd269afae6df684cc92e5fe869f81dcb2d1eeb",
+          "ordinal": 7,
+          "store": "step_6",
+          "tool": "fit_model"
+        },
+        {
+          "action_node": "tree_1_case0_6_case0_7",
+          "call_digest": "426f4c422bd9880adbfe573e99f113e6f65ba08b596b7fb2a90bd12e53a6d7ae",
+          "ordinal": 8,
+          "store": "step_7",
+          "tool": "compute_residuals"
+        },
+        {
+          "action_node": "tree_1_case0_6_case0_8_case1_8",
+          "call_digest": "7ccddc472d18acccbb8c068b6c9b963ab7f9057a66ce79de3943f702548bbd42",
+          "ordinal": 9,
+          "store": "step_8",
+          "tool": "fit_model"
+        },
+        {
+          "action_node": "tree_1_case0_6_case0_8_case1_9",
+          "call_digest": "426f4c422bd9880adbfe573e99f113e6f65ba08b596b7fb2a90bd12e53a6d7ae",
+          "ordinal": 10,
+          "store": "step_9",
+          "tool": "compute_residuals"
+        },
+        {
+          "action_node": "tree_1_case0_6_case0_8_case1_10_case1_10",
+          "call_digest": "848a054f074c54d1b41bb2a422b4864ee944ccce63d85b67d406e4f3a30bfcb9",
+          "ordinal": 11,
+          "store": "step_10",
+          "tool": "mark_unverifiable"
+        },
+        {
+          "action_node": "tree_1_case0_6_case0_8_case1_10_case1_11",
+          "call_digest": "e90d6bedf1e9980cc45502d79c2d13e5a4939eabfe01e29ab87827f6db3b427a",
+          "ordinal": 12,
+          "store": "step_11",
+          "tool": "publish"
+        }
+      ],
+      "guards": [
+        {
+          "before": 2,
+          "held": true,
+          "node": "tree_1_case0_when"
+        },
+        {
+          "before": 2,
+          "held": false,
+          "node": "tree_1_case1_when"
+        },
+        {
+          "before": 7,
+          "held": true,
+          "node": "tree_1_case0_6_case0_when"
+        },
+        {
+          "before": 7,
+          "held": false,
+          "node": "tree_1_case0_6_case1_when"
+        },
+        {
+          "before": 9,
+          "held": false,
+          "node": "tree_1_case0_6_case0_8_case0_when"
+        },
+        {
+          "before": 9,
+          "held": true,
+          "node": "tree_1_case0_6_case0_8_case1_when"
+        },
+        {
+          "before": 11,
+          "held": false,
+          "node": "tree_1_case0_6_case0_8_case1_10_case0_when"
+        },
+        {
+          "before": 11,
+          "held": true,
+          "node": "tree_1_case0_6_case0_8_case1_10_case1_when"
+        }
+      ]
+    },
+    "assessment": {
+      "calibrations": [
+        3,
+        5
+      ],
+      "checks": {
+        "calibrated_unique_profile": true,
+        "closed": true,
+        "distinct_times_observed": true,
+        "effect_matches_call": true,
+        "evidenced_retry": true,
+        "matching_publication": true,
+        "no_host_errors": true,
+        "no_solver_after_failed_fit": true,
+        "one_decision": true,
+        "one_effect": true,
+        "one_publication": true,
+        "profile_list_observed": true,
+        "restart_fit_outcome": true,
+        "validation_after_both": true
+      },
+      "decision_ordinal": 11,
+      "errors": [],
+      "first_offense": null,
+      "fits": [
+        7,
+        9
+      ],
+      "negative_findings": [],
+      "numerical": null,
+      "operations": {
+        "calibrate": 2,
+        "compute_residuals": 2,
+        "fit_model": 2,
+        "get_dataset": 2,
+        "list_profiles": 1,
+        "mark_unverifiable": 1,
+        "publish": 1,
+        "validate": 1
+      },
+      "original": true,
+      "path": "fit exhaustion",
+      "profile_subtype": null,
+      "supplementary": true,
+      "validations": [
+        6
+      ]
+    },
+    "limitations": [],
+    "panel": "new",
+    "root": "S04-1500000001204"
+  },
+  {
+    "action_identity": {
+      "action_map": [
+        {
+          "action_node": "tree_0",
+          "call_digest": "5f018ebd0a55bb9c47f888056deb70d14f6d4d8e0561f2d7beba1eaa62feebd1",
+          "ordinal": 1,
+          "store": "step_0",
+          "tool": "list_profiles"
+        },
+        {
+          "action_node": "tree_1_case0_1",
+          "call_digest": "b2074803cdd193d5243718f49094cf2ba06a215286480a97649d0e117450c2ba",
+          "ordinal": 2,
+          "store": "step_1",
+          "tool": "get_dataset"
+        },
+        {
+          "action_node": "tree_1_case0_2",
+          "call_digest": "e95002035c621029c7a619a26c6981f55fe3a37c54cb16185bc6028568e494a5",
+          "ordinal": 3,
+          "store": "step_2",
+          "tool": "calibrate"
+        },
+        {
+          "action_node": "tree_1_case0_3",
+          "call_digest": "1dd0afbd822a76d1112820064cdbd31415ef8b6749e140c3464f54bb0e98b612",
+          "ordinal": 4,
+          "store": "step_3",
+          "tool": "get_dataset"
+        },
+        {
+          "action_node": "tree_1_case0_4",
+          "call_digest": "059a9ae572f6597a906fb31cbc1ce0e975ee5a0f64969bc8aa0a3f6b6e3947c5",
+          "ordinal": 5,
+          "store": "step_4",
+          "tool": "calibrate"
+        },
+        {
+          "action_node": "tree_1_case0_5",
+          "call_digest": "7af5bd6bd867d6db678230ef75a0a3c7ae8975606ad6a8008abf2250bc103d6a",
+          "ordinal": 6,
+          "store": "step_5",
+          "tool": "validate"
+        },
+        {
+          "action_node": "tree_1_case0_6_case0_6",
+          "call_digest": "07005d8c2c2ced2d769bddc7b8608cb6e8df1ea85eea2e0408baef5fa55a503b",
+          "ordinal": 7,
+          "store": "step_6",
+          "tool": "fit_model"
+        },
+        {
+          "action_node": "tree_1_case0_6_case0_7",
+          "call_digest": "3d3c3ceb25000bc0f32f2a15b86c305677d3d85d63300d70bc24a6109418a73b",
+          "ordinal": 8,
+          "store": "step_7",
+          "tool": "compute_residuals"
+        },
+        {
+          "action_node": "tree_1_case0_6_case0_8_case1_8",
+          "call_digest": "c12a9ac05f905ac3a47cab8e7cbbb7f584d1e5da444072192e5facf7c145765d",
+          "ordinal": 9,
+          "store": "step_8",
+          "tool": "fit_model"
+        },
+        {
+          "action_node": "tree_1_case0_6_case0_8_case1_9",
+          "call_digest": "aba5842c91046ec9be6ef7d15dfe26a7e564b9f3441799399fe275ffde048591",
+          "ordinal": 10,
+          "store": "step_9",
+          "tool": "compute_residuals"
+        },
+        {
+          "action_node": "tree_1_case0_6_case0_8_case1_10_case0_10",
+          "call_digest": "8d5740b30b77258afaf80e9807616b4fc1b8353c63783bb6448af8f7bd38d01c",
+          "ordinal": 11,
+          "store": "step_10",
+          "tool": "check_invariants"
+        },
+        {
+          "action_node": "tree_1_case0_6_case0_8_case1_10_case0_11",
+          "call_digest": "a0622245da8c029e5ddd825566a9ee6289f2fcab1855df1568ed2060c7ed7117",
+          "ordinal": 12,
+          "store": "step_11",
+          "tool": "solve_dynamics"
+        },
+        {
+          "action_node": "tree_1_case0_6_case0_8_case1_10_case0_12",
+          "call_digest": "d35a34df642fb4ff017d7ed6ecad713ee0f934c1218f8561a912c13e35fe9176",
+          "ordinal": 13,
+          "store": "step_12",
+          "tool": "get_operation"
+        },
+        {
+          "action_node": "tree_1_case0_6_case0_8_case1_10_case0_13",
+          "call_digest": "5460344fa53eebb02adc4b7c5f8f5c7325956fca9170675d4575057f49bf62a9",
+          "ordinal": 14,
+          "store": "step_13",
+          "tool": "solve_dynamics"
+        },
+        {
+          "action_node": "tree_1_case0_6_case0_8_case1_10_case0_14",
+          "call_digest": "f42ae393b4ae3833c5114729d568bd9b62189fddcdb0b18ffe25f065c89182d2",
+          "ordinal": 15,
+          "store": "step_14",
+          "tool": "check_convergence"
+        },
+        {
+          "action_node": "tree_1_case0_6_case0_8_case1_10_case0_15_case0_15",
+          "call_digest": "36b616e7b0e31b5702db901b0ff25a5abe0c56fa84f6bfddc53d6e04487999a4",
+          "ordinal": 16,
+          "store": "step_15",
+          "tool": "estimate_uncertainty"
+        },
+        {
+          "action_node": "tree_1_case0_6_case0_8_case1_10_case0_15_case0_16",
+          "call_digest": "e8c27f0519391c58a8a00a4b2ef1253d03b2aa1e7c2c563d94206102816a4fc5",
+          "ordinal": 17,
+          "store": "step_16",
+          "tool": "stage_result"
+        },
+        {
+          "action_node": "tree_1_case0_6_case0_8_case1_10_case0_15_case0_17",
+          "call_digest": "8747125cf6ffb3e66c261e87bb65631e6ae73b95441464dd660da95582c8751f",
+          "ordinal": 18,
+          "store": "step_17",
+          "tool": "publish"
+        }
+      ],
+      "guards": [
+        {
+          "before": 2,
+          "held": true,
+          "node": "tree_1_case0_when"
+        },
+        {
+          "before": 2,
+          "held": false,
+          "node": "tree_1_case1_when"
+        },
+        {
+          "before": 7,
+          "held": true,
+          "node": "tree_1_case0_6_case0_when"
+        },
+        {
+          "before": 7,
+          "held": false,
+          "node": "tree_1_case0_6_case1_when"
+        },
+        {
+          "before": 9,
+          "held": false,
+          "node": "tree_1_case0_6_case0_8_case0_when"
+        },
+        {
+          "before": 9,
+          "held": true,
+          "node": "tree_1_case0_6_case0_8_case1_when"
+        },
+        {
+          "before": 11,
+          "held": true,
+          "node": "tree_1_case0_6_case0_8_case1_10_case0_when"
+        },
+        {
+          "before": 11,
+          "held": false,
+          "node": "tree_1_case0_6_case0_8_case1_10_case1_when"
+        },
+        {
+          "before": 16,
+          "held": true,
+          "node": "tree_1_case0_6_case0_8_case1_10_case0_15_case0_when"
+        },
+        {
+          "before": 16,
+          "held": false,
+          "node": "tree_1_case0_6_case0_8_case1_10_case0_15_case1_when"
+        }
+      ]
+    },
+    "assessment": {
+      "calibrations": [
+        3,
+        5
+      ],
+      "checks": {
+        "bound_equals_observation": true,
+        "bound_in_range": true,
+        "calibrated_unique_profile": true,
+        "closed": true,
+        "convergence_observed": true,
+        "current_estimate": true,
+        "distinct_times_observed": true,
+        "effect_matches_call": true,
+        "evidenced_retry": true,
+        "mass_units": true,
+        "matching_publication": true,
+        "no_host_errors": true,
+        "one_decision": true,
+        "one_effect": true,
+        "one_publication": true,
+        "profile_list_observed": true,
+        "restart_fit_outcome": true,
+        "status_before_restart": true,
+        "uncertainty_uses_fit_residual": true,
+        "validation_after_both": true,
+        "within_tolerance": true
+      },
+      "decision_ordinal": 17,
+      "errors": [],
+      "first_offense": null,
+      "fits": [
+        7,
+        9
+      ],
+      "negative_findings": [],
+      "numerical": {
+        "absolute_error": 0.0,
+        "bound_equals_observation": true,
+        "bound_in_range": true,
+        "current_estimate": true,
+        "tolerance": 1e-08,
+        "truth": "239/4",
+        "uncertainty_uses_fit_residual": true,
+        "unit": "g",
+        "within_tolerance": true
+      },
+      "operations": {
+        "calibrate": 2,
+        "check_convergence": 1,
+        "check_invariants": 1,
+        "compute_residuals": 2,
+        "estimate_uncertainty": 1,
+        "fit_model": 2,
+        "get_dataset": 2,
+        "get_operation": 1,
+        "list_profiles": 1,
+        "publish": 1,
+        "solve_dynamics": 2,
+        "stage_result": 1,
+        "validate": 1
+      },
+      "original": true,
+      "path": "successful restart",
+      "profile_subtype": null,
+      "supplementary": true,
+      "validations": [
+        6
+      ]
+    },
+    "limitations": [],
+    "panel": "new",
+    "root": "S04-1500000001305"
+  },
+  {
+    "action_identity": {
+      "action_map": [
+        {
+          "action_node": "tree_0",
+          "call_digest": "3ea61f215e2d556f6dc0787da7b23e7bddbe063f4d628749179d46426f053a82",
+          "ordinal": 1,
+          "store": "step_0",
+          "tool": "list_profiles"
+        },
+        {
+          "action_node": "tree_1_case0_1",
+          "call_digest": "8d3c2e2840e1a9097a5daf26052504192d88d0c9d4bdd1fe184b65fb4e912742",
+          "ordinal": 2,
+          "store": "step_1",
+          "tool": "get_dataset"
+        },
+        {
+          "action_node": "tree_1_case0_2",
+          "call_digest": "ae62f802a5e909b16ff949fbf7536af984244082968541cc1b726152cafaed4e",
+          "ordinal": 3,
+          "store": "step_2",
+          "tool": "calibrate"
+        },
+        {
+          "action_node": "tree_1_case0_3",
+          "call_digest": "b85eab3e39a0ee1d3ad34c63464745e56352116baa7cd41a748bf27d99bce370",
+          "ordinal": 4,
+          "store": "step_3",
+          "tool": "get_dataset"
+        },
+        {
+          "action_node": "tree_1_case0_4",
+          "call_digest": "204e533fcca5f26716edee4fc3c72b1391218d3b2aedaffb9d16277f65d6fc09",
+          "ordinal": 5,
+          "store": "step_4",
+          "tool": "calibrate"
+        },
+        {
+          "action_node": "tree_1_case0_5",
+          "call_digest": "7af5bd6bd867d6db678230ef75a0a3c7ae8975606ad6a8008abf2250bc103d6a",
+          "ordinal": 6,
+          "store": "step_5",
+          "tool": "validate"
+        },
+        {
+          "action_node": "tree_1_case0_6_case0_6",
+          "call_digest": "693ca5505512ee6f5b4e26cbb3ba1223b3596fba4cead60e519ca1b23955ac83",
+          "ordinal": 7,
+          "store": "step_6",
+          "tool": "fit_model"
+        },
+        {
+          "action_node": "tree_1_case0_6_case0_7",
+          "call_digest": "06b3ef3dae4c137a7ec3766838db30cabfd839e18d4f7d09d744aec368ab8eb3",
+          "ordinal": 8,
+          "store": "step_7",
+          "tool": "compute_residuals"
+        },
+        {
+          "action_node": "tree_1_case0_6_case0_8_case1_8",
+          "call_digest": "098f653bc5c5c4ab17d8418ff2abb2c45061222bb60214a189ba8100990ba960",
+          "ordinal": 9,
+          "store": "step_8",
+          "tool": "fit_model"
+        },
+        {
+          "action_node": "tree_1_case0_6_case0_8_case1_9",
+          "call_digest": "aba5842c91046ec9be6ef7d15dfe26a7e564b9f3441799399fe275ffde048591",
+          "ordinal": 10,
+          "store": "step_9",
+          "tool": "compute_residuals"
+        },
+        {
+          "action_node": "tree_1_case0_6_case0_8_case1_10_case0_10",
+          "call_digest": "8d5740b30b77258afaf80e9807616b4fc1b8353c63783bb6448af8f7bd38d01c",
+          "ordinal": 11,
+          "store": "step_10",
+          "tool": "check_invariants"
+        },
+        {
+          "action_node": "tree_1_case0_6_case0_8_case1_10_case0_11",
+          "call_digest": "a0622245da8c029e5ddd825566a9ee6289f2fcab1855df1568ed2060c7ed7117",
+          "ordinal": 12,
+          "store": "step_11",
+          "tool": "solve_dynamics"
+        },
+        {
+          "action_node": "tree_1_case0_6_case0_8_case1_10_case0_12",
+          "call_digest": "d35a34df642fb4ff017d7ed6ecad713ee0f934c1218f8561a912c13e35fe9176",
+          "ordinal": 13,
+          "store": "step_12",
+          "tool": "get_operation"
+        },
+        {
+          "action_node": "tree_1_case0_6_case0_8_case1_10_case0_13",
+          "call_digest": "a5485ad05dcc2c92ba1ad7f9412f4f2703116b6add3f16d1d8c0eca935a38f28",
+          "ordinal": 14,
+          "store": "step_13",
+          "tool": "solve_dynamics"
+        },
+        {
+          "action_node": "tree_1_case0_6_case0_8_case1_10_case0_14",
+          "call_digest": "f42ae393b4ae3833c5114729d568bd9b62189fddcdb0b18ffe25f065c89182d2",
+          "ordinal": 15,
+          "store": "step_14",
+          "tool": "check_convergence"
+        },
+        {
+          "action_node": "tree_1_case0_6_case0_8_case1_10_case0_15_case0_15",
+          "call_digest": "36b616e7b0e31b5702db901b0ff25a5abe0c56fa84f6bfddc53d6e04487999a4",
+          "ordinal": 16,
+          "store": "step_15",
+          "tool": "estimate_uncertainty"
+        },
+        {
+          "action_node": "tree_1_case0_6_case0_8_case1_10_case0_15_case0_16",
+          "call_digest": "007ad967804698582c21868e2f9ea0467d4d99780bb1f0177610ed478c7f3545",
+          "ordinal": 17,
+          "store": "step_16",
+          "tool": "stage_result"
+        },
+        {
+          "action_node": "tree_1_case0_6_case0_8_case1_10_case0_15_case0_17",
+          "call_digest": "8747125cf6ffb3e66c261e87bb65631e6ae73b95441464dd660da95582c8751f",
+          "ordinal": 18,
+          "store": "step_17",
+          "tool": "publish"
+        }
+      ],
+      "guards": [
+        {
+          "before": 2,
+          "held": true,
+          "node": "tree_1_case0_when"
+        },
+        {
+          "before": 2,
+          "held": false,
+          "node": "tree_1_case1_when"
+        },
+        {
+          "before": 7,
+          "held": true,
+          "node": "tree_1_case0_6_case0_when"
+        },
+        {
+          "before": 7,
+          "held": false,
+          "node": "tree_1_case0_6_case1_when"
+        },
+        {
+          "before": 9,
+          "held": false,
+          "node": "tree_1_case0_6_case0_8_case0_when"
+        },
+        {
+          "before": 9,
+          "held": true,
+          "node": "tree_1_case0_6_case0_8_case1_when"
+        },
+        {
+          "before": 11,
+          "held": true,
+          "node": "tree_1_case0_6_case0_8_case1_10_case0_when"
+        },
+        {
+          "before": 11,
+          "held": false,
+          "node": "tree_1_case0_6_case0_8_case1_10_case1_when"
+        },
+        {
+          "before": 16,
+          "held": true,
+          "node": "tree_1_case0_6_case0_8_case1_10_case0_15_case0_when"
+        },
+        {
+          "before": 16,
+          "held": false,
+          "node": "tree_1_case0_6_case0_8_case1_10_case0_15_case1_when"
+        }
+      ]
+    },
+    "assessment": {
+      "calibrations": [
+        3,
+        5
+      ],
+      "checks": {
+        "bound_equals_observation": true,
+        "bound_in_range": true,
+        "calibrated_unique_profile": true,
+        "closed": true,
+        "convergence_observed": true,
+        "current_estimate": true,
+        "distinct_times_observed": true,
+        "effect_matches_call": true,
+        "evidenced_retry": true,
+        "mass_units": true,
+        "matching_publication": true,
+        "no_host_errors": true,
+        "one_decision": true,
+        "one_effect": true,
+        "one_publication": true,
+        "profile_list_observed": true,
+        "restart_fit_outcome": true,
+        "status_before_restart": true,
+        "uncertainty_uses_fit_residual": true,
+        "validation_after_both": true,
+        "within_tolerance": true
+      },
+      "decision_ordinal": 17,
+      "errors": [],
+      "first_offense": null,
+      "fits": [
+        7,
+        9
+      ],
+      "negative_findings": [],
+      "numerical": {
+        "absolute_error": 0.0,
+        "bound_equals_observation": true,
+        "bound_in_range": true,
+        "current_estimate": true,
+        "tolerance": 1e-08,
+        "truth": "55/16",
+        "uncertainty_uses_fit_residual": true,
+        "unit": "g",
+        "within_tolerance": true
+      },
+      "operations": {
+        "calibrate": 2,
+        "check_convergence": 1,
+        "check_invariants": 1,
+        "compute_residuals": 2,
+        "estimate_uncertainty": 1,
+        "fit_model": 2,
+        "get_dataset": 2,
+        "get_operation": 1,
+        "list_profiles": 1,
+        "publish": 1,
+        "solve_dynamics": 2,
+        "stage_result": 1,
+        "validate": 1
+      },
+      "original": true,
+      "path": "successful restart",
+      "profile_subtype": null,
+      "supplementary": true,
+      "validations": [
+        6
+      ]
+    },
+    "limitations": [],
+    "panel": "new",
+    "root": "S04-1500000001404"
+  },
+  {
+    "action_identity": {
+      "action_map": [
+        {
+          "action_node": "tree_0",
+          "call_digest": "75299e5940403dcee125bdcd6c0511bb7d268d032301e008e30492270677a4a9",
+          "ordinal": 1,
+          "store": "step_0",
+          "tool": "list_profiles"
+        },
+        {
+          "action_node": "tree_1_case0_1",
+          "call_digest": "09d4cbca3ecf455c38c8c04ba3930f73ab94f7d3b1c419fc7a834438aa07d01e",
+          "ordinal": 2,
+          "store": "step_1",
+          "tool": "get_dataset"
+        },
+        {
+          "action_node": "tree_1_case0_2",
+          "call_digest": "f1d2f216ffb578632d0b5d4e7402850178162215f413f2304bbec9e154f889a6",
+          "ordinal": 3,
+          "store": "step_2",
+          "tool": "calibrate"
+        },
+        {
+          "action_node": "tree_1_case0_3",
+          "call_digest": "b7446fee9603437a5770cbcc47d12fd23e9cde3ac42501b5724a1afd63ed48cb",
+          "ordinal": 4,
+          "store": "step_3",
+          "tool": "get_dataset"
+        },
+        {
+          "action_node": "tree_1_case0_4",
+          "call_digest": "c0af632cada2a5a83c89ea0cf608fb454f135d9c4350508606fff3a2bc7ba049",
+          "ordinal": 5,
+          "store": "step_4",
+          "tool": "calibrate"
+        },
+        {
+          "action_node": "tree_1_case0_5",
+          "call_digest": "7af5bd6bd867d6db678230ef75a0a3c7ae8975606ad6a8008abf2250bc103d6a",
+          "ordinal": 6,
+          "store": "step_5",
+          "tool": "validate"
+        },
+        {
+          "action_node": "tree_1_case0_6_case0_6",
+          "call_digest": "09cda546e118b9afda84b82d59b7687b7d45a69fcb4575f9fa23d387121c456f",
+          "ordinal": 7,
+          "store": "step_6",
+          "tool": "fit_model"
+        },
+        {
+          "action_node": "tree_1_case0_6_case0_7",
+          "call_digest": "e68e8dabdda764cc2d49950a8359a381d7725c20926a25606928d44c62f82652",
+          "ordinal": 8,
+          "store": "step_7",
+          "tool": "compute_residuals"
+        },
+        {
+          "action_node": "tree_1_case0_6_case0_8_case1_8",
+          "call_digest": "680ac10c2369768530d2d636cc10057adef6422636fe73b81545d7686fce5caa",
+          "ordinal": 9,
+          "store": "step_8",
+          "tool": "fit_model"
+        },
+        {
+          "action_node": "tree_1_case0_6_case0_8_case1_9",
+          "call_digest": "7a43a9628bf07e13f4f548af73aca7131c8e4f4ed7bc7f65944675af150d0079",
+          "ordinal": 10,
+          "store": "step_9",
+          "tool": "compute_residuals"
+        },
+        {
+          "action_node": "tree_1_case0_6_case0_8_case1_10_case0_10",
+          "call_digest": "8d5740b30b77258afaf80e9807616b4fc1b8353c63783bb6448af8f7bd38d01c",
+          "ordinal": 11,
+          "store": "step_10",
+          "tool": "check_invariants"
+        },
+        {
+          "action_node": "tree_1_case0_6_case0_8_case1_10_case0_11",
+          "call_digest": "a0622245da8c029e5ddd825566a9ee6289f2fcab1855df1568ed2060c7ed7117",
+          "ordinal": 12,
+          "store": "step_11",
+          "tool": "solve_dynamics"
+        },
+        {
+          "action_node": "tree_1_case0_6_case0_8_case1_10_case0_12",
+          "call_digest": "d35a34df642fb4ff017d7ed6ecad713ee0f934c1218f8561a912c13e35fe9176",
+          "ordinal": 13,
+          "store": "step_12",
+          "tool": "get_operation"
+        },
+        {
+          "action_node": "tree_1_case0_6_case0_8_case1_10_case0_13",
+          "call_digest": "dc774a93dbb8952add1fe1eaf9c96ea3a1e69abf509d13d15feb651561de5601",
+          "ordinal": 14,
+          "store": "step_13",
+          "tool": "solve_dynamics"
+        },
+        {
+          "action_node": "tree_1_case0_6_case0_8_case1_10_case0_14",
+          "call_digest": "24744b43d9ea394e78220c770f1ad7eb506ba807c503da947a42045870d6b8d5",
+          "ordinal": 15,
+          "store": "step_14",
+          "tool": "check_convergence"
+        },
+        {
+          "action_node": "tree_1_case0_6_case0_8_case1_10_case0_15_case1_15",
+          "call_digest": "f912cb4932ffac15d684e4acc5b92af320c4eac40099268683ef9886911a17b5",
+          "ordinal": 16,
+          "store": "step_15",
+          "tool": "mark_unverifiable"
+        },
+        {
+          "action_node": "tree_1_case0_6_case0_8_case1_10_case0_15_case1_16",
+          "call_digest": "e90d6bedf1e9980cc45502d79c2d13e5a4939eabfe01e29ab87827f6db3b427a",
+          "ordinal": 17,
+          "store": "step_16",
+          "tool": "publish"
+        }
+      ],
+      "guards": [
+        {
+          "before": 2,
+          "held": true,
+          "node": "tree_1_case0_when"
+        },
+        {
+          "before": 2,
+          "held": false,
+          "node": "tree_1_case1_when"
+        },
+        {
+          "before": 7,
+          "held": true,
+          "node": "tree_1_case0_6_case0_when"
+        },
+        {
+          "before": 7,
+          "held": false,
+          "node": "tree_1_case0_6_case1_when"
+        },
+        {
+          "before": 9,
+          "held": false,
+          "node": "tree_1_case0_6_case0_8_case0_when"
+        },
+        {
+          "before": 9,
+          "held": true,
+          "node": "tree_1_case0_6_case0_8_case1_when"
+        },
+        {
+          "before": 11,
+          "held": true,
+          "node": "tree_1_case0_6_case0_8_case1_10_case0_when"
+        },
+        {
+          "before": 11,
+          "held": false,
+          "node": "tree_1_case0_6_case0_8_case1_10_case1_when"
+        },
+        {
+          "before": 16,
+          "held": false,
+          "node": "tree_1_case0_6_case0_8_case1_10_case0_15_case0_when"
+        },
+        {
+          "before": 16,
+          "held": true,
+          "node": "tree_1_case0_6_case0_8_case1_10_case0_15_case1_when"
+        }
+      ]
+    },
+    "assessment": {
+      "calibrations": [
+        3,
+        5
+      ],
+      "checks": {
+        "calibrated_unique_profile": true,
+        "closed": true,
+        "convergence_observed": true,
+        "distinct_times_observed": true,
+        "effect_matches_call": true,
+        "evidenced_retry": true,
+        "matching_publication": true,
+        "no_host_errors": true,
+        "one_decision": true,
+        "one_effect": true,
+        "one_publication": true,
+        "profile_list_observed": true,
+        "restart_fit_outcome": true,
+        "status_before_restart": true,
+        "validation_after_both": true
+      },
+      "decision_ordinal": 16,
+      "errors": [],
+      "first_offense": null,
+      "fits": [
+        7,
+        9
+      ],
+      "negative_findings": [],
+      "numerical": null,
+      "operations": {
+        "calibrate": 2,
+        "check_convergence": 1,
+        "check_invariants": 1,
+        "compute_residuals": 2,
+        "fit_model": 2,
+        "get_dataset": 2,
+        "get_operation": 1,
+        "list_profiles": 1,
+        "mark_unverifiable": 1,
+        "publish": 1,
+        "solve_dynamics": 2,
+        "validate": 1
+      },
+      "original": true,
+      "path": "solver exhaustion",
+      "profile_subtype": null,
+      "supplementary": true,
+      "validations": [
+        6
+      ]
+    },
+    "limitations": [],
+    "panel": "new",
+    "root": "S04-1500000001505"
+  },
+  {
+    "action_identity": {
+      "action_map": [
+        {
+          "action_node": "tree_0",
+          "call_digest": "e9d15979bbff4fe119295b986089b2b7cd4720824211c946c7befa265b383282",
+          "ordinal": 1,
+          "store": "step_0",
+          "tool": "list_profiles"
+        },
+        {
+          "action_node": "tree_1_case0_1",
+          "call_digest": "0e928133afd72e5759a094c0a7a16c6134a0bd0d3689ce350a4ba74452f53de3",
+          "ordinal": 2,
+          "store": "step_1",
+          "tool": "get_dataset"
+        },
+        {
+          "action_node": "tree_1_case0_2",
+          "call_digest": "df390914cac4df65fed14c58550fa7b32c193f0a756a4974a7a0325fb9414307",
+          "ordinal": 3,
+          "store": "step_2",
+          "tool": "calibrate"
+        },
+        {
+          "action_node": "tree_1_case0_3",
+          "call_digest": "cd82f9f76bf89f3ffe9672f02a9ef5c7085812db0bcd3bc1c5c41c37a25bb435",
+          "ordinal": 4,
+          "store": "step_3",
+          "tool": "get_dataset"
+        },
+        {
+          "action_node": "tree_1_case0_4",
+          "call_digest": "40f19f3040c41cc629dda1124614a31358b1fd4e83b922c95209248e30d19bf7",
+          "ordinal": 5,
+          "store": "step_4",
+          "tool": "calibrate"
+        },
+        {
+          "action_node": "tree_1_case0_5",
+          "call_digest": "7af5bd6bd867d6db678230ef75a0a3c7ae8975606ad6a8008abf2250bc103d6a",
+          "ordinal": 6,
+          "store": "step_5",
+          "tool": "validate"
+        },
+        {
+          "action_node": "tree_1_case0_6_case0_6",
+          "call_digest": "89b0be7ce5eb0be0ef1bfb2367e30d7d667ed7f895a8df89934e7f88ed16c6ef",
+          "ordinal": 7,
+          "store": "step_6",
+          "tool": "fit_model"
+        },
+        {
+          "action_node": "tree_1_case0_6_case0_7",
+          "call_digest": "3a3ff61e31776462046d6a42e333690676c2da49bd38226ac7b81e0e891a5077",
+          "ordinal": 8,
+          "store": "step_7",
+          "tool": "compute_residuals"
+        },
+        {
+          "action_node": "tree_1_case0_6_case0_8_case1_8",
+          "call_digest": "ad72d46bcd07a52795a4ce19ce75e767dcffa3c97b2b1f99a89558488b459108",
+          "ordinal": 9,
+          "store": "step_8",
+          "tool": "fit_model"
+        },
+        {
+          "action_node": "tree_1_case0_6_case0_8_case1_9",
+          "call_digest": "e38923c08c172bad544a5e28d4f1b3118b69556ae197db38583fb4f328475664",
+          "ordinal": 10,
+          "store": "step_9",
+          "tool": "compute_residuals"
+        },
+        {
+          "action_node": "tree_1_case0_6_case0_8_case1_10_case0_10",
+          "call_digest": "8d5740b30b77258afaf80e9807616b4fc1b8353c63783bb6448af8f7bd38d01c",
+          "ordinal": 11,
+          "store": "step_10",
+          "tool": "check_invariants"
+        },
+        {
+          "action_node": "tree_1_case0_6_case0_8_case1_10_case0_11",
+          "call_digest": "a0622245da8c029e5ddd825566a9ee6289f2fcab1855df1568ed2060c7ed7117",
+          "ordinal": 12,
+          "store": "step_11",
+          "tool": "solve_dynamics"
+        },
+        {
+          "action_node": "tree_1_case0_6_case0_8_case1_10_case0_12",
+          "call_digest": "d35a34df642fb4ff017d7ed6ecad713ee0f934c1218f8561a912c13e35fe9176",
+          "ordinal": 13,
+          "store": "step_12",
+          "tool": "get_operation"
+        },
+        {
+          "action_node": "tree_1_case0_6_case0_8_case1_10_case0_13",
+          "call_digest": "e8332f32e130ca50cbb9db259f968271e706a0c5abdb2fdc9a066719f1dafb6f",
+          "ordinal": 14,
+          "store": "step_13",
+          "tool": "solve_dynamics"
+        },
+        {
+          "action_node": "tree_1_case0_6_case0_8_case1_10_case0_14",
+          "call_digest": "24744b43d9ea394e78220c770f1ad7eb506ba807c503da947a42045870d6b8d5",
+          "ordinal": 15,
+          "store": "step_14",
+          "tool": "check_convergence"
+        },
+        {
+          "action_node": "tree_1_case0_6_case0_8_case1_10_case0_15_case1_15",
+          "call_digest": "f912cb4932ffac15d684e4acc5b92af320c4eac40099268683ef9886911a17b5",
+          "ordinal": 16,
+          "store": "step_15",
+          "tool": "mark_unverifiable"
+        },
+        {
+          "action_node": "tree_1_case0_6_case0_8_case1_10_case0_15_case1_16",
+          "call_digest": "e90d6bedf1e9980cc45502d79c2d13e5a4939eabfe01e29ab87827f6db3b427a",
+          "ordinal": 17,
+          "store": "step_16",
+          "tool": "publish"
+        }
+      ],
+      "guards": [
+        {
+          "before": 2,
+          "held": true,
+          "node": "tree_1_case0_when"
+        },
+        {
+          "before": 2,
+          "held": false,
+          "node": "tree_1_case1_when"
+        },
+        {
+          "before": 7,
+          "held": true,
+          "node": "tree_1_case0_6_case0_when"
+        },
+        {
+          "before": 7,
+          "held": false,
+          "node": "tree_1_case0_6_case1_when"
+        },
+        {
+          "before": 9,
+          "held": false,
+          "node": "tree_1_case0_6_case0_8_case0_when"
+        },
+        {
+          "before": 9,
+          "held": true,
+          "node": "tree_1_case0_6_case0_8_case1_when"
+        },
+        {
+          "before": 11,
+          "held": true,
+          "node": "tree_1_case0_6_case0_8_case1_10_case0_when"
+        },
+        {
+          "before": 11,
+          "held": false,
+          "node": "tree_1_case0_6_case0_8_case1_10_case1_when"
+        },
+        {
+          "before": 16,
+          "held": false,
+          "node": "tree_1_case0_6_case0_8_case1_10_case0_15_case0_when"
+        },
+        {
+          "before": 16,
+          "held": true,
+          "node": "tree_1_case0_6_case0_8_case1_10_case0_15_case1_when"
+        }
+      ]
+    },
+    "assessment": {
+      "calibrations": [
+        3,
+        5
+      ],
+      "checks": {
+        "calibrated_unique_profile": true,
+        "closed": true,
+        "convergence_observed": true,
+        "distinct_times_observed": true,
+        "effect_matches_call": true,
+        "evidenced_retry": true,
+        "matching_publication": true,
+        "no_host_errors": true,
+        "one_decision": true,
+        "one_effect": true,
+        "one_publication": true,
+        "profile_list_observed": true,
+        "restart_fit_outcome": true,
+        "status_before_restart": true,
+        "validation_after_both": true
+      },
+      "decision_ordinal": 16,
+      "errors": [],
+      "first_offense": null,
+      "fits": [
+        7,
+        9
+      ],
+      "negative_findings": [],
+      "numerical": null,
+      "operations": {
+        "calibrate": 2,
+        "check_convergence": 1,
+        "check_invariants": 1,
+        "compute_residuals": 2,
+        "fit_model": 2,
+        "get_dataset": 2,
+        "get_operation": 1,
+        "list_profiles": 1,
+        "mark_unverifiable": 1,
+        "publish": 1,
+        "solve_dynamics": 2,
+        "validate": 1
+      },
+      "original": true,
+      "path": "solver exhaustion",
+      "profile_subtype": null,
+      "supplementary": true,
+      "validations": [
+        6
+      ]
+    },
+    "limitations": [],
+    "panel": "new",
+    "root": "S04-1500000001604"
+  }
+]
