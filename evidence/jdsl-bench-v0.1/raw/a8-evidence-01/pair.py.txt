@@ -1,0 +1,20 @@
+"""Construction-only minimization check for the solver refusal in B."""
+from tempfile import TemporaryDirectory
+
+from jdsl.package import PackageError
+from jdsl_harness.eval.execution import freeze_execution
+from jdsl_harness.eval.science_evidence import opaque
+from jdsl_harness.eval.trace_probe import admit
+from jdsl_harness.eval.workflows.public import Root,capture
+
+examples=[opaque(capture(Root("S",4,"construction",s))[0][0]) for s in (634819104770,163980494400)]
+for selected in (examples[:1],examples[1:],examples):
+    with TemporaryDirectory() as tmp:
+        try:
+            admit(freeze_execution(selected,key="A8",directory=tmp,infer_guards=True,verify_only=True))
+        except PackageError as exc:
+            assert len(selected)==2
+            print("Pair rejected",exc)
+        else:
+            assert len(selected)==1
+            print("Singleton admitted")

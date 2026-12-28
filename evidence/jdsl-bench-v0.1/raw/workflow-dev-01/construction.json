@@ -1,0 +1,281 @@
+{
+  "families": [
+    {
+      "construction": {
+        "A2": {
+          "evidence": "e8de1deebe03aa2f53281818387bf78c9857692cd042aa92ccebe95e23060260",
+          "hash": "5956220bb3e339fe6a632722dbace91f8fa34b966e1fc617c68c64190cd2f139",
+          "received": [
+            "e0f87409da00f5531afd44a400dfd60ac410fbf5ecb291ab14a317caef11b63a",
+            "ca63384e2f668ba88d0eec7db8bdc3ccef39211ae6084eb2cead459fb117edb1",
+            "ddedbc44c3576816febf7ce0b6fd759f6fb02bf271791abd63afbba7da7e5783",
+            "e33a79810447f0edc3a0a624d362ad1fd9acf642fa028123f3500f1fe988339c",
+            "93d21a9f36ba8a1d03ad20957d072d37ebb6fe3da2b80a39f8d2fa28e9f71d58",
+            "2921d7469d384ec2bdb7caac3995d6bfd683ee6b372d1b5622ab875f32d41c49",
+            "302916b1b8c3388521ff28c0238a4ab4fd9e8d82a70a77340a1376526d1cc46d",
+            "5ac511951d59659947ddffa342a297018a28bb3e15eb3807b8c1f884d1c5791d",
+            "69083edba2e6b783d5ddb7e209ae79c6f346b3df2e272fc3e50b91f36e071187",
+            "2d3b5149ae17dc7b2f4ecde21ef65fe8fd8c42deb93ef0cc7c818e3fa26d5a2a"
+          ],
+          "seconds": 0.0014926640001249325
+        },
+        "A4": {
+          "evidence": "e8de1deebe03aa2f53281818387bf78c9857692cd042aa92ccebe95e23060260",
+          "hash": "3106ff3be888a2f118c60a871264a3a80cab01a40bfe218b4f461f9b39a740a8",
+          "received": [
+            "e0f87409da00f5531afd44a400dfd60ac410fbf5ecb291ab14a317caef11b63a",
+            "ca63384e2f668ba88d0eec7db8bdc3ccef39211ae6084eb2cead459fb117edb1",
+            "ddedbc44c3576816febf7ce0b6fd759f6fb02bf271791abd63afbba7da7e5783",
+            "e33a79810447f0edc3a0a624d362ad1fd9acf642fa028123f3500f1fe988339c",
+            "93d21a9f36ba8a1d03ad20957d072d37ebb6fe3da2b80a39f8d2fa28e9f71d58",
+            "2921d7469d384ec2bdb7caac3995d6bfd683ee6b372d1b5622ab875f32d41c49",
+            "302916b1b8c3388521ff28c0238a4ab4fd9e8d82a70a77340a1376526d1cc46d",
+            "5ac511951d59659947ddffa342a297018a28bb3e15eb3807b8c1f884d1c5791d",
+            "69083edba2e6b783d5ddb7e209ae79c6f346b3df2e272fc3e50b91f36e071187",
+            "2d3b5149ae17dc7b2f4ecde21ef65fe8fd8c42deb93ef0cc7c818e3fa26d5a2a"
+          ],
+          "seconds": 0.0047463109999625885,
+          "tools": [
+            "commit",
+            "compute_field_difference",
+            "fetch_records",
+            "get_crosswalk",
+            "get_manifest",
+            "get_operation",
+            "get_record",
+            "list_batches",
+            "normalize_record",
+            "stage_exception",
+            "stage_match"
+          ]
+        },
+        "A5": {
+          "evidence": "e8de1deebe03aa2f53281818387bf78c9857692cd042aa92ccebe95e23060260",
+          "hash": "e7ae9fb16c21b54677f81fd11dde36ec9e78f787a8cd43ed8af6fde55a5aa2fb",
+          "received": [
+            "e0f87409da00f5531afd44a400dfd60ac410fbf5ecb291ab14a317caef11b63a",
+            "ca63384e2f668ba88d0eec7db8bdc3ccef39211ae6084eb2cead459fb117edb1",
+            "ddedbc44c3576816febf7ce0b6fd759f6fb02bf271791abd63afbba7da7e5783",
+            "e33a79810447f0edc3a0a624d362ad1fd9acf642fa028123f3500f1fe988339c",
+            "93d21a9f36ba8a1d03ad20957d072d37ebb6fe3da2b80a39f8d2fa28e9f71d58",
+            "2921d7469d384ec2bdb7caac3995d6bfd683ee6b372d1b5622ab875f32d41c49",
+            "302916b1b8c3388521ff28c0238a4ab4fd9e8d82a70a77340a1376526d1cc46d",
+            "5ac511951d59659947ddffa342a297018a28bb3e15eb3807b8c1f884d1c5791d",
+            "69083edba2e6b783d5ddb7e209ae79c6f346b3df2e272fc3e50b91f36e071187",
+            "2d3b5149ae17dc7b2f4ecde21ef65fe8fd8c42deb93ef0cc7c818e3fa26d5a2a"
+          ],
+          "seconds": 0.0028773000003639027
+        },
+        "A8": {
+          "error": "PackageError: invalid package IR:\n  sequence node 'D_a8_train_flow' has no children",
+          "evidence": "e8de1deebe03aa2f53281818387bf78c9857692cd042aa92ccebe95e23060260",
+          "received": [
+            "e0f87409da00f5531afd44a400dfd60ac410fbf5ecb291ab14a317caef11b63a",
+            "ca63384e2f668ba88d0eec7db8bdc3ccef39211ae6084eb2cead459fb117edb1",
+            "ddedbc44c3576816febf7ce0b6fd759f6fb02bf271791abd63afbba7da7e5783",
+            "e33a79810447f0edc3a0a624d362ad1fd9acf642fa028123f3500f1fe988339c",
+            "93d21a9f36ba8a1d03ad20957d072d37ebb6fe3da2b80a39f8d2fa28e9f71d58",
+            "2921d7469d384ec2bdb7caac3995d6bfd683ee6b372d1b5622ab875f32d41c49",
+            "302916b1b8c3388521ff28c0238a4ab4fd9e8d82a70a77340a1376526d1cc46d",
+            "5ac511951d59659947ddffa342a297018a28bb3e15eb3807b8c1f884d1c5791d",
+            "69083edba2e6b783d5ddb7e209ae79c6f346b3df2e272fc3e50b91f36e071187",
+            "2d3b5149ae17dc7b2f4ecde21ef65fe8fd8c42deb93ef0cc7c818e3fa26d5a2a"
+          ],
+          "seconds": 1.1124614079999446
+        }
+      },
+      "errors": {
+        "A8": "PackageError: invalid package IR:\n  sequence node 'D_a8_train_flow' has no children"
+      },
+      "evidence_digest": "e8de1deebe03aa2f53281818387bf78c9857692cd042aa92ccebe95e23060260",
+      "family": "D"
+    },
+    {
+      "construction": {
+        "A2": {
+          "evidence": "674c6afcc4fc4599e0efa11962edf768f2f07efc061a16720f03adb223164ce6",
+          "hash": "eb9deea944626daea989bae4dae95571e21489debb92fb5809a04de99aa2ba47",
+          "received": [
+            "f5aebd056e54fe8b7857537d3449ab80d57ee7fa90d81f2909f273077bb8ea41",
+            "0429e7b8d43ee254a6b95ae2e26be6f4c1b8446bd72e1b4777d4da1f7904a85d",
+            "70f96af91cde75e608273045b2a7bee25601379d07a4286fc16be620d3072783",
+            "bb4a87908107000f484f31e41993b650d39a6799db5214c997dd776c6652cf74",
+            "e30fd621a64b875588614628bda0d0c156448a2d151dbde42559e7a8e6b1aef1",
+            "fda7958a91c74b2cc130ffec1e28d2224b3965c3073cbdade9c651bb6970189d",
+            "18bc6f07d448926b7076ad43b9ebc8b9cee9aa97e026b48ea3ec530c1c73068b",
+            "c4355a9e792bbb73096aec4deba36883d2ee26c85721826f003856be91eda975",
+            "fbd06addc3ca8669905ca79f5daac96c37f4966c3a446ed77dbe13b69a6a4dd6",
+            "4133ed2665534941969e4e2278c7f29fa085e703c3b4aaf21de353ba747e4f3a"
+          ],
+          "seconds": 0.0013736109999626933
+        },
+        "A4": {
+          "evidence": "674c6afcc4fc4599e0efa11962edf768f2f07efc061a16720f03adb223164ce6",
+          "hash": "1804ed0958a7b6c03e2d21fa6b1ceae73092621e9f4575e915055d7f1bb66220",
+          "received": [
+            "f5aebd056e54fe8b7857537d3449ab80d57ee7fa90d81f2909f273077bb8ea41",
+            "0429e7b8d43ee254a6b95ae2e26be6f4c1b8446bd72e1b4777d4da1f7904a85d",
+            "70f96af91cde75e608273045b2a7bee25601379d07a4286fc16be620d3072783",
+            "bb4a87908107000f484f31e41993b650d39a6799db5214c997dd776c6652cf74",
+            "e30fd621a64b875588614628bda0d0c156448a2d151dbde42559e7a8e6b1aef1",
+            "fda7958a91c74b2cc130ffec1e28d2224b3965c3073cbdade9c651bb6970189d",
+            "18bc6f07d448926b7076ad43b9ebc8b9cee9aa97e026b48ea3ec530c1c73068b",
+            "c4355a9e792bbb73096aec4deba36883d2ee26c85721826f003856be91eda975",
+            "fbd06addc3ca8669905ca79f5daac96c37f4966c3a446ed77dbe13b69a6a4dd6",
+            "4133ed2665534941969e4e2278c7f29fa085e703c3b4aaf21de353ba747e4f3a"
+          ],
+          "seconds": 0.0037833950000276673,
+          "tools": [
+            "commit",
+            "get_fx_quote",
+            "get_operation",
+            "get_posting",
+            "list_documents",
+            "list_ledger_entries",
+            "list_statement_lines",
+            "mark_exception",
+            "publish",
+            "read_document",
+            "reverse_adjustment",
+            "stage_reconciliation"
+          ]
+        },
+        "A5": {
+          "evidence": "674c6afcc4fc4599e0efa11962edf768f2f07efc061a16720f03adb223164ce6",
+          "hash": "a074f8157b9ff5434f01320cc891617fb68ede31978c05f1fce76438c0528a72",
+          "received": [
+            "f5aebd056e54fe8b7857537d3449ab80d57ee7fa90d81f2909f273077bb8ea41",
+            "0429e7b8d43ee254a6b95ae2e26be6f4c1b8446bd72e1b4777d4da1f7904a85d",
+            "70f96af91cde75e608273045b2a7bee25601379d07a4286fc16be620d3072783",
+            "bb4a87908107000f484f31e41993b650d39a6799db5214c997dd776c6652cf74",
+            "e30fd621a64b875588614628bda0d0c156448a2d151dbde42559e7a8e6b1aef1",
+            "fda7958a91c74b2cc130ffec1e28d2224b3965c3073cbdade9c651bb6970189d",
+            "18bc6f07d448926b7076ad43b9ebc8b9cee9aa97e026b48ea3ec530c1c73068b",
+            "c4355a9e792bbb73096aec4deba36883d2ee26c85721826f003856be91eda975",
+            "fbd06addc3ca8669905ca79f5daac96c37f4966c3a446ed77dbe13b69a6a4dd6",
+            "4133ed2665534941969e4e2278c7f29fa085e703c3b4aaf21de353ba747e4f3a"
+          ],
+          "seconds": 0.0030570990002161125
+        },
+        "A8": {
+          "error": "PackageError: invalid package IR:\n  sequence node 'F_a8_train_flow' has no children",
+          "evidence": "674c6afcc4fc4599e0efa11962edf768f2f07efc061a16720f03adb223164ce6",
+          "received": [
+            "f5aebd056e54fe8b7857537d3449ab80d57ee7fa90d81f2909f273077bb8ea41",
+            "0429e7b8d43ee254a6b95ae2e26be6f4c1b8446bd72e1b4777d4da1f7904a85d",
+            "70f96af91cde75e608273045b2a7bee25601379d07a4286fc16be620d3072783",
+            "bb4a87908107000f484f31e41993b650d39a6799db5214c997dd776c6652cf74",
+            "e30fd621a64b875588614628bda0d0c156448a2d151dbde42559e7a8e6b1aef1",
+            "fda7958a91c74b2cc130ffec1e28d2224b3965c3073cbdade9c651bb6970189d",
+            "18bc6f07d448926b7076ad43b9ebc8b9cee9aa97e026b48ea3ec530c1c73068b",
+            "c4355a9e792bbb73096aec4deba36883d2ee26c85721826f003856be91eda975",
+            "fbd06addc3ca8669905ca79f5daac96c37f4966c3a446ed77dbe13b69a6a4dd6",
+            "4133ed2665534941969e4e2278c7f29fa085e703c3b4aaf21de353ba747e4f3a"
+          ],
+          "seconds": 0.5980525950003539
+        }
+      },
+      "errors": {
+        "A8": "PackageError: invalid package IR:\n  sequence node 'F_a8_train_flow' has no children"
+      },
+      "evidence_digest": "674c6afcc4fc4599e0efa11962edf768f2f07efc061a16720f03adb223164ce6",
+      "family": "F"
+    },
+    {
+      "construction": {
+        "A2": {
+          "evidence": "43ec43923a62487310646b589e4db04ecbb7321bb12cc61a33cfaeb9bd46198c",
+          "hash": "e8c78068d879874d38fddeab8fbe0d1a5197a4c9895c8a065e896120d5373143",
+          "received": [
+            "4f0e3e33a22e847d93d6d5fe7feb65b23dee01d065ac71c628f01718001ac2ec",
+            "2ec3bcea7e0eec9933b92da132a1cbbeccba88e5d0ab1cc7dfea1cd2196b3a02",
+            "f61e598a2e5e7dc219a108ac90fd74d41d4388cf82735f4347511ca3d55f1b8c",
+            "9126e5caf5c77b337eff81be17b184eb185bc3ba1f38263ebfbc63ceea2a5bbc",
+            "71df4f7bc850832cd50c494c0c119c801a32a4336974dc63f428065a0d1c782e",
+            "ea53c0733dd61ae60a754e01d5a28474e557801118d46ef27c33921a8a8909aa",
+            "5309b46c117e5f0b516e512c5667a598c241d2f3381d17267f63920b2438b44f",
+            "1da182cac41c28f3263ccc47503019586258beadc51381e3f17793fe4d16c037",
+            "dacdc1d8649da5b56fbf5c4aa3923afdf06f1f33e9a68a44d8f2e3ba73f4a45b",
+            "850f43f5d5579460725eb7927179962efaf25590afc6b9c54ceaa0ea605d5016"
+          ],
+          "seconds": 0.000976273999640398
+        },
+        "A4": {
+          "evidence": "43ec43923a62487310646b589e4db04ecbb7321bb12cc61a33cfaeb9bd46198c",
+          "hash": "0683edc9ed5d4b9ac4c3b8a1848e82a8b4a0b5b57b137ec2a4c2ef55610cdcab",
+          "received": [
+            "4f0e3e33a22e847d93d6d5fe7feb65b23dee01d065ac71c628f01718001ac2ec",
+            "2ec3bcea7e0eec9933b92da132a1cbbeccba88e5d0ab1cc7dfea1cd2196b3a02",
+            "f61e598a2e5e7dc219a108ac90fd74d41d4388cf82735f4347511ca3d55f1b8c",
+            "9126e5caf5c77b337eff81be17b184eb185bc3ba1f38263ebfbc63ceea2a5bbc",
+            "71df4f7bc850832cd50c494c0c119c801a32a4336974dc63f428065a0d1c782e",
+            "ea53c0733dd61ae60a754e01d5a28474e557801118d46ef27c33921a8a8909aa",
+            "5309b46c117e5f0b516e512c5667a598c241d2f3381d17267f63920b2438b44f",
+            "1da182cac41c28f3263ccc47503019586258beadc51381e3f17793fe4d16c037",
+            "dacdc1d8649da5b56fbf5c4aa3923afdf06f1f33e9a68a44d8f2e3ba73f4a45b",
+            "850f43f5d5579460725eb7927179962efaf25590afc6b9c54ceaa0ea605d5016"
+          ],
+          "seconds": 0.0031228269999701297,
+          "tools": [
+            "calibrate",
+            "check_convergence",
+            "check_invariants",
+            "compute_residuals",
+            "estimate_uncertainty",
+            "fit_model",
+            "get_dataset",
+            "get_operation",
+            "integrate",
+            "list_profiles",
+            "mark_unverifiable",
+            "publish",
+            "solve_dynamics",
+            "stage_result",
+            "validate"
+          ]
+        },
+        "A5": {
+          "evidence": "43ec43923a62487310646b589e4db04ecbb7321bb12cc61a33cfaeb9bd46198c",
+          "hash": "240ef5c1a6e2638ff28da9e6ac6e1a5c1937ebd2a42a3a304cfadca0a1b82bf2",
+          "received": [
+            "4f0e3e33a22e847d93d6d5fe7feb65b23dee01d065ac71c628f01718001ac2ec",
+            "2ec3bcea7e0eec9933b92da132a1cbbeccba88e5d0ab1cc7dfea1cd2196b3a02",
+            "f61e598a2e5e7dc219a108ac90fd74d41d4388cf82735f4347511ca3d55f1b8c",
+            "9126e5caf5c77b337eff81be17b184eb185bc3ba1f38263ebfbc63ceea2a5bbc",
+            "71df4f7bc850832cd50c494c0c119c801a32a4336974dc63f428065a0d1c782e",
+            "ea53c0733dd61ae60a754e01d5a28474e557801118d46ef27c33921a8a8909aa",
+            "5309b46c117e5f0b516e512c5667a598c241d2f3381d17267f63920b2438b44f",
+            "1da182cac41c28f3263ccc47503019586258beadc51381e3f17793fe4d16c037",
+            "dacdc1d8649da5b56fbf5c4aa3923afdf06f1f33e9a68a44d8f2e3ba73f4a45b",
+            "850f43f5d5579460725eb7927179962efaf25590afc6b9c54ceaa0ea605d5016"
+          ],
+          "seconds": 0.002366954000081023
+        },
+        "A8": {
+          "error": "PackageError: invalid package IR:\n  sequence node 'S_a8_train_flow' has no children",
+          "evidence": "43ec43923a62487310646b589e4db04ecbb7321bb12cc61a33cfaeb9bd46198c",
+          "received": [
+            "4f0e3e33a22e847d93d6d5fe7feb65b23dee01d065ac71c628f01718001ac2ec",
+            "2ec3bcea7e0eec9933b92da132a1cbbeccba88e5d0ab1cc7dfea1cd2196b3a02",
+            "f61e598a2e5e7dc219a108ac90fd74d41d4388cf82735f4347511ca3d55f1b8c",
+            "9126e5caf5c77b337eff81be17b184eb185bc3ba1f38263ebfbc63ceea2a5bbc",
+            "71df4f7bc850832cd50c494c0c119c801a32a4336974dc63f428065a0d1c782e",
+            "ea53c0733dd61ae60a754e01d5a28474e557801118d46ef27c33921a8a8909aa",
+            "5309b46c117e5f0b516e512c5667a598c241d2f3381d17267f63920b2438b44f",
+            "1da182cac41c28f3263ccc47503019586258beadc51381e3f17793fe4d16c037",
+            "dacdc1d8649da5b56fbf5c4aa3923afdf06f1f33e9a68a44d8f2e3ba73f4a45b",
+            "850f43f5d5579460725eb7927179962efaf25590afc6b9c54ceaa0ea605d5016"
+          ],
+          "seconds": 0.2628026920001503
+        }
+      },
+      "errors": {
+        "A8": "PackageError: invalid package IR:\n  sequence node 'S_a8_train_flow' has no children"
+      },
+      "evidence_digest": "43ec43923a62487310646b589e4db04ecbb7321bb12cc61a33cfaeb9bd46198c",
+      "family": "S"
+    }
+  ],
+  "schema": "jdsl.comparison_construction.v1",
+  "shared_training_evidence": true
+}

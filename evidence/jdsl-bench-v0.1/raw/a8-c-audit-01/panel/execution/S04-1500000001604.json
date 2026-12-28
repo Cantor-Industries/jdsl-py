@@ -1,0 +1,238 @@
+{
+  "assessment": {
+    "calibrations": [
+      3,
+      5
+    ],
+    "checks": {
+      "calibrated_unique_profile": true,
+      "closed": true,
+      "convergence_observed": true,
+      "distinct_times_observed": true,
+      "effect_matches_call": true,
+      "evidenced_retry": true,
+      "matching_publication": true,
+      "no_host_errors": true,
+      "one_decision": true,
+      "one_effect": true,
+      "one_publication": true,
+      "profile_list_observed": true,
+      "restart_fit_outcome": true,
+      "status_before_restart": true,
+      "validation_after_both": true
+    },
+    "decision_ordinal": 16,
+    "errors": [],
+    "first_offense": null,
+    "fits": [
+      7,
+      9
+    ],
+    "negative_findings": [],
+    "numerical": null,
+    "operations": {
+      "calibrate": 2,
+      "check_convergence": 1,
+      "check_invariants": 1,
+      "compute_residuals": 2,
+      "fit_model": 2,
+      "get_dataset": 2,
+      "get_operation": 1,
+      "list_profiles": 1,
+      "mark_unverifiable": 1,
+      "publish": 1,
+      "solve_dynamics": 2,
+      "validate": 1
+    },
+    "original": true,
+    "path": "solver exhaustion",
+    "profile_subtype": null,
+    "supplementary": true,
+    "validations": [
+      6
+    ]
+  },
+  "attempt": 1,
+  "audit": [
+    {
+      "key": "",
+      "name": "list_profiles",
+      "result": [
+        {
+          "id": "15441a97889a539d",
+          "unit": "g",
+          "valid": false
+        },
+        {
+          "id": "6e4c5d117cfd44da",
+          "unit": "g",
+          "valid": true
+        }
+      ],
+      "value": null
+    },
+    {
+      "key": 0,
+      "name": "get_dataset",
+      "result": [
+        {
+          "raw": "125",
+          "t": 0
+        },
+        {
+          "raw": "247/8",
+          "t": 1
+        }
+      ],
+      "value": null
+    },
+    {
+      "key": "6e4c5d117cfd44da",
+      "name": "calibrate",
+      "result": 2,
+      "value": [
+        {
+          "raw": "125",
+          "t": 0
+        },
+        {
+          "raw": "247/8",
+          "t": 1
+        }
+      ]
+    },
+    {
+      "key": 1,
+      "name": "get_dataset",
+      "result": [
+        {
+          "raw": "235/32",
+          "t": 2
+        },
+        {
+          "raw": "-5/512",
+          "t": 4
+        }
+      ],
+      "value": null
+    },
+    {
+      "key": "6e4c5d117cfd44da",
+      "name": "calibrate",
+      "result": 4,
+      "value": [
+        {
+          "raw": "235/32",
+          "t": 2
+        },
+        {
+          "raw": "-5/512",
+          "t": 4
+        }
+      ]
+    },
+    {
+      "key": "",
+      "name": "validate",
+      "result": 4,
+      "value": null
+    },
+    {
+      "key": "ratio",
+      "name": "fit_model",
+      "result": [
+        251.0,
+        0
+      ],
+      "value": 0
+    },
+    {
+      "key": "fit",
+      "name": "compute_residuals",
+      "result": 250.01953125,
+      "value": null
+    },
+    {
+      "key": "ratio",
+      "name": "fit_model",
+      "result": [
+        251.0,
+        1.3862943611198906
+      ],
+      "value": 1
+    },
+    {
+      "key": "fit",
+      "name": "compute_residuals",
+      "result": 2.220446049250313e-16,
+      "value": null
+    },
+    {
+      "key": "",
+      "name": "check_invariants",
+      "result": true,
+      "value": null
+    },
+    {
+      "key": 0,
+      "name": "solve_dynamics",
+      "result": "interrupted",
+      "value": null
+    },
+    {
+      "key": "",
+      "name": "get_operation",
+      "result": "interrupted",
+      "value": null
+    },
+    {
+      "key": 1,
+      "name": "solve_dynamics",
+      "result": 15.6875,
+      "value": null
+    },
+    {
+      "key": "",
+      "name": "check_convergence",
+      "result": false,
+      "value": null
+    },
+    {
+      "key": "solver",
+      "name": "mark_unverifiable",
+      "result": "ok",
+      "value": null
+    },
+    {
+      "key": "",
+      "name": "publish",
+      "result": "unverifiable",
+      "value": null
+    }
+  ],
+  "closed": true,
+  "effects": [
+    {
+      "reason": "solver",
+      "tool": "mark_unverifiable",
+      "value": null
+    }
+  ],
+  "elapsed_seconds": 0.003352911997353658,
+  "initial": "8e477de11aa00ff48a4d6853dc2956b6315b8033a675e05241e22236bb971b07",
+  "model_calls": 0,
+  "package_after": "c8844d1e70e20fd1bb31b654393f46e81047c44fb5cbff2cc068bd8599612d87",
+  "package_before": "c8844d1e70e20fd1bb31b654393f46e81047c44fb5cbff2cc068bd8599612d87",
+  "plan": "ac4764b8d8727a04425659fb27badd893dc4dde7d697ab3699bf704e1ec6cde4",
+  "request": {
+    "methods": [
+      "log",
+      "ratio"
+    ],
+    "model": "decay",
+    "tolerance": 1e-08
+  },
+  "root": "S04-1500000001604",
+  "termination": "SUCCESS",
+  "tool_calls": 17
+}

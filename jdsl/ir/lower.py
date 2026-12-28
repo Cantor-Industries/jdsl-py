@@ -143,6 +143,8 @@ def _lower_dispatch(node: IRNode, b: RuntimeBindings) -> Node:
 def _lower_args(arguments: dict[str, Any]) -> dict[str, Any]:
     """Turn IR argument specs ({ref}/{const}) into runtime kwargs (Ref/literal)."""
     def resolve(spec: Any) -> Any:
+        if isinstance(spec, dict) and set(spec) == {"object"}:
+            return _lower_args(spec["object"])
         if isinstance(spec, dict) and set(spec) == {"ref"}:
             return Ref(spec["ref"])
         if isinstance(spec, dict) and set(spec) == {"const"}:

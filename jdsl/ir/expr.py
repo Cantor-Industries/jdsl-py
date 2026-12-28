@@ -241,6 +241,21 @@ def resolve_path(path: str, blackboard: dict[str, Any]) -> Any:
     for tok in _PATH_TOKEN.findall(path):
         if tok.startswith("["):
             index_expr = tok[1:-1].strip()
+            if index_expr.startswith("unique:"):
+                cur = unique_row(cur,index_expr)
+                first = False
+                if cur is _MISSING:
+                    return _MISSING
+                continue
+            match = re.fullmatch(r"\?([a-zA-Z_]\w*)=(true|false)", index_expr)
+            if match and isinstance(cur, (list, tuple)):
+                field, flag = match.groups()
+                hits = [row for row in cur if isinstance(row, dict) and row.get(field) is (flag == "true")]
+                if len(hits) != 1:
+                    return _MISSING
+                cur = hits[0]
+                first = False
+                continue
             index = _resolve_index(index_expr, blackboard)
             cur = _index_into(cur, index)
         elif first:
@@ -421,3 +436,16 @@ def _validate(expr: Any, problems: list[str]) -> None:
 __all__ = ["evaluate", "resolve_path", "resolve_or_raise", "binding_conflicts",
            "fingerprint", "RefError", "RefUnresolved", "RefInvalid", "RefStale",
            "validate_expr", "ExprError", "VALID_OPERATORS", "MAX_EXPR_DEPTH"]
+
+def unique_row(rows, expression):
+    """Typed cardinality fact. Missing metadata is never evidence for zero matches."""
+    spec = re.fullmatch(r"unique:([a-zA-Z_]\w*)=(true|false)&([a-zA-Z_]\w*)=([a-zA-Z_]\w*)",expression)
+    if not spec or not isinstance(rows,list):
+        return _MISSING
+    flag,expected,field,tag=spec.groups()
+    count=0
+    for row in rows:
+        if not isinstance(row,dict) or type(row.get(flag)) is not bool or not isinstance(row.get(field),str):
+            return _MISSING
+        count+=row[flag] is (expected=="true") and row[field]==tag
+    return count==1

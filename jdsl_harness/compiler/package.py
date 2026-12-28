@@ -90,8 +90,23 @@ def compile_behavior(episodes: list[Episode], *, name: str = "behavior",
     # only `infer_guards` lets that decision reach the IR.
     guard_candidates = extract_guard_candidates(
         train, authoritative_policy=authoritative_policy)
+    if infer_guards and not infer_residuals and not infer_admissibility:
+        from .guard_contrast import extract_guard_candidate
+        shapes = sorted({tuple(e.tool_sequence()) for e in train})
+        if len(shapes) == 2:
+            split = next((i for i,(a,b) in enumerate(zip(*shapes, strict=False)) if a!=b), None)
+            if split:
+                for shape in shapes:
+                    tool = shape[split]
+                    occurrence = shape[:split].count(tool)
+                    guard_candidates.append(extract_guard_candidate(
+                        train,tool,occurrence=occurrence,partition_only=True,
+                        authoritative_policy=authoritative_policy))
     guard_candidates = gate_guard_candidates(train, guard_candidates,
                                              dev_world=dev_world)
+    if infer_guards and not infer_residuals and not infer_admissibility and len(shapes)>2:
+        from .forks import decision_gates
+        guard_candidates.extend(decision_gates(train,dev_world=dev_world,authoritative_policy=authoritative_policy))
     compiled = staticize(train, candidates, name=name, model=model, compiler_model_id=compiler_model_id,
                          infer_residuals=infer_residuals, residual_flags=residual_flags,
                          infer_admissibility=infer_admissibility,

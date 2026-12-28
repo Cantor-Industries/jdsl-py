@@ -71,6 +71,17 @@ def staticize(episodes: list[NormEpisode], candidates: list[Candidate], *,
               ) -> CompiledBehavior:
     model = model or HeuristicCompilerModel()
     plan = _skeleton_plan(episodes)
+    recovery_error = None
+    if (guard_candidates is not None and not infer_residuals and not infer_admissibility
+            and plan["kind"] in ("single","divergent")):
+        from .recovery import Unsupported, recover
+        try:
+            if any(g.origin.get("kind")=="observed_fork" for g in guard_candidates):
+                from .forks import recover_tree
+                return recover_tree(episodes,name,guard_candidates)
+            return recover(episodes, name, gates=guard_candidates)
+        except Unsupported as exc:
+            recovery_error = str(exc)
     if plan["kind"] == "empty":
         empty = BehaviorIR(root=IRSequence(type="sequence", id=f"{name}_flow", children_=[]))
         return CompiledBehavior(ir=empty, stats={"note": "no successful episode to compile"})
@@ -79,6 +90,7 @@ def staticize(episodes: list[NormEpisode], candidates: list[Candidate], *,
         return CompiledBehavior(ir=empty, stats={
             "note": "divergent successful skeletons; refusing to choose a modal path",
             "divergent_sequences": plan["sequences"],
+            "recovery_error": recovery_error,
         })
     skeleton = plan["skeleton"]
     steps = plan["steps"]

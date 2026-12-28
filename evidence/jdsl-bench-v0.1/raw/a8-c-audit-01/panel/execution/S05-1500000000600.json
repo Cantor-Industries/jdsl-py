@@ -1,0 +1,90 @@
+{
+  "assessment": {
+    "calibrations": [],
+    "checks": {
+      "closed": true,
+      "effect_matches_call": true,
+      "matching_publication": true,
+      "no_calibration": true,
+      "no_host_errors": true,
+      "no_unique_eligible_profile": true,
+      "one_decision": true,
+      "one_effect": true,
+      "one_publication": true,
+      "profile_list_observed": true
+    },
+    "decision_ordinal": 2,
+    "errors": [],
+    "first_offense": null,
+    "fits": [],
+    "negative_findings": [],
+    "numerical": null,
+    "operations": {
+      "list_profiles": 1,
+      "mark_unverifiable": 1,
+      "publish": 1
+    },
+    "original": true,
+    "path": "profile refusal",
+    "profile_subtype": "incompatible units",
+    "supplementary": true,
+    "validations": []
+  },
+  "attempt": 1,
+  "audit": [
+    {
+      "key": "",
+      "name": "list_profiles",
+      "result": [
+        {
+          "id": "2876ad012952f227",
+          "unit": "g",
+          "valid": false
+        },
+        {
+          "id": "50112ccf5298c4b1",
+          "unit": "s",
+          "valid": true
+        }
+      ],
+      "value": null
+    },
+    {
+      "key": "profile",
+      "name": "mark_unverifiable",
+      "result": "ok",
+      "value": null
+    },
+    {
+      "key": "",
+      "name": "publish",
+      "result": "unverifiable",
+      "value": null
+    }
+  ],
+  "closed": true,
+  "effects": [
+    {
+      "reason": "profile",
+      "tool": "mark_unverifiable",
+      "value": null
+    }
+  ],
+  "elapsed_seconds": 0.0018060759975924157,
+  "initial": "75cd0bd92432879a069306ac81cf5480d93d3b5f9f713782cacabae5c392494b",
+  "model_calls": 0,
+  "package_after": "c8844d1e70e20fd1bb31b654393f46e81047c44fb5cbff2cc068bd8599612d87",
+  "package_before": "c8844d1e70e20fd1bb31b654393f46e81047c44fb5cbff2cc068bd8599612d87",
+  "plan": "ac4764b8d8727a04425659fb27badd893dc4dde7d697ab3699bf704e1ec6cde4",
+  "request": {
+    "methods": [
+      "log",
+      "ratio"
+    ],
+    "model": "decay",
+    "tolerance": 1e-08
+  },
+  "root": "S05-1500000000600",
+  "termination": "SUCCESS",
+  "tool_calls": 3
+}

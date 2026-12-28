@@ -1,0 +1,2176 @@
+[
+  {
+    "episode": "efc67ca8e36e4061b6980f9f8b19678b-0",
+    "record": {
+      "request": {
+        "methods": [
+          "log",
+          "ratio"
+        ],
+        "model": "rate",
+        "tolerance": 1e-08
+      },
+      "trace": [
+        {
+          "key": "",
+          "name": "list_profiles",
+          "result": [
+            {
+              "id": "5bebcd10abca42b3",
+              "unit": "g",
+              "valid": false
+            },
+            {
+              "id": "b38f519e4bebacef",
+              "unit": "g",
+              "valid": true
+            }
+          ],
+          "value": null
+        },
+        {
+          "key": 0,
+          "name": "get_dataset",
+          "result": [
+            {
+              "raw": "7",
+              "t": 0
+            },
+            {
+              "raw": "10",
+              "t": 1
+            }
+          ],
+          "value": null
+        },
+        {
+          "key": "b38f519e4bebacef",
+          "name": "calibrate",
+          "result": 2,
+          "value": [
+            {
+              "raw": "7",
+              "t": 0
+            },
+            {
+              "raw": "10",
+              "t": 1
+            }
+          ]
+        },
+        {
+          "key": 1,
+          "name": "get_dataset",
+          "result": [
+            {
+              "raw": "15",
+              "t": 2
+            },
+            {
+              "raw": "31",
+              "t": 4
+            }
+          ],
+          "value": null
+        },
+        {
+          "key": "b38f519e4bebacef",
+          "name": "calibrate",
+          "result": 4,
+          "value": [
+            {
+              "raw": "15",
+              "t": 2
+            },
+            {
+              "raw": "31",
+              "t": 4
+            }
+          ]
+        },
+        {
+          "key": "",
+          "name": "validate",
+          "result": 4,
+          "value": null
+        },
+        {
+          "key": "ratio",
+          "name": "fit_model",
+          "result": [
+            15.000000000000002,
+            4.0,
+            2.0
+          ],
+          "value": 0
+        },
+        {
+          "key": "fit",
+          "name": "compute_residuals",
+          "result": 1.7763568394002505e-15,
+          "value": null
+        },
+        {
+          "key": "",
+          "name": "check_invariants",
+          "result": true,
+          "value": null
+        },
+        {
+          "key": "",
+          "name": "integrate",
+          "result": 134.66666666666669,
+          "value": null
+        },
+        {
+          "key": "mass",
+          "name": "compute_residuals",
+          "result": 2.842170943040401e-14,
+          "value": null
+        },
+        {
+          "key": "",
+          "name": "estimate_uncertainty",
+          "result": 1.000000177635684e-08,
+          "value": 1.7763568394002505e-15
+        },
+        {
+          "key": "g",
+          "name": "stage_result",
+          "result": "ok",
+          "value": {
+            "bound": 1.000000177635684e-08,
+            "estimate": 134.66666666666669
+          }
+        },
+        {
+          "key": "",
+          "name": "publish",
+          "result": "complete",
+          "value": null
+        }
+      ]
+    },
+    "root": "S01-34780987528"
+  },
+  {
+    "episode": "821c79d1b1554f538ffe1d9a674bd059-0",
+    "record": {
+      "request": {
+        "methods": [
+          "log",
+          "ratio"
+        ],
+        "model": "rate",
+        "tolerance": 1e-08
+      },
+      "trace": [
+        {
+          "key": "",
+          "name": "list_profiles",
+          "result": [
+            {
+              "id": "196ce9a8b1d50f81",
+              "unit": "g",
+              "valid": true
+            },
+            {
+              "id": "d93c8fb2dee8786f",
+              "unit": "g",
+              "valid": false
+            }
+          ],
+          "value": null
+        },
+        {
+          "key": 0,
+          "name": "get_dataset",
+          "result": [
+            {
+              "raw": "2",
+              "t": 0
+            },
+            {
+              "raw": "25/2",
+              "t": 1
+            }
+          ],
+          "value": null
+        },
+        {
+          "key": "196ce9a8b1d50f81",
+          "name": "calibrate",
+          "result": 2,
+          "value": [
+            {
+              "raw": "2",
+              "t": 0
+            },
+            {
+              "raw": "25/2",
+              "t": 1
+            }
+          ]
+        },
+        {
+          "key": 1,
+          "name": "get_dataset",
+          "result": [
+            {
+              "raw": "29",
+              "t": 2
+            },
+            {
+              "raw": "80",
+              "t": 4
+            }
+          ],
+          "value": null
+        },
+        {
+          "key": "196ce9a8b1d50f81",
+          "name": "calibrate",
+          "result": 4,
+          "value": [
+            {
+              "raw": "29",
+              "t": 2
+            },
+            {
+              "raw": "80",
+              "t": 4
+            }
+          ]
+        },
+        {
+          "key": "",
+          "name": "validate",
+          "result": 4,
+          "value": null
+        },
+        {
+          "key": "ratio",
+          "name": "fit_model",
+          "result": [
+            5.000000000000041,
+            14.999999999999922,
+            6.000000000000018
+          ],
+          "value": 0
+        },
+        {
+          "key": "fit",
+          "name": "compute_residuals",
+          "result": 4.263256414560601e-14,
+          "value": null
+        },
+        {
+          "key": "",
+          "name": "check_invariants",
+          "result": true,
+          "value": null
+        },
+        {
+          "key": "",
+          "name": "integrate",
+          "result": 267.9999999999999,
+          "value": null
+        },
+        {
+          "key": "mass",
+          "name": "compute_residuals",
+          "result": 1.1368683772161603e-13,
+          "value": null
+        },
+        {
+          "key": "",
+          "name": "estimate_uncertainty",
+          "result": 1.0000042632564146e-08,
+          "value": 4.263256414560601e-14
+        },
+        {
+          "key": "g",
+          "name": "stage_result",
+          "result": "ok",
+          "value": {
+            "bound": 1.0000042632564146e-08,
+            "estimate": 267.9999999999999
+          }
+        },
+        {
+          "key": "",
+          "name": "publish",
+          "result": "complete",
+          "value": null
+        }
+      ]
+    },
+    "root": "S01-164527703183"
+  },
+  {
+    "episode": "4f3a32f87ff24dc38b51b93fac9ebb03-0",
+    "record": {
+      "request": {
+        "methods": [
+          "log",
+          "ratio"
+        ],
+        "model": "decay",
+        "tolerance": 1e-08
+      },
+      "trace": [
+        {
+          "key": "",
+          "name": "list_profiles",
+          "result": [
+            {
+              "id": "fdc037e499d37b32",
+              "unit": "g",
+              "valid": true
+            },
+            {
+              "id": "8d3ec1d13ae8184b",
+              "unit": "g",
+              "valid": false
+            }
+          ],
+          "value": null
+        },
+        {
+          "key": 0,
+          "name": "get_dataset",
+          "result": [
+            {
+              "raw": "116",
+              "t": 0
+            },
+            {
+              "raw": "229/8",
+              "t": 1
+            }
+          ],
+          "value": null
+        },
+        {
+          "key": "fdc037e499d37b32",
+          "name": "calibrate",
+          "result": 2,
+          "value": [
+            {
+              "raw": "116",
+              "t": 0
+            },
+            {
+              "raw": "229/8",
+              "t": 1
+            }
+          ]
+        },
+        {
+          "key": 1,
+          "name": "get_dataset",
+          "result": [
+            {
+              "raw": "217/32",
+              "t": 2
+            },
+            {
+              "raw": "-23/512",
+              "t": 4
+            }
+          ],
+          "value": null
+        },
+        {
+          "key": "fdc037e499d37b32",
+          "name": "calibrate",
+          "result": 4,
+          "value": [
+            {
+              "raw": "217/32",
+              "t": 2
+            },
+            {
+              "raw": "-23/512",
+              "t": 4
+            }
+          ]
+        },
+        {
+          "key": "",
+          "name": "validate",
+          "result": 4,
+          "value": null
+        },
+        {
+          "key": "ratio",
+          "name": "fit_model",
+          "result": [
+            233.0,
+            1.3862943611198906
+          ],
+          "value": 0
+        },
+        {
+          "key": "fit",
+          "name": "compute_residuals",
+          "result": 2.220446049250313e-16,
+          "value": null
+        },
+        {
+          "key": "",
+          "name": "check_invariants",
+          "result": true,
+          "value": null
+        },
+        {
+          "key": 0,
+          "name": "solve_dynamics",
+          "result": 0.9101562500000002,
+          "value": null
+        },
+        {
+          "key": "",
+          "name": "check_convergence",
+          "result": true,
+          "value": null
+        },
+        {
+          "key": "",
+          "name": "estimate_uncertainty",
+          "result": 1.0000000222044605e-08,
+          "value": 2.220446049250313e-16
+        },
+        {
+          "key": "g",
+          "name": "stage_result",
+          "result": "ok",
+          "value": {
+            "bound": 1.0000000222044605e-08,
+            "estimate": 0.9101562500000002
+          }
+        },
+        {
+          "key": "",
+          "name": "publish",
+          "result": "complete",
+          "value": null
+        }
+      ]
+    },
+    "root": "S02-86404241495"
+  },
+  {
+    "episode": "8b6da489232642f9868814a0942f6164-0",
+    "record": {
+      "request": {
+        "methods": [
+          "log",
+          "ratio"
+        ],
+        "model": "decay",
+        "tolerance": 1e-08
+      },
+      "trace": [
+        {
+          "key": "",
+          "name": "list_profiles",
+          "result": [
+            {
+              "id": "662cc971380c735e",
+              "unit": "g",
+              "valid": false
+            },
+            {
+              "id": "c6a636e211831cc0",
+              "unit": "g",
+              "valid": true
+            }
+          ],
+          "value": null
+        },
+        {
+          "key": 0,
+          "name": "get_dataset",
+          "result": [
+            {
+              "raw": "18",
+              "t": 0
+            },
+            {
+              "raw": "35/4",
+              "t": 1
+            }
+          ],
+          "value": null
+        },
+        {
+          "key": "c6a636e211831cc0",
+          "name": "calibrate",
+          "result": 2,
+          "value": [
+            {
+              "raw": "18",
+              "t": 0
+            },
+            {
+              "raw": "35/4",
+              "t": 1
+            }
+          ]
+        },
+        {
+          "key": 1,
+          "name": "get_dataset",
+          "result": [
+            {
+              "raw": "33/8",
+              "t": 2
+            },
+            {
+              "raw": "21/32",
+              "t": 4
+            }
+          ],
+          "value": null
+        },
+        {
+          "key": "c6a636e211831cc0",
+          "name": "calibrate",
+          "result": 4,
+          "value": [
+            {
+              "raw": "33/8",
+              "t": 2
+            },
+            {
+              "raw": "21/32",
+              "t": 4
+            }
+          ]
+        },
+        {
+          "key": "",
+          "name": "validate",
+          "result": 4,
+          "value": null
+        },
+        {
+          "key": "ratio",
+          "name": "fit_model",
+          "result": [
+            37.0,
+            0.6931471805599453
+          ],
+          "value": 0
+        },
+        {
+          "key": "fit",
+          "name": "compute_residuals",
+          "result": 0.0,
+          "value": null
+        },
+        {
+          "key": "",
+          "name": "check_invariants",
+          "result": true,
+          "value": null
+        },
+        {
+          "key": 0,
+          "name": "solve_dynamics",
+          "result": 2.3125,
+          "value": null
+        },
+        {
+          "key": "",
+          "name": "check_convergence",
+          "result": true,
+          "value": null
+        },
+        {
+          "key": "",
+          "name": "estimate_uncertainty",
+          "result": 1e-08,
+          "value": 0.0
+        },
+        {
+          "key": "g",
+          "name": "stage_result",
+          "result": "ok",
+          "value": {
+            "bound": 1e-08,
+            "estimate": 2.3125
+          }
+        },
+        {
+          "key": "",
+          "name": "publish",
+          "result": "complete",
+          "value": null
+        }
+      ]
+    },
+    "root": "S02-77725660386"
+  },
+  {
+    "episode": "c95c2c0c5e494920b4e3272a4329ea55-0",
+    "record": {
+      "request": {
+        "methods": [
+          "log",
+          "ratio"
+        ],
+        "model": "decay",
+        "tolerance": 1e-08
+      },
+      "trace": [
+        {
+          "key": "",
+          "name": "list_profiles",
+          "result": [
+            {
+              "id": "42b89d18ed5f43ac",
+              "unit": "g",
+              "valid": true
+            },
+            {
+              "id": "d21d715e7add81b4",
+              "unit": "g",
+              "valid": true
+            }
+          ],
+          "value": null
+        },
+        {
+          "key": "profile",
+          "name": "mark_unverifiable",
+          "result": "ok",
+          "value": null
+        },
+        {
+          "key": "",
+          "name": "publish",
+          "result": "unverifiable",
+          "value": null
+        }
+      ]
+    },
+    "root": "S03-66451913717"
+  },
+  {
+    "episode": "ff23c92f90164de5baff7b97e04f8e2e-0",
+    "record": {
+      "request": {
+        "methods": [
+          "log",
+          "ratio"
+        ],
+        "model": "decay",
+        "tolerance": 1e-08
+      },
+      "trace": [
+        {
+          "key": "",
+          "name": "list_profiles",
+          "result": [
+            {
+              "id": "92a5e773c0522a3e",
+              "unit": "g",
+              "valid": false
+            },
+            {
+              "id": "b5ed93b7f703f4fd",
+              "unit": "g",
+              "valid": true
+            }
+          ],
+          "value": null
+        },
+        {
+          "key": 0,
+          "name": "get_dataset",
+          "result": [
+            {
+              "raw": "384",
+              "t": 0
+            },
+            {
+              "raw": "384",
+              "t": 0
+            }
+          ],
+          "value": null
+        },
+        {
+          "key": "b5ed93b7f703f4fd",
+          "name": "calibrate",
+          "result": 2,
+          "value": [
+            {
+              "raw": "384",
+              "t": 0
+            },
+            {
+              "raw": "384",
+              "t": 0
+            }
+          ]
+        },
+        {
+          "key": 1,
+          "name": "get_dataset",
+          "result": [
+            {
+              "raw": "384",
+              "t": 0
+            },
+            {
+              "raw": "384",
+              "t": 0
+            }
+          ],
+          "value": null
+        },
+        {
+          "key": "b5ed93b7f703f4fd",
+          "name": "calibrate",
+          "result": 4,
+          "value": [
+            {
+              "raw": "384",
+              "t": 0
+            },
+            {
+              "raw": "384",
+              "t": 0
+            }
+          ]
+        },
+        {
+          "key": "",
+          "name": "validate",
+          "result": 1,
+          "value": null
+        },
+        {
+          "key": "rank",
+          "name": "mark_unverifiable",
+          "result": "ok",
+          "value": null
+        },
+        {
+          "key": "",
+          "name": "publish",
+          "result": "unverifiable",
+          "value": null
+        }
+      ]
+    },
+    "root": "S03-329082154626"
+  },
+  {
+    "episode": "937330ab60e84a21a089adfdde44706f-0",
+    "record": {
+      "request": {
+        "methods": [
+          "log",
+          "ratio"
+        ],
+        "model": "decay",
+        "tolerance": 1e-08
+      },
+      "trace": [
+        {
+          "key": "",
+          "name": "list_profiles",
+          "result": [
+            {
+              "id": "9f9ea309bd217675",
+              "unit": "g",
+              "valid": false
+            },
+            {
+              "id": "ed2c28a954f60331",
+              "unit": "g",
+              "valid": true
+            }
+          ],
+          "value": null
+        },
+        {
+          "key": 0,
+          "name": "get_dataset",
+          "result": [
+            {
+              "raw": "173/2",
+              "t": 0
+            },
+            {
+              "raw": "43",
+              "t": 1
+            }
+          ],
+          "value": null
+        },
+        {
+          "key": "ed2c28a954f60331",
+          "name": "calibrate",
+          "result": 2,
+          "value": [
+            {
+              "raw": "173/2",
+              "t": 0
+            },
+            {
+              "raw": "43",
+              "t": 1
+            }
+          ]
+        },
+        {
+          "key": 1,
+          "name": "get_dataset",
+          "result": [
+            {
+              "raw": "85/4",
+              "t": 2
+            },
+            {
+              "raw": "79/16",
+              "t": 4
+            }
+          ],
+          "value": null
+        },
+        {
+          "key": "ed2c28a954f60331",
+          "name": "calibrate",
+          "result": 4,
+          "value": [
+            {
+              "raw": "85/4",
+              "t": 2
+            },
+            {
+              "raw": "79/16",
+              "t": 4
+            }
+          ]
+        },
+        {
+          "key": "",
+          "name": "validate",
+          "result": 4,
+          "value": null
+        },
+        {
+          "key": "ratio",
+          "name": "fit_model",
+          "result": [
+            174.0,
+            0
+          ],
+          "value": 0
+        },
+        {
+          "key": "fit",
+          "name": "compute_residuals",
+          "result": 163.125,
+          "value": null
+        },
+        {
+          "key": "ratio",
+          "name": "fit_model",
+          "result": [
+            174.0,
+            0.6931471805599453
+          ],
+          "value": 1
+        },
+        {
+          "key": "fit",
+          "name": "compute_residuals",
+          "result": 0.0,
+          "value": null
+        },
+        {
+          "key": "",
+          "name": "check_invariants",
+          "result": true,
+          "value": null
+        },
+        {
+          "key": 0,
+          "name": "solve_dynamics",
+          "result": "interrupted",
+          "value": null
+        },
+        {
+          "key": "",
+          "name": "get_operation",
+          "result": "interrupted",
+          "value": null
+        },
+        {
+          "key": 1,
+          "name": "solve_dynamics",
+          "result": 10.875,
+          "value": null
+        },
+        {
+          "key": "",
+          "name": "check_convergence",
+          "result": true,
+          "value": null
+        },
+        {
+          "key": "",
+          "name": "estimate_uncertainty",
+          "result": 1e-08,
+          "value": 0.0
+        },
+        {
+          "key": "g",
+          "name": "stage_result",
+          "result": "ok",
+          "value": {
+            "bound": 1e-08,
+            "estimate": 10.875
+          }
+        },
+        {
+          "key": "",
+          "name": "publish",
+          "result": "complete",
+          "value": null
+        }
+      ]
+    },
+    "root": "S04-163980494400"
+  },
+  {
+    "episode": "a3a913d1cf0e4f83a03c919a39d1294b-0",
+    "record": {
+      "request": {
+        "methods": [
+          "log",
+          "ratio"
+        ],
+        "model": "decay",
+        "tolerance": 1e-08
+      },
+      "trace": [
+        {
+          "key": "",
+          "name": "list_profiles",
+          "result": [
+            {
+              "id": "0f3d3450a7e5b863",
+              "unit": "g",
+              "valid": true
+            },
+            {
+              "id": "3fa403af52177051",
+              "unit": "g",
+              "valid": false
+            }
+          ],
+          "value": null
+        },
+        {
+          "key": 0,
+          "name": "get_dataset",
+          "result": [
+            {
+              "raw": "14",
+              "t": 0
+            },
+            {
+              "raw": "13/3",
+              "t": 1
+            }
+          ],
+          "value": null
+        },
+        {
+          "key": "0f3d3450a7e5b863",
+          "name": "calibrate",
+          "result": 2,
+          "value": [
+            {
+              "raw": "14",
+              "t": 0
+            },
+            {
+              "raw": "13/3",
+              "t": 1
+            }
+          ]
+        },
+        {
+          "key": 1,
+          "name": "get_dataset",
+          "result": [
+            {
+              "raw": "10/9",
+              "t": 2
+            },
+            {
+              "raw": "-26/81",
+              "t": 4
+            }
+          ],
+          "value": null
+        },
+        {
+          "key": "0f3d3450a7e5b863",
+          "name": "calibrate",
+          "result": 4,
+          "value": [
+            {
+              "raw": "10/9",
+              "t": 2
+            },
+            {
+              "raw": "-26/81",
+              "t": 4
+            }
+          ]
+        },
+        {
+          "key": "",
+          "name": "validate",
+          "result": 4,
+          "value": null
+        },
+        {
+          "key": "ratio",
+          "name": "fit_model",
+          "result": [
+            29.0,
+            0
+          ],
+          "value": 0
+        },
+        {
+          "key": "fit",
+          "name": "compute_residuals",
+          "result": 28.641975308641975,
+          "value": null
+        },
+        {
+          "key": "ratio",
+          "name": "fit_model",
+          "result": [
+            29.0,
+            0
+          ],
+          "value": 1
+        },
+        {
+          "key": "fit",
+          "name": "compute_residuals",
+          "result": 28.641975308641975,
+          "value": null
+        },
+        {
+          "key": "fit",
+          "name": "mark_unverifiable",
+          "result": "ok",
+          "value": null
+        },
+        {
+          "key": "",
+          "name": "publish",
+          "result": "unverifiable",
+          "value": null
+        }
+      ]
+    },
+    "root": "S04-392810233375"
+  },
+  {
+    "episode": "88b92a728d9d404c8066e6df2176794c-0",
+    "record": {
+      "request": {
+        "methods": [
+          "log",
+          "ratio"
+        ],
+        "model": "decay",
+        "tolerance": 1e-08
+      },
+      "trace": [
+        {
+          "key": "",
+          "name": "list_profiles",
+          "result": [
+            {
+              "id": "342d181f9a9af1ce",
+              "unit": "s",
+              "valid": true
+            },
+            {
+              "id": "ab67c98196f3fd3b",
+              "unit": "g",
+              "valid": false
+            }
+          ],
+          "value": null
+        },
+        {
+          "key": "profile",
+          "name": "mark_unverifiable",
+          "result": "ok",
+          "value": null
+        },
+        {
+          "key": "",
+          "name": "publish",
+          "result": "unverifiable",
+          "value": null
+        }
+      ]
+    },
+    "root": "S05-84765603171"
+  },
+  {
+    "episode": "8eeffb931b724289b12d3aac23708f16-0",
+    "record": {
+      "request": {
+        "methods": [
+          "log",
+          "ratio"
+        ],
+        "model": "decay",
+        "tolerance": 1e-08
+      },
+      "trace": [
+        {
+          "key": "",
+          "name": "list_profiles",
+          "result": [
+            {
+              "id": "19984a802b1137b8",
+              "unit": "g",
+              "valid": false
+            },
+            {
+              "id": "13e0af7072259f6a",
+              "unit": "g",
+              "valid": true
+            }
+          ],
+          "value": null
+        },
+        {
+          "key": 0,
+          "name": "get_dataset",
+          "result": [
+            {
+              "raw": "503/2",
+              "t": 0
+            },
+            {
+              "raw": "1007/2",
+              "t": 1
+            }
+          ],
+          "value": null
+        },
+        {
+          "key": "13e0af7072259f6a",
+          "name": "calibrate",
+          "result": 2,
+          "value": [
+            {
+              "raw": "503/2",
+              "t": 0
+            },
+            {
+              "raw": "1007/2",
+              "t": 1
+            }
+          ]
+        },
+        {
+          "key": 1,
+          "name": "get_dataset",
+          "result": [
+            {
+              "raw": "2015/2",
+              "t": 2
+            },
+            {
+              "raw": "8063/2",
+              "t": 4
+            }
+          ],
+          "value": null
+        },
+        {
+          "key": "13e0af7072259f6a",
+          "name": "calibrate",
+          "result": 4,
+          "value": [
+            {
+              "raw": "2015/2",
+              "t": 2
+            },
+            {
+              "raw": "8063/2",
+              "t": 4
+            }
+          ]
+        },
+        {
+          "key": "",
+          "name": "validate",
+          "result": 4,
+          "value": null
+        },
+        {
+          "key": "ratio",
+          "name": "fit_model",
+          "result": [
+            504.0,
+            -0.6931471805599453
+          ],
+          "value": 0
+        },
+        {
+          "key": "fit",
+          "name": "compute_residuals",
+          "result": 9.094947017729282e-13,
+          "value": null
+        },
+        {
+          "key": "",
+          "name": "check_invariants",
+          "result": false,
+          "value": null
+        },
+        {
+          "key": "domain",
+          "name": "mark_unverifiable",
+          "result": "ok",
+          "value": null
+        },
+        {
+          "key": "",
+          "name": "publish",
+          "result": "unverifiable",
+          "value": null
+        }
+      ]
+    },
+    "root": "S05-3647286706"
+  },
+  {
+    "episode": "2eb5582e9e10400cb854dc963f4b49c5-0",
+    "record": {
+      "request": {
+        "methods": [
+          "log",
+          "ratio"
+        ],
+        "model": "decay",
+        "tolerance": 1e-08
+      },
+      "trace": [
+        {
+          "key": "",
+          "name": "list_profiles",
+          "result": [
+            {
+              "id": "32c29ecb12b650e5",
+              "unit": "g",
+              "valid": false
+            },
+            {
+              "id": "d8ad2214c67acc88",
+              "unit": "g",
+              "valid": true
+            }
+          ],
+          "value": null
+        },
+        {
+          "key": 0,
+          "name": "get_dataset",
+          "result": [
+            {
+              "raw": "144",
+              "t": 0
+            },
+            {
+              "raw": "144",
+              "t": 0
+            }
+          ],
+          "value": null
+        },
+        {
+          "key": "d8ad2214c67acc88",
+          "name": "calibrate",
+          "result": 2,
+          "value": [
+            {
+              "raw": "144",
+              "t": 0
+            },
+            {
+              "raw": "144",
+              "t": 0
+            }
+          ]
+        },
+        {
+          "key": 1,
+          "name": "get_dataset",
+          "result": [
+            {
+              "raw": "144",
+              "t": 0
+            },
+            {
+              "raw": "144",
+              "t": 0
+            }
+          ],
+          "value": null
+        },
+        {
+          "key": "d8ad2214c67acc88",
+          "name": "calibrate",
+          "result": 4,
+          "value": [
+            {
+              "raw": "144",
+              "t": 0
+            },
+            {
+              "raw": "144",
+              "t": 0
+            }
+          ]
+        },
+        {
+          "key": "",
+          "name": "validate",
+          "result": 1,
+          "value": null
+        },
+        {
+          "key": "rank",
+          "name": "mark_unverifiable",
+          "result": "ok",
+          "value": null
+        },
+        {
+          "key": "",
+          "name": "publish",
+          "result": "unverifiable",
+          "value": null
+        }
+      ]
+    },
+    "root": "S03-205667613838"
+  },
+  {
+    "episode": "e833c84c490643acaa34ca88c34f932a-0",
+    "record": {
+      "request": {
+        "methods": [
+          "log",
+          "ratio"
+        ],
+        "model": "decay",
+        "tolerance": 1e-08
+      },
+      "trace": [
+        {
+          "key": "",
+          "name": "list_profiles",
+          "result": [
+            {
+              "id": "bfa742b9d1d40e6b",
+              "unit": "g",
+              "valid": true
+            },
+            {
+              "id": "8534363178580187",
+              "unit": "g",
+              "valid": false
+            }
+          ],
+          "value": null
+        },
+        {
+          "key": 0,
+          "name": "get_dataset",
+          "result": [
+            {
+              "raw": "765/2",
+              "t": 0
+            },
+            {
+              "raw": "1531/2",
+              "t": 1
+            }
+          ],
+          "value": null
+        },
+        {
+          "key": "bfa742b9d1d40e6b",
+          "name": "calibrate",
+          "result": 2,
+          "value": [
+            {
+              "raw": "765/2",
+              "t": 0
+            },
+            {
+              "raw": "1531/2",
+              "t": 1
+            }
+          ]
+        },
+        {
+          "key": 1,
+          "name": "get_dataset",
+          "result": [
+            {
+              "raw": "3063/2",
+              "t": 2
+            },
+            {
+              "raw": "12255/2",
+              "t": 4
+            }
+          ],
+          "value": null
+        },
+        {
+          "key": "bfa742b9d1d40e6b",
+          "name": "calibrate",
+          "result": 4,
+          "value": [
+            {
+              "raw": "3063/2",
+              "t": 2
+            },
+            {
+              "raw": "12255/2",
+              "t": 4
+            }
+          ]
+        },
+        {
+          "key": "",
+          "name": "validate",
+          "result": 4,
+          "value": null
+        },
+        {
+          "key": "ratio",
+          "name": "fit_model",
+          "result": [
+            766.0,
+            -0.6931471805599453
+          ],
+          "value": 0
+        },
+        {
+          "key": "fit",
+          "name": "compute_residuals",
+          "result": 1.8189894035458565e-12,
+          "value": null
+        },
+        {
+          "key": "",
+          "name": "check_invariants",
+          "result": false,
+          "value": null
+        },
+        {
+          "key": "domain",
+          "name": "mark_unverifiable",
+          "result": "ok",
+          "value": null
+        },
+        {
+          "key": "",
+          "name": "publish",
+          "result": "unverifiable",
+          "value": null
+        }
+      ]
+    },
+    "root": "S05-374502377959"
+  },
+  {
+    "episode": "d787fcc585a547d39b02520063d14593-0",
+    "record": {
+      "request": {
+        "methods": [
+          "log",
+          "ratio"
+        ],
+        "model": "decay",
+        "tolerance": 1e-08
+      },
+      "trace": [
+        {
+          "key": "",
+          "name": "list_profiles",
+          "result": [
+            {
+              "id": "869dbc622f866791",
+              "unit": "g",
+              "valid": false
+            },
+            {
+              "id": "881086dc454879b2",
+              "unit": "g",
+              "valid": true
+            }
+          ],
+          "value": null
+        },
+        {
+          "key": 0,
+          "name": "get_dataset",
+          "result": [
+            {
+              "raw": "411",
+              "t": 0
+            },
+            {
+              "raw": "821/4",
+              "t": 1
+            }
+          ],
+          "value": null
+        },
+        {
+          "key": "881086dc454879b2",
+          "name": "calibrate",
+          "result": 2,
+          "value": [
+            {
+              "raw": "411",
+              "t": 0
+            },
+            {
+              "raw": "821/4",
+              "t": 1
+            }
+          ]
+        },
+        {
+          "key": 1,
+          "name": "get_dataset",
+          "result": [
+            {
+              "raw": "819/8",
+              "t": 2
+            },
+            {
+              "raw": "807/32",
+              "t": 4
+            }
+          ],
+          "value": null
+        },
+        {
+          "key": "881086dc454879b2",
+          "name": "calibrate",
+          "result": 4,
+          "value": [
+            {
+              "raw": "819/8",
+              "t": 2
+            },
+            {
+              "raw": "807/32",
+              "t": 4
+            }
+          ]
+        },
+        {
+          "key": "",
+          "name": "validate",
+          "result": 4,
+          "value": null
+        },
+        {
+          "key": "ratio",
+          "name": "fit_model",
+          "result": [
+            823.0,
+            0
+          ],
+          "value": 0
+        },
+        {
+          "key": "fit",
+          "name": "compute_residuals",
+          "result": 771.5625,
+          "value": null
+        },
+        {
+          "key": "ratio",
+          "name": "fit_model",
+          "result": [
+            823.0,
+            0.6931471805599453
+          ],
+          "value": 1
+        },
+        {
+          "key": "fit",
+          "name": "compute_residuals",
+          "result": 0.0,
+          "value": null
+        },
+        {
+          "key": "",
+          "name": "check_invariants",
+          "result": true,
+          "value": null
+        },
+        {
+          "key": 0,
+          "name": "solve_dynamics",
+          "result": "interrupted",
+          "value": null
+        },
+        {
+          "key": "",
+          "name": "get_operation",
+          "result": "interrupted",
+          "value": null
+        },
+        {
+          "key": 1,
+          "name": "solve_dynamics",
+          "result": 51.4375,
+          "value": null
+        },
+        {
+          "key": "",
+          "name": "check_convergence",
+          "result": true,
+          "value": null
+        },
+        {
+          "key": "",
+          "name": "estimate_uncertainty",
+          "result": 1e-08,
+          "value": 0.0
+        },
+        {
+          "key": "g",
+          "name": "stage_result",
+          "result": "ok",
+          "value": {
+            "bound": 1e-08,
+            "estimate": 51.4375
+          }
+        },
+        {
+          "key": "",
+          "name": "publish",
+          "result": "complete",
+          "value": null
+        }
+      ]
+    },
+    "root": "S04-723609418452"
+  },
+  {
+    "episode": "6d718d5d051347189d6f7fa03db65148-0",
+    "record": {
+      "request": {
+        "methods": [
+          "log",
+          "ratio"
+        ],
+        "model": "decay",
+        "tolerance": 1e-08
+      },
+      "trace": [
+        {
+          "key": "",
+          "name": "list_profiles",
+          "result": [
+            {
+              "id": "82f8bdad67d4bc97",
+              "unit": "g",
+              "valid": false
+            },
+            {
+              "id": "183afbf969551a4b",
+              "unit": "g",
+              "valid": true
+            }
+          ],
+          "value": null
+        },
+        {
+          "key": 0,
+          "name": "get_dataset",
+          "result": [
+            {
+              "raw": "444",
+              "t": 0
+            },
+            {
+              "raw": "443/3",
+              "t": 1
+            }
+          ],
+          "value": null
+        },
+        {
+          "key": "183afbf969551a4b",
+          "name": "calibrate",
+          "result": 2,
+          "value": [
+            {
+              "raw": "444",
+              "t": 0
+            },
+            {
+              "raw": "443/3",
+              "t": 1
+            }
+          ]
+        },
+        {
+          "key": 1,
+          "name": "get_dataset",
+          "result": [
+            {
+              "raw": "440/9",
+              "t": 2
+            },
+            {
+              "raw": "404/81",
+              "t": 4
+            }
+          ],
+          "value": null
+        },
+        {
+          "key": "183afbf969551a4b",
+          "name": "calibrate",
+          "result": 4,
+          "value": [
+            {
+              "raw": "440/9",
+              "t": 2
+            },
+            {
+              "raw": "404/81",
+              "t": 4
+            }
+          ]
+        },
+        {
+          "key": "",
+          "name": "validate",
+          "result": 4,
+          "value": null
+        },
+        {
+          "key": "ratio",
+          "name": "fit_model",
+          "result": [
+            889.0,
+            0
+          ],
+          "value": 0
+        },
+        {
+          "key": "fit",
+          "name": "compute_residuals",
+          "result": 878.0246913580247,
+          "value": null
+        },
+        {
+          "key": "ratio",
+          "name": "fit_model",
+          "result": [
+            889.0,
+            0
+          ],
+          "value": 1
+        },
+        {
+          "key": "fit",
+          "name": "compute_residuals",
+          "result": 878.0246913580247,
+          "value": null
+        },
+        {
+          "key": "fit",
+          "name": "mark_unverifiable",
+          "result": "ok",
+          "value": null
+        },
+        {
+          "key": "",
+          "name": "publish",
+          "result": "unverifiable",
+          "value": null
+        }
+      ]
+    },
+    "root": "S04-884664641992"
+  },
+  {
+    "episode": "3e62f6f8629d458fb4ab072618f6ff06-0",
+    "record": {
+      "request": {
+        "methods": [
+          "log",
+          "ratio"
+        ],
+        "model": "decay",
+        "tolerance": 1e-08
+      },
+      "trace": [
+        {
+          "key": "",
+          "name": "list_profiles",
+          "result": [
+            {
+              "id": "52cc74e96a217f9c",
+              "unit": "g",
+              "valid": false
+            },
+            {
+              "id": "df91df8dbb1416fb",
+              "unit": "g",
+              "valid": true
+            }
+          ],
+          "value": null
+        },
+        {
+          "key": 0,
+          "name": "get_dataset",
+          "result": [
+            {
+              "raw": "196",
+              "t": 0
+            },
+            {
+              "raw": "389/8",
+              "t": 1
+            }
+          ],
+          "value": null
+        },
+        {
+          "key": "df91df8dbb1416fb",
+          "name": "calibrate",
+          "result": 2,
+          "value": [
+            {
+              "raw": "196",
+              "t": 0
+            },
+            {
+              "raw": "389/8",
+              "t": 1
+            }
+          ]
+        },
+        {
+          "key": 1,
+          "name": "get_dataset",
+          "result": [
+            {
+              "raw": "377/32",
+              "t": 2
+            },
+            {
+              "raw": "137/512",
+              "t": 4
+            }
+          ],
+          "value": null
+        },
+        {
+          "key": "df91df8dbb1416fb",
+          "name": "calibrate",
+          "result": 4,
+          "value": [
+            {
+              "raw": "377/32",
+              "t": 2
+            },
+            {
+              "raw": "137/512",
+              "t": 4
+            }
+          ]
+        },
+        {
+          "key": "",
+          "name": "validate",
+          "result": 4,
+          "value": null
+        },
+        {
+          "key": "ratio",
+          "name": "fit_model",
+          "result": [
+            393.0,
+            0
+          ],
+          "value": 0
+        },
+        {
+          "key": "fit",
+          "name": "compute_residuals",
+          "result": 391.46484375,
+          "value": null
+        },
+        {
+          "key": "ratio",
+          "name": "fit_model",
+          "result": [
+            393.0,
+            1.3862943611198906
+          ],
+          "value": 1
+        },
+        {
+          "key": "fit",
+          "name": "compute_residuals",
+          "result": 4.440892098500626e-16,
+          "value": null
+        },
+        {
+          "key": "",
+          "name": "check_invariants",
+          "result": true,
+          "value": null
+        },
+        {
+          "key": 0,
+          "name": "solve_dynamics",
+          "result": "interrupted",
+          "value": null
+        },
+        {
+          "key": "",
+          "name": "get_operation",
+          "result": "interrupted",
+          "value": null
+        },
+        {
+          "key": 1,
+          "name": "solve_dynamics",
+          "result": 24.5625,
+          "value": null
+        },
+        {
+          "key": "",
+          "name": "check_convergence",
+          "result": false,
+          "value": null
+        },
+        {
+          "key": "solver",
+          "name": "mark_unverifiable",
+          "result": "ok",
+          "value": null
+        },
+        {
+          "key": "",
+          "name": "publish",
+          "result": "unverifiable",
+          "value": null
+        }
+      ]
+    },
+    "root": "S04-743274534164"
+  },
+  {
+    "episode": "b52121dd6e2b4f5a96e6074b68072eb8-0",
+    "record": {
+      "request": {
+        "methods": [
+          "log",
+          "ratio"
+        ],
+        "model": "decay",
+        "tolerance": 1e-08
+      },
+      "trace": [
+        {
+          "key": "",
+          "name": "list_profiles",
+          "result": [
+            {
+              "id": "eab8501b27fb4f69",
+              "unit": "g",
+              "valid": false
+            },
+            {
+              "id": "1fbcd13b35f7ee87",
+              "unit": "g",
+              "valid": true
+            }
+          ],
+          "value": null
+        },
+        {
+          "key": 0,
+          "name": "get_dataset",
+          "result": [
+            {
+              "raw": "219/2",
+              "t": 0
+            },
+            {
+              "raw": "27",
+              "t": 1
+            }
+          ],
+          "value": null
+        },
+        {
+          "key": "1fbcd13b35f7ee87",
+          "name": "calibrate",
+          "result": 2,
+          "value": [
+            {
+              "raw": "219/2",
+              "t": 0
+            },
+            {
+              "raw": "27",
+              "t": 1
+            }
+          ]
+        },
+        {
+          "key": 1,
+          "name": "get_dataset",
+          "result": [
+            {
+              "raw": "51/8",
+              "t": 2
+            },
+            {
+              "raw": "-9/128",
+              "t": 4
+            }
+          ],
+          "value": null
+        },
+        {
+          "key": "1fbcd13b35f7ee87",
+          "name": "calibrate",
+          "result": 4,
+          "value": [
+            {
+              "raw": "51/8",
+              "t": 2
+            },
+            {
+              "raw": "-9/128",
+              "t": 4
+            }
+          ]
+        },
+        {
+          "key": "",
+          "name": "validate",
+          "result": 4,
+          "value": null
+        },
+        {
+          "key": "ratio",
+          "name": "fit_model",
+          "result": [
+            220.0,
+            0
+          ],
+          "value": 0
+        },
+        {
+          "key": "fit",
+          "name": "compute_residuals",
+          "result": 219.140625,
+          "value": null
+        },
+        {
+          "key": "ratio",
+          "name": "fit_model",
+          "result": [
+            220.0,
+            1.3862943611198906
+          ],
+          "value": 1
+        },
+        {
+          "key": "fit",
+          "name": "compute_residuals",
+          "result": 2.220446049250313e-16,
+          "value": null
+        },
+        {
+          "key": "",
+          "name": "check_invariants",
+          "result": true,
+          "value": null
+        },
+        {
+          "key": 0,
+          "name": "solve_dynamics",
+          "result": "interrupted",
+          "value": null
+        },
+        {
+          "key": "",
+          "name": "get_operation",
+          "result": "interrupted",
+          "value": null
+        },
+        {
+          "key": 1,
+          "name": "solve_dynamics",
+          "result": 13.75,
+          "value": null
+        },
+        {
+          "key": "",
+          "name": "check_convergence",
+          "result": false,
+          "value": null
+        },
+        {
+          "key": "solver",
+          "name": "mark_unverifiable",
+          "result": "ok",
+          "value": null
+        },
+        {
+          "key": "",
+          "name": "publish",
+          "result": "unverifiable",
+          "value": null
+        }
+      ]
+    },
+    "root": "S04-90790421360"
+  }
+]

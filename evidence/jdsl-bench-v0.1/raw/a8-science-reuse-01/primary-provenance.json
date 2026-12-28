@@ -1,0 +1,246 @@
+[
+  {
+    "behavior_candidate": null,
+    "compiler_model": null,
+    "contract_sources": [],
+    "evidence_grade": "E0",
+    "node_id": "common_0",
+    "rationale_summary": "Observed producer paths: {\"key\": [], \"value\": []}",
+    "source_episodes": [
+      "95332d59b66f246e3fdcfe4b5e27c052ee889a5f04f5c91615ec854d554406cb34780987528-0",
+      "95332d59b66f246e3fdcfe4b5e27c052ee889a5f04f5c91615ec854d554406cb164527703183-0",
+      "616c58ac2f93811c7640cbfa2a26d9c93e249996de85390b3c4ce86f61d742f686404241495-0",
+      "616c58ac2f93811c7640cbfa2a26d9c93e249996de85390b3c4ce86f61d742f677725660386-0"
+    ]
+  },
+  {
+    "behavior_candidate": null,
+    "compiler_model": null,
+    "contract_sources": [],
+    "evidence_grade": "E0",
+    "node_id": "common_1",
+    "rationale_summary": "Observed producer paths: {\"key\": [], \"value\": []}",
+    "source_episodes": [
+      "95332d59b66f246e3fdcfe4b5e27c052ee889a5f04f5c91615ec854d554406cb34780987528-0",
+      "95332d59b66f246e3fdcfe4b5e27c052ee889a5f04f5c91615ec854d554406cb164527703183-0",
+      "616c58ac2f93811c7640cbfa2a26d9c93e249996de85390b3c4ce86f61d742f686404241495-0",
+      "616c58ac2f93811c7640cbfa2a26d9c93e249996de85390b3c4ce86f61d742f677725660386-0"
+    ]
+  },
+  {
+    "behavior_candidate": null,
+    "compiler_model": null,
+    "contract_sources": [],
+    "evidence_grade": "E0",
+    "node_id": "common_2",
+    "rationale_summary": "Observed producer paths: {\"key\": [\"common_out_0[?valid=true].id\"], \"value\": [\"common_out_1\"]}",
+    "source_episodes": [
+      "95332d59b66f246e3fdcfe4b5e27c052ee889a5f04f5c91615ec854d554406cb34780987528-0",
+      "95332d59b66f246e3fdcfe4b5e27c052ee889a5f04f5c91615ec854d554406cb164527703183-0",
+      "616c58ac2f93811c7640cbfa2a26d9c93e249996de85390b3c4ce86f61d742f686404241495-0",
+      "616c58ac2f93811c7640cbfa2a26d9c93e249996de85390b3c4ce86f61d742f677725660386-0"
+    ]
+  },
+  {
+    "behavior_candidate": null,
+    "compiler_model": null,
+    "contract_sources": [],
+    "evidence_grade": "E0",
+    "node_id": "common_3",
+    "rationale_summary": "Observed producer paths: {\"key\": [], \"value\": []}",
+    "source_episodes": [
+      "95332d59b66f246e3fdcfe4b5e27c052ee889a5f04f5c91615ec854d554406cb34780987528-0",
+      "95332d59b66f246e3fdcfe4b5e27c052ee889a5f04f5c91615ec854d554406cb164527703183-0",
+      "616c58ac2f93811c7640cbfa2a26d9c93e249996de85390b3c4ce86f61d742f686404241495-0",
+      "616c58ac2f93811c7640cbfa2a26d9c93e249996de85390b3c4ce86f61d742f677725660386-0"
+    ]
+  },
+  {
+    "behavior_candidate": null,
+    "compiler_model": null,
+    "contract_sources": [],
+    "evidence_grade": "E0",
+    "node_id": "common_4",
+    "rationale_summary": "Observed producer paths: {\"key\": [\"common_out_0[?valid=true].id\"], \"value\": [\"common_out_3\"]}",
+    "source_episodes": [
+      "95332d59b66f246e3fdcfe4b5e27c052ee889a5f04f5c91615ec854d554406cb34780987528-0",
+      "95332d59b66f246e3fdcfe4b5e27c052ee889a5f04f5c91615ec854d554406cb164527703183-0",
+      "616c58ac2f93811c7640cbfa2a26d9c93e249996de85390b3c4ce86f61d742f686404241495-0",
+      "616c58ac2f93811c7640cbfa2a26d9c93e249996de85390b3c4ce86f61d742f677725660386-0"
+    ]
+  },
+  {
+    "behavior_candidate": null,
+    "compiler_model": null,
+    "contract_sources": [],
+    "evidence_grade": "E0",
+    "node_id": "common_5",
+    "rationale_summary": "Observed producer paths: {\"key\": [], \"value\": []}",
+    "source_episodes": [
+      "95332d59b66f246e3fdcfe4b5e27c052ee889a5f04f5c91615ec854d554406cb34780987528-0",
+      "95332d59b66f246e3fdcfe4b5e27c052ee889a5f04f5c91615ec854d554406cb164527703183-0",
+      "616c58ac2f93811c7640cbfa2a26d9c93e249996de85390b3c4ce86f61d742f686404241495-0",
+      "616c58ac2f93811c7640cbfa2a26d9c93e249996de85390b3c4ce86f61d742f677725660386-0"
+    ]
+  },
+  {
+    "behavior_candidate": null,
+    "compiler_model": null,
+    "contract_sources": [],
+    "evidence_grade": "E0",
+    "node_id": "common_6",
+    "rationale_summary": "Observed producer paths: {\"key\": [], \"value\": []}",
+    "source_episodes": [
+      "95332d59b66f246e3fdcfe4b5e27c052ee889a5f04f5c91615ec854d554406cb34780987528-0",
+      "95332d59b66f246e3fdcfe4b5e27c052ee889a5f04f5c91615ec854d554406cb164527703183-0",
+      "616c58ac2f93811c7640cbfa2a26d9c93e249996de85390b3c4ce86f61d742f686404241495-0",
+      "616c58ac2f93811c7640cbfa2a26d9c93e249996de85390b3c4ce86f61d742f677725660386-0"
+    ]
+  },
+  {
+    "behavior_candidate": null,
+    "compiler_model": null,
+    "contract_sources": [],
+    "evidence_grade": "E0",
+    "node_id": "common_7",
+    "rationale_summary": "Observed producer paths: {\"key\": [], \"value\": []}",
+    "source_episodes": [
+      "95332d59b66f246e3fdcfe4b5e27c052ee889a5f04f5c91615ec854d554406cb34780987528-0",
+      "95332d59b66f246e3fdcfe4b5e27c052ee889a5f04f5c91615ec854d554406cb164527703183-0",
+      "616c58ac2f93811c7640cbfa2a26d9c93e249996de85390b3c4ce86f61d742f686404241495-0",
+      "616c58ac2f93811c7640cbfa2a26d9c93e249996de85390b3c4ce86f61d742f677725660386-0"
+    ]
+  },
+  {
+    "behavior_candidate": null,
+    "compiler_model": null,
+    "contract_sources": [],
+    "evidence_grade": "E0",
+    "node_id": "common_8",
+    "rationale_summary": "Observed producer paths: {\"key\": [], \"value\": []}",
+    "source_episodes": [
+      "95332d59b66f246e3fdcfe4b5e27c052ee889a5f04f5c91615ec854d554406cb34780987528-0",
+      "95332d59b66f246e3fdcfe4b5e27c052ee889a5f04f5c91615ec854d554406cb164527703183-0",
+      "616c58ac2f93811c7640cbfa2a26d9c93e249996de85390b3c4ce86f61d742f686404241495-0",
+      "616c58ac2f93811c7640cbfa2a26d9c93e249996de85390b3c4ce86f61d742f677725660386-0"
+    ]
+  },
+  {
+    "behavior_candidate": null,
+    "compiler_model": null,
+    "contract_sources": [],
+    "evidence_grade": "E0",
+    "node_id": "branch_0_when",
+    "rationale_summary": "Observed partition: {\"eq\": [{\"ref\": \"request.model\"}, {\"const\": \"rate\"}]}",
+    "source_episodes": [
+      "95332d59b66f246e3fdcfe4b5e27c052ee889a5f04f5c91615ec854d554406cb34780987528-0",
+      "95332d59b66f246e3fdcfe4b5e27c052ee889a5f04f5c91615ec854d554406cb164527703183-0",
+      "616c58ac2f93811c7640cbfa2a26d9c93e249996de85390b3c4ce86f61d742f686404241495-0",
+      "616c58ac2f93811c7640cbfa2a26d9c93e249996de85390b3c4ce86f61d742f677725660386-0"
+    ]
+  },
+  {
+    "behavior_candidate": null,
+    "compiler_model": null,
+    "contract_sources": [],
+    "evidence_grade": "E0",
+    "node_id": "branch_0_0",
+    "rationale_summary": "Observed producer paths: {\"key\": [], \"value\": []}",
+    "source_episodes": [
+      "95332d59b66f246e3fdcfe4b5e27c052ee889a5f04f5c91615ec854d554406cb34780987528-0",
+      "95332d59b66f246e3fdcfe4b5e27c052ee889a5f04f5c91615ec854d554406cb164527703183-0"
+    ]
+  },
+  {
+    "behavior_candidate": null,
+    "compiler_model": null,
+    "contract_sources": [],
+    "evidence_grade": "E0",
+    "node_id": "branch_0_1",
+    "rationale_summary": "Observed producer paths: {\"key\": [], \"value\": []}",
+    "source_episodes": [
+      "95332d59b66f246e3fdcfe4b5e27c052ee889a5f04f5c91615ec854d554406cb34780987528-0",
+      "95332d59b66f246e3fdcfe4b5e27c052ee889a5f04f5c91615ec854d554406cb164527703183-0"
+    ]
+  },
+  {
+    "behavior_candidate": null,
+    "compiler_model": null,
+    "contract_sources": [],
+    "evidence_grade": "E0",
+    "node_id": "branch_1_when",
+    "rationale_summary": "Observed partition: {\"eq\": [{\"ref\": \"request.model\"}, {\"const\": \"decay\"}]}",
+    "source_episodes": [
+      "95332d59b66f246e3fdcfe4b5e27c052ee889a5f04f5c91615ec854d554406cb34780987528-0",
+      "95332d59b66f246e3fdcfe4b5e27c052ee889a5f04f5c91615ec854d554406cb164527703183-0",
+      "616c58ac2f93811c7640cbfa2a26d9c93e249996de85390b3c4ce86f61d742f686404241495-0",
+      "616c58ac2f93811c7640cbfa2a26d9c93e249996de85390b3c4ce86f61d742f677725660386-0"
+    ]
+  },
+  {
+    "behavior_candidate": null,
+    "compiler_model": null,
+    "contract_sources": [],
+    "evidence_grade": "E0",
+    "node_id": "branch_1_0",
+    "rationale_summary": "Observed producer paths: {\"key\": [], \"value\": []}",
+    "source_episodes": [
+      "616c58ac2f93811c7640cbfa2a26d9c93e249996de85390b3c4ce86f61d742f686404241495-0",
+      "616c58ac2f93811c7640cbfa2a26d9c93e249996de85390b3c4ce86f61d742f677725660386-0"
+    ]
+  },
+  {
+    "behavior_candidate": null,
+    "compiler_model": null,
+    "contract_sources": [],
+    "evidence_grade": "E0",
+    "node_id": "branch_1_1",
+    "rationale_summary": "Observed producer paths: {\"key\": [], \"value\": []}",
+    "source_episodes": [
+      "616c58ac2f93811c7640cbfa2a26d9c93e249996de85390b3c4ce86f61d742f686404241495-0",
+      "616c58ac2f93811c7640cbfa2a26d9c93e249996de85390b3c4ce86f61d742f677725660386-0"
+    ]
+  },
+  {
+    "behavior_candidate": null,
+    "compiler_model": null,
+    "contract_sources": [],
+    "evidence_grade": "E0",
+    "node_id": "join_0",
+    "rationale_summary": "Observed producer paths: {\"key\": [], \"value\": [\"common_out_7\"]}",
+    "source_episodes": [
+      "95332d59b66f246e3fdcfe4b5e27c052ee889a5f04f5c91615ec854d554406cb34780987528-0",
+      "95332d59b66f246e3fdcfe4b5e27c052ee889a5f04f5c91615ec854d554406cb164527703183-0",
+      "616c58ac2f93811c7640cbfa2a26d9c93e249996de85390b3c4ce86f61d742f686404241495-0",
+      "616c58ac2f93811c7640cbfa2a26d9c93e249996de85390b3c4ce86f61d742f677725660386-0"
+    ]
+  },
+  {
+    "behavior_candidate": null,
+    "compiler_model": null,
+    "contract_sources": [],
+    "evidence_grade": "E0",
+    "node_id": "join_1",
+    "rationale_summary": "Observed producer paths: {\"key\": [], \"value\": [\"join_out_0\", \"fork_out_2\"]}",
+    "source_episodes": [
+      "95332d59b66f246e3fdcfe4b5e27c052ee889a5f04f5c91615ec854d554406cb34780987528-0",
+      "95332d59b66f246e3fdcfe4b5e27c052ee889a5f04f5c91615ec854d554406cb164527703183-0",
+      "616c58ac2f93811c7640cbfa2a26d9c93e249996de85390b3c4ce86f61d742f686404241495-0",
+      "616c58ac2f93811c7640cbfa2a26d9c93e249996de85390b3c4ce86f61d742f677725660386-0"
+    ]
+  },
+  {
+    "behavior_candidate": null,
+    "compiler_model": null,
+    "contract_sources": [],
+    "evidence_grade": "E0",
+    "node_id": "join_2",
+    "rationale_summary": "Observed producer paths: {\"key\": [], \"value\": []}",
+    "source_episodes": [
+      "95332d59b66f246e3fdcfe4b5e27c052ee889a5f04f5c91615ec854d554406cb34780987528-0",
+      "95332d59b66f246e3fdcfe4b5e27c052ee889a5f04f5c91615ec854d554406cb164527703183-0",
+      "616c58ac2f93811c7640cbfa2a26d9c93e249996de85390b3c4ce86f61d742f686404241495-0",
+      "616c58ac2f93811c7640cbfa2a26d9c93e249996de85390b3c4ce86f61d742f677725660386-0"
+    ]
+  }
+]

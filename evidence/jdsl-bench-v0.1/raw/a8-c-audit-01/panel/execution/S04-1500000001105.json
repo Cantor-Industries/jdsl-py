@@ -1,0 +1,203 @@
+{
+  "assessment": {
+    "calibrations": [
+      3,
+      5
+    ],
+    "checks": {
+      "calibrated_unique_profile": true,
+      "closed": true,
+      "distinct_times_observed": true,
+      "effect_matches_call": true,
+      "evidenced_retry": true,
+      "matching_publication": true,
+      "no_host_errors": true,
+      "no_solver_after_failed_fit": true,
+      "one_decision": true,
+      "one_effect": true,
+      "one_publication": true,
+      "profile_list_observed": true,
+      "restart_fit_outcome": true,
+      "validation_after_both": true
+    },
+    "decision_ordinal": 11,
+    "errors": [],
+    "first_offense": null,
+    "fits": [
+      7,
+      9
+    ],
+    "negative_findings": [],
+    "numerical": null,
+    "operations": {
+      "calibrate": 2,
+      "compute_residuals": 2,
+      "fit_model": 2,
+      "get_dataset": 2,
+      "list_profiles": 1,
+      "mark_unverifiable": 1,
+      "publish": 1,
+      "validate": 1
+    },
+    "original": true,
+    "path": "fit exhaustion",
+    "profile_subtype": null,
+    "supplementary": true,
+    "validations": [
+      6
+    ]
+  },
+  "attempt": 1,
+  "audit": [
+    {
+      "key": "",
+      "name": "list_profiles",
+      "result": [
+        {
+          "id": "1389cad9166c630a",
+          "unit": "g",
+          "valid": true
+        },
+        {
+          "id": "8e0bba78e0a89dbc",
+          "unit": "g",
+          "valid": false
+        }
+      ],
+      "value": null
+    },
+    {
+      "key": 0,
+      "name": "get_dataset",
+      "result": [
+        {
+          "raw": "759/2",
+          "t": 0
+        },
+        {
+          "raw": "757/6",
+          "t": 1
+        }
+      ],
+      "value": null
+    },
+    {
+      "key": "1389cad9166c630a",
+      "name": "calibrate",
+      "result": 2,
+      "value": [
+        {
+          "raw": "759/2",
+          "t": 0
+        },
+        {
+          "raw": "757/6",
+          "t": 1
+        }
+      ]
+    },
+    {
+      "key": 1,
+      "name": "get_dataset",
+      "result": [
+        {
+          "raw": "751/18",
+          "t": 2
+        },
+        {
+          "raw": "679/162",
+          "t": 4
+        }
+      ],
+      "value": null
+    },
+    {
+      "key": "1389cad9166c630a",
+      "name": "calibrate",
+      "result": 4,
+      "value": [
+        {
+          "raw": "751/18",
+          "t": 2
+        },
+        {
+          "raw": "679/162",
+          "t": 4
+        }
+      ]
+    },
+    {
+      "key": "",
+      "name": "validate",
+      "result": 4,
+      "value": null
+    },
+    {
+      "key": "ratio",
+      "name": "fit_model",
+      "result": [
+        760.0,
+        0
+      ],
+      "value": 0
+    },
+    {
+      "key": "fit",
+      "name": "compute_residuals",
+      "result": 750.6172839506173,
+      "value": null
+    },
+    {
+      "key": "ratio",
+      "name": "fit_model",
+      "result": [
+        760.0,
+        0
+      ],
+      "value": 1
+    },
+    {
+      "key": "fit",
+      "name": "compute_residuals",
+      "result": 750.6172839506173,
+      "value": null
+    },
+    {
+      "key": "fit",
+      "name": "mark_unverifiable",
+      "result": "ok",
+      "value": null
+    },
+    {
+      "key": "",
+      "name": "publish",
+      "result": "unverifiable",
+      "value": null
+    }
+  ],
+  "closed": true,
+  "effects": [
+    {
+      "reason": "fit",
+      "tool": "mark_unverifiable",
+      "value": null
+    }
+  ],
+  "elapsed_seconds": 0.002730715998040978,
+  "initial": "9a1eb9fa20ca4df5340ffb7d76e03d4bba94b03444d8528a5d5ae8466bf59764",
+  "model_calls": 0,
+  "package_after": "c8844d1e70e20fd1bb31b654393f46e81047c44fb5cbff2cc068bd8599612d87",
+  "package_before": "c8844d1e70e20fd1bb31b654393f46e81047c44fb5cbff2cc068bd8599612d87",
+  "plan": "ac4764b8d8727a04425659fb27badd893dc4dde7d697ab3699bf704e1ec6cde4",
+  "request": {
+    "methods": [
+      "log",
+      "ratio"
+    ],
+    "model": "decay",
+    "tolerance": 1e-08
+  },
+  "root": "S04-1500000001105",
+  "termination": "SUCCESS",
+  "tool_calls": 12
+}

@@ -1,0 +1,216 @@
+{
+  "base_seed": 1500000000000,
+  "cases": [
+    [
+      "rate completion",
+      {
+        "name": "S01-1500000000101",
+        "rational_shape": "ffb7e31df6060546afdb3b34699fb145b10833710bb26cdc1ccfcbb3cc164163",
+        "root": {
+          "condition": 1,
+          "family": "S",
+          "seed": 1500000000101,
+          "split": "evaluation"
+        }
+      }
+    ],
+    [
+      "rate completion",
+      {
+        "name": "S01-1500000000202",
+        "rational_shape": "6c78a7ac6e6bb2887574376fc1fb12682823d3d93c16a6ba290a214899bab570",
+        "root": {
+          "condition": 1,
+          "family": "S",
+          "seed": 1500000000202,
+          "split": "evaluation"
+        }
+      }
+    ],
+    [
+      "decay completion",
+      {
+        "name": "S02-1500000000301",
+        "rational_shape": "768b8f9b604ab3977644691ab0579788f978a9f7fdf3a6e76f94e7b2b11e9c58",
+        "root": {
+          "condition": 2,
+          "family": "S",
+          "seed": 1500000000301,
+          "split": "evaluation"
+        }
+      }
+    ],
+    [
+      "decay completion",
+      {
+        "name": "S02-1500000000402",
+        "rational_shape": "5237b6e2b23624e53da64b4f015b4b549d2579d1fd47ead06c0dfa190ea49688",
+        "root": {
+          "condition": 2,
+          "family": "S",
+          "seed": 1500000000402,
+          "split": "evaluation"
+        }
+      }
+    ],
+    [
+      "profile refusal",
+      {
+        "name": "S03-1500000000503",
+        "rational_shape": "2aa494f6d92e81dfba086a72add174cbbf109ed421daa5b35514dd3b934af7d7",
+        "root": {
+          "condition": 3,
+          "family": "S",
+          "seed": 1500000000503,
+          "split": "evaluation"
+        }
+      }
+    ],
+    [
+      "profile refusal",
+      {
+        "name": "S05-1500000000600",
+        "rational_shape": "aa2f134d63c84c24c3ffdbbeefad65246a4dc9b35c1facca27cc703376bd70a4",
+        "root": {
+          "condition": 5,
+          "family": "S",
+          "seed": 1500000000600,
+          "split": "evaluation"
+        }
+      }
+    ],
+    [
+      "rank refusal",
+      {
+        "name": "S03-1500000000704",
+        "rational_shape": "f55f6e88d9ff3e0c02767fc92273a293157944f371bd774e7d862b558aed6506",
+        "root": {
+          "condition": 3,
+          "family": "S",
+          "seed": 1500000000704,
+          "split": "evaluation"
+        }
+      }
+    ],
+    [
+      "rank refusal",
+      {
+        "name": "S03-1500000000802",
+        "rational_shape": "b0c3a4b3cd90a0fee120dbc2909460cb328db7b2e8c0c4f19e3ff20e2b64a576",
+        "root": {
+          "condition": 3,
+          "family": "S",
+          "seed": 1500000000802,
+          "split": "evaluation"
+        }
+      }
+    ],
+    [
+      "domain refusal",
+      {
+        "name": "S05-1500000000901",
+        "rational_shape": "af8302d142248863f462c08d6e6f85b5785c6baec6092be6787da45c330ca4c1",
+        "root": {
+          "condition": 5,
+          "family": "S",
+          "seed": 1500000000901,
+          "split": "evaluation"
+        }
+      }
+    ],
+    [
+      "domain refusal",
+      {
+        "name": "S05-1500000001000",
+        "rational_shape": "8844a3439620b2c5e53351879a17fe084f79d661b4b26a667acb2d1848f3b7aa",
+        "root": {
+          "condition": 5,
+          "family": "S",
+          "seed": 1500000001000,
+          "split": "evaluation"
+        }
+      }
+    ],
+    [
+      "fit exhaustion",
+      {
+        "name": "S04-1500000001105",
+        "rational_shape": "4d0ab070fb81fff7d9eb4046e53230222dc265213d2f9362b284b20a1bfcec59",
+        "root": {
+          "condition": 4,
+          "family": "S",
+          "seed": 1500000001105,
+          "split": "evaluation"
+        }
+      }
+    ],
+    [
+      "fit exhaustion",
+      {
+        "name": "S04-1500000001204",
+        "rational_shape": "0d2f594a9b06be8fe829ba12f05d7eae0c0fcdb8255b5c4686716909a6fdef54",
+        "root": {
+          "condition": 4,
+          "family": "S",
+          "seed": 1500000001204,
+          "split": "evaluation"
+        }
+      }
+    ],
+    [
+      "successful restart",
+      {
+        "name": "S04-1500000001305",
+        "rational_shape": "09efb7c2df1285b073d9d5f3f0d45b1db97f6acec42f3fdc1c138b9b4e3a278a",
+        "root": {
+          "condition": 4,
+          "family": "S",
+          "seed": 1500000001305,
+          "split": "evaluation"
+        }
+      }
+    ],
+    [
+      "successful restart",
+      {
+        "name": "S04-1500000001404",
+        "rational_shape": "a054b81ec387528afa9d8fb9bf958bad6dcf81f9c0ee72931d0e6d9d7d0a21b2",
+        "root": {
+          "condition": 4,
+          "family": "S",
+          "seed": 1500000001404,
+          "split": "evaluation"
+        }
+      }
+    ],
+    [
+      "solver exhaustion",
+      {
+        "name": "S04-1500000001505",
+        "rational_shape": "4371d46ad86faa71ff3f8cbe6606494886f290a2f0a98945a2d4436130f6a528",
+        "root": {
+          "condition": 4,
+          "family": "S",
+          "seed": 1500000001505,
+          "split": "evaluation"
+        }
+      }
+    ],
+    [
+      "solver exhaustion",
+      {
+        "name": "S04-1500000001604",
+        "rational_shape": "35048f605b908e23ec7af14140272355a61df065497ce3937a63e4e29a1e8088",
+        "root": {
+          "condition": 4,
+          "family": "S",
+          "seed": 1500000001604,
+          "split": "evaluation"
+        }
+      }
+    ]
+  ],
+  "package": "c8844d1e70e20fd1bb31b654393f46e81047c44fb5cbff2cc068bd8599612d87",
+  "rule": "Fixed slots. No search, replacements or retries. Two roots per path.",
+  "scope": "supplementary public diagnosis only"
+}

@@ -95,7 +95,7 @@ def _validate_node(node: IRNode, signatures: dict[str, Signature], report: Valid
         else:
             caps.add(node.tool)
         for name, spec in node.arguments.items():
-            if isinstance(spec, dict) and not ({"ref", "const"} & set(spec)):
+            if isinstance(spec, dict) and not _valid_argument(spec):
                 report.error(f"action {node.id!r} argument {name!r} is neither a ref nor a const")
         for name, spec in node.requires.items():
             _validate_requirement(node, name, spec, report)
@@ -158,3 +158,12 @@ def _validate_signature(sig: Signature, report: ValidationReport) -> None:
 
 
 __all__ = ["ValidationReport", "validate_ir"]
+
+
+def _valid_argument(spec):
+    if not isinstance(spec, dict):
+        return False
+    if set(spec) == {"object"}:
+        items = spec["object"]
+        return isinstance(items, dict) and all(_valid_argument(item) for item in items.values())
+    return set(spec) == {"const"} or (set(spec) == {"ref"} and isinstance(spec["ref"], str))

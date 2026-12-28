@@ -1,0 +1,42 @@
+{
+  "eligible": 11,
+  "error": "PackageError: invalid package IR:\n  sequence node 'A8_train_flow' has no children",
+  "evidence": "81f448fdc67e30c889ec7f39c3543922ee84d4316c2e472f90e58a5e85b6f9df",
+  "gates": 13,
+  "hash": null,
+  "paths": 8,
+  "roots": 16,
+  "tools": [
+    "calibrate",
+    "check_convergence",
+    "check_invariants",
+    "compute_residuals",
+    "estimate_uncertainty",
+    "fit_model",
+    "get_dataset",
+    "get_operation",
+    "integrate",
+    "list_profiles",
+    "mark_unverifiable",
+    "publish",
+    "solve_dynamics",
+    "stage_result",
+    "validate"
+  ],
+  "unsupported": [
+    {
+      "after": 9,
+      "next": "mark_unverifiable",
+      "reasons": [
+        "under_supported_positive"
+      ]
+    },
+    {
+      "after": 15,
+      "next": "mark_unverifiable",
+      "reasons": [
+        "under_supported_positive"
+      ]
+    }
+  ]
+}

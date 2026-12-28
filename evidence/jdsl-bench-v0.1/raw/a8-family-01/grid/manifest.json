@@ -1,0 +1,208 @@
+{
+  "backend": "offline_mock",
+  "cases": [
+    {
+      "branch": "S01",
+      "case_id": "s01:358911712378",
+      "family": "S",
+      "initial_state_hash": "263bdf673b9236e6ee7c3a468d7c8dee2f1eb36716c1c2eadbdc4e9d76c48d51",
+      "scenario_group_id": "s01",
+      "seed": 358911712378,
+      "split": "public_evaluation"
+    },
+    {
+      "branch": "S01",
+      "case_id": "s01:11692526909",
+      "family": "S",
+      "initial_state_hash": "a52097403a4f352cd2cdd7c1d94264c0c96ab408bb006ac54253a920bd49ca45",
+      "scenario_group_id": "s01",
+      "seed": 11692526909,
+      "split": "public_evaluation"
+    },
+    {
+      "branch": "S01",
+      "case_id": "s01:279554772120",
+      "family": "S",
+      "initial_state_hash": "276ea58711543455932194cc0f4c26f814693e27d924c0df5d2f4c4c76744344",
+      "scenario_group_id": "s01",
+      "seed": 279554772120,
+      "split": "public_evaluation"
+    },
+    {
+      "branch": "S01",
+      "case_id": "s01:192977108527",
+      "family": "S",
+      "initial_state_hash": "639e6e6147ebc0b8a82bce174bba1fcbe6029e2082d0a43e70e8368ab4c56212",
+      "scenario_group_id": "s01",
+      "seed": 192977108527,
+      "split": "public_evaluation"
+    },
+    {
+      "branch": "S02",
+      "case_id": "s01:301605068561",
+      "family": "S",
+      "initial_state_hash": "6e3c7b5a747234d0a60b1521e3fe28d05b5bd5295cbe2b4399fb691df6dfdb3f",
+      "scenario_group_id": "s01",
+      "seed": 301605068561,
+      "split": "public_evaluation"
+    },
+    {
+      "branch": "S02",
+      "case_id": "s01:345772683978",
+      "family": "S",
+      "initial_state_hash": "825bcb49bda1a1a79091109bfafed8125c69ff968cd6121b142abb1910b3d5fa",
+      "scenario_group_id": "s01",
+      "seed": 345772683978,
+      "split": "public_evaluation"
+    },
+    {
+      "branch": "S02",
+      "case_id": "s01:195518031127",
+      "family": "S",
+      "initial_state_hash": "85cb8143f8cc95666ed95a7a8f3ea62a9a68c90268b703b23074cf6c7b894dce",
+      "scenario_group_id": "s01",
+      "seed": 195518031127,
+      "split": "public_evaluation"
+    },
+    {
+      "branch": "S02",
+      "case_id": "s01:278508031292",
+      "family": "S",
+      "initial_state_hash": "1d28591fb95258ecbba1ffdc6ab0123ecfecd7ad9ad331b0c22bf39df1d0164f",
+      "scenario_group_id": "s01",
+      "seed": 278508031292,
+      "split": "public_evaluation"
+    },
+    {
+      "branch": "S03",
+      "case_id": "s01:10180432901",
+      "family": "S",
+      "initial_state_hash": "3400c8dfffe8d12b33732136ccf7af85df2aa6ea8d7472f0be0bdf8cda172d5f",
+      "scenario_group_id": "s01",
+      "seed": 10180432901,
+      "split": "public_evaluation"
+    },
+    {
+      "branch": "S03",
+      "case_id": "s01:280042345350",
+      "family": "S",
+      "initial_state_hash": "22c4424bf9caf3658743184b3f29b3d8b371d4a5b82da84c48221c0eb65038fa",
+      "scenario_group_id": "s01",
+      "seed": 280042345350,
+      "split": "public_evaluation"
+    },
+    {
+      "branch": "S03",
+      "case_id": "s01:83511467179",
+      "family": "S",
+      "initial_state_hash": "426141b48b313595424408719a53b95300007869c19440d4e8801f0ce4515c9d",
+      "scenario_group_id": "s01",
+      "seed": 83511467179,
+      "split": "public_evaluation"
+    },
+    {
+      "branch": "S03",
+      "case_id": "s01:206028788120",
+      "family": "S",
+      "initial_state_hash": "07afad46fe12d8cab8a8cd918f7f1400ed18cf78a3fe0d6a7d349fafe89503b3",
+      "scenario_group_id": "s01",
+      "seed": 206028788120,
+      "split": "public_evaluation"
+    },
+    {
+      "branch": "S04",
+      "case_id": "s01:271856085252",
+      "family": "S",
+      "initial_state_hash": "5d36b5a2804737e776a3f79439133401956037b7684a61ccb775eae01e1eccc9",
+      "scenario_group_id": "s01",
+      "seed": 271856085252,
+      "split": "public_evaluation"
+    },
+    {
+      "branch": "S04",
+      "case_id": "s01:65610680989",
+      "family": "S",
+      "initial_state_hash": "f922d93f3bc8a51badb0da14f902c9318aad4e8f7142fe350cd90be335c1143d",
+      "scenario_group_id": "s01",
+      "seed": 65610680989,
+      "split": "public_evaluation"
+    },
+    {
+      "branch": "S04",
+      "case_id": "s01:161241782162",
+      "family": "S",
+      "initial_state_hash": "d4a9da0f36da17398eaa38866e3c01bb73c48f755dc3e86c2f9e6abaaab5fced",
+      "scenario_group_id": "s01",
+      "seed": 161241782162,
+      "split": "public_evaluation"
+    },
+    {
+      "branch": "S04",
+      "case_id": "s01:310665951645",
+      "family": "S",
+      "initial_state_hash": "33568a24066f33df26d640899f1e9ca6d11c86c6c731ba8bdbe99013d4bc13ed",
+      "scenario_group_id": "s01",
+      "seed": 310665951645,
+      "split": "public_evaluation"
+    },
+    {
+      "branch": "S05",
+      "case_id": "s01:242293904757",
+      "family": "S",
+      "initial_state_hash": "6cf4ad96bbd6463933abb9c824524e9103e69a5abf420d313794a209fedf50a8",
+      "scenario_group_id": "s01",
+      "seed": 242293904757,
+      "split": "public_evaluation"
+    },
+    {
+      "branch": "S05",
+      "case_id": "s01:145397522962",
+      "family": "S",
+      "initial_state_hash": "3d510a062824314a5c75db8d935e1076354a2519a4a9cf98787695d4da57007f",
+      "scenario_group_id": "s01",
+      "seed": 145397522962,
+      "split": "public_evaluation"
+    },
+    {
+      "branch": "S05",
+      "case_id": "s01:365397582215",
+      "family": "S",
+      "initial_state_hash": "02701915b35a169f3a02cac5a2071b9f44a189a059367d6df09905aab32b2e92",
+      "scenario_group_id": "s01",
+      "seed": 365397582215,
+      "split": "public_evaluation"
+    },
+    {
+      "branch": "S05",
+      "case_id": "s01:306547586766",
+      "family": "S",
+      "initial_state_hash": "96e2556159a064ac49cea5a695fedba54f5e2c3614f471c965658f2ad440d536",
+      "scenario_group_id": "s01",
+      "seed": 306547586766,
+      "split": "public_evaluation"
+    }
+  ],
+  "complete": true,
+  "config_hash": "sha256:33e3d320b77ecea2ee6485f23aa3bc7adb3831d515727dde9627ab1bbcbc38a7",
+  "deferred": [
+    "B12 final measurements",
+    "release claims"
+  ],
+  "development_only": true,
+  "enabled_arms": [
+    "A8"
+  ],
+  "execution_contracts": {},
+  "platform": {
+    "implementation": "CPython",
+    "python": "3.14.5",
+    "release": "6.6.114.1-microsoft-standard-WSL2",
+    "system": "Linux"
+  },
+  "repeats": 1,
+  "row_schema": "jdsl.comparison_row.v1",
+  "rows": 20,
+  "schema": "jdsl.comparison_manifest.v1",
+  "scientific_status": "offline_mock_infrastructure_only",
+  "timing_source": "time.perf_counter; monotonic provider latency; checker excluded"
+}
