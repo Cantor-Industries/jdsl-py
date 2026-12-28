@@ -612,6 +612,7 @@ def _conjunction_terms(positives: list[GuardObservation],
 
 
 def extract_guard_candidate(episodes: list[Any], tool: str, *,
+                            partition_only: bool = False,
                             occurrence: int = 0,
                             dev_world: Any = None,
                             authoritative_policy: dict[str, Any] | None = None,
@@ -661,6 +662,14 @@ def extract_guard_candidate(episodes: list[Any], tool: str, *,
         return candidate
 
     single_terms = _collect_single_terms(positives, negatives)
+    if partition_only:
+        # A fork requires complementary categorical equalities. Empirical
+        # thresholds cannot define that grammar or reject unseen categories.
+        candidate.origin["kind"] = "categorical_partition"
+        single_terms = [term for term in single_terms if term["grammar"] == "equality"
+                        and isinstance(term["expression"]["eq"][1].get("const"), (str, bool))]
+        if not single_terms:
+            return candidate
     if single_terms:
         # Several predicates over the *same* field can cover the same evidence
         # (`x == 1` and `x <= 1` when every allowed run has x=1). They are one
@@ -990,6 +999,10 @@ def _domain_mutations(base: dict[str, Any], expression: dict[str, Any],
     """
     problems: list[tuple[str, str]] = []
     for path in refs:
+        # A cardinality predicate depends on the collection itself. Mutate
+        # that actual producer, not an unrelated literal bracketed key.
+        if "[unique:" in path:
+            path = path.partition("[unique:")[0]
         current = _flat(base).get(path, _ABSENT)
         if not existence:
             for problem, value in (("admits_absent_field", _ABSENT),
@@ -1126,6 +1139,14 @@ def validate_guard_expression(episodes: list[Any], tool: str,
         fields = set()
         for obs in observations:
             fields.update(_flat(obs.state))
+        if grammar == "unique_row":
+            from jdsl.ir.expr import resolve_path
+            for path in domain["refs"]:
+                if "[unique:" in path and observations and all(
+                    path not in obs.state and type(resolve_path(path,obs.state)) is bool
+                    for obs in observations
+                ):
+                    fields.add(path)
         missing = [path for path in (domain.get("refs") or []) if path not in fields]
         if missing:
             problems.append("refs_outside_observed_domain:" + ",".join(sorted(missing)))

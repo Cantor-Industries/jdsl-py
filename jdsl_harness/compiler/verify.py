@@ -222,6 +222,10 @@ def verify(compiled: CompiledBehavior, episodes: list[NormEpisode], *,
 
 def _replay(compiled: CompiledBehavior, episodes: list[NormEpisode],
             report: VerificationReport, *, phase: str) -> None:
+    if compiled.stats.get("joint_recovery"):
+        for ep in episodes:
+            _joint_replay(compiled, ep, report, phase)
+        return
     nodes = list(compiled.ir.walk())
     actions = {n.id: n for n in nodes if isinstance(n, IRAction)}
     # Each guard's protected action is the next action in source order. Computed
@@ -541,3 +545,65 @@ __all__ = [
     "Obligation", "VerificationReport", "verify", "promote_replay_verified",
     "split_episodes", "PASS", "FAIL", "UNKNOWN", "NA",
 ]
+
+
+def _joint_replay(compiled, ep, report, phase):
+    """Replay a fork against its observed path, including nested argument leaves."""
+    from jdsl.ir.schema import IRSelector
+    from jdsl_harness.compiler.recovery import stable
+
+    state = dict(ep.inputs)
+    pos = 0
+
+    def check(kind,node,ok,source=None):
+        report.obligations.append(Obligation(ep.episode_id,phase,kind,node.id,source=source,
+                                  result=PASS if ok else FAIL,reason="" if ok else "trace mismatch"))
+
+    def compare(node,spec,value):
+        if "object" in spec:
+            children=spec["object"]
+            if not isinstance(value,dict) or children.keys()!=value.keys():
+                check("action",node,False)
+                return
+            for k,item in children.items():
+                compare(node,item,value[k])
+        elif "ref" in spec:
+            resolved=resolve_path(spec["ref"],state)
+            check("ref",node,resolved is not EXPR_MISSING and stable(resolved)==stable(value),spec["ref"])
+        else:
+            check("action",node,"const" in spec and stable(spec["const"])==stable(value))
+
+    def visit(node):
+        nonlocal pos
+        if isinstance(node,IRSequence):
+            for child in node.children_:
+                visit(child)
+        elif isinstance(node,IRSelector):
+            selected=[]
+            for arm in node.children_:
+                guard=arm.children_[0]
+                if not isinstance(guard, IRGuard):
+                    check("structure",arm,False)
+                    return
+                matched=evaluate(guard.expression,state)
+                taken=pos<len(ep.steps) and ep.steps[pos].logical_tool==arm.children_[1].tool
+                check("guard",guard,matched==taken,stable(guard.expression))
+                if matched:
+                    selected.append(arm)
+            check("structure",node,len(selected)==1)
+            if len(selected)==1:
+                for child in selected[0].children_[1:]:
+                    visit(child)
+        elif isinstance(node,IRAction) and pos<len(ep.steps):
+            step=ep.steps[pos]
+            pos+=1
+            ok=step.ok and node.tool==step.logical_tool and node.arguments.keys()==step.arguments.keys()
+            check("action",node,ok)
+            if ok:
+                for k,spec in node.arguments.items():
+                    compare(node,spec,step.arguments[k])
+                state[node.store]=step.result
+        else:
+            check("structure",node,False)
+    visit(compiled.ir.root)
+    check("structure",compiled.ir.root,pos==len(ep.steps) and ep.success and ep.finished)
