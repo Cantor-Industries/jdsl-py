@@ -56,6 +56,8 @@ Why repeatedly infer a procedure whose structure is already present in previous 
 
 The harness captures tool calls, results and state transitions, then attempts to recover executable structure. Supported data dependencies and control flow become explicit computation. Unresolved semantic decisions remain model-dependent or prevent compilation.
 
+[ATIF interchange](docs/atif.md) lets you stream new captures, import another agent's ATIF logs, and export existing JDSL episodes as ATIF v2 trajectories.
+
 ```text
 agent traces
     -> normalize / recover lineage

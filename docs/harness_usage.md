@@ -22,6 +22,7 @@ Choose the highest-fidelity source available. All sources produce the same
 | `ToolGateway` / MCP proxy | You can route ordinary or MCP tools through jdsl | Tool identity, arguments, results/errors, optional state |
 | Host hook | You use Claude Code, Gemini CLI, or OpenCode | What that host exposes through its hook |
 | JSONL import | You already have episode logs | Only the fields present in each log |
+| [ATIF interchange](atif.md) | You have ATIF v1 JSON, v2 events or v2 trajectories, or want to stream a live capture | The recorded agent messages, tool calls and observations |
 
 ### Native jdsl
 
@@ -95,6 +96,12 @@ See [host plugins](plugins.md) and [OpenCode setup](opencode.md).
 Hooks are observation-only and fail open: an unavailable daemon must not stop
 the agent's tool. Inspect capture fidelity and dropped events before treating a
 recording as complete.
+
+### ATIF trajectories
+
+Use `jdsl capture import run.atif.jsonl --capture external-1` with a new capture ID.
+Use `jdsl capture export external-1 -o out.atif.jsonl` to write a consolidated file.
+See [ATIF interchange](atif.md) for live streaming, consolidation, resuming and privacy.
 
 ### Existing JSONL logs
 
