@@ -27,11 +27,13 @@ import copy
 import hashlib
 import hmac
 import json
+import logging
 import os
 import secrets
 import sqlite3
 import threading
 from collections.abc import Iterable, Iterator
+from contextlib import contextmanager, nullcontext
 from datetime import UTC
 from pathlib import Path
 from typing import Any
@@ -106,6 +108,7 @@ class HarnessStore:
         self._local = threading.local()
         self._chainers: dict[str, _Chainer] = {}
         self._lock = threading.Lock()
+        self._atif_writer = None
         self._init_db()
 
     @classmethod
@@ -199,16 +202,19 @@ class HarnessStore:
         return self.root / "captures" / f"{capture_id}.jsonl"
 
     def start_capture(self, capture_id: str, *, host: str = "jdsl", adapter: str = "runtime",
-                      note: str = "", token: str | None = None) -> None:
+                      note: str = "", token: str | None = None, exclusive: bool = False) -> None:
         from jdsl.trace.events import _now_iso
         conn = self._conn()
         policy = self.redaction_policy()
-        conn.execute(
-            "INSERT OR REPLACE INTO captures(capture_id, host, adapter, status, created_at, note, "
+        insert = "INSERT OR IGNORE" if exclusive else "INSERT OR REPLACE"
+        cursor = conn.execute(
+            f"{insert} INTO captures(capture_id, host, adapter, status, created_at, note, "
             "token_hash, redaction_policy) VALUES(?,?,?,?,?,?,?,?)",
             (capture_id, host, adapter, "recording", _now_iso(), self.redact_text(note),
              _token_hash(token) if token else None, json.dumps(policy, sort_keys=True)))
         conn.commit()
+        if exclusive and not cursor.rowcount:
+            raise FileExistsError(f"Capture {capture_id!r} already exists")
 
     def authorize_capture(self, capture_id: str, token: str | None) -> bool:
         """Return whether a capture exists and its session token matches."""
@@ -242,6 +248,25 @@ class HarnessStore:
         conn.execute("UPDATE captures SET status='finished', finished_at=? WHERE capture_id=?",
                      (_now_iso(), capture_id))
         conn.commit()
+
+    @contextmanager
+    def stream_atif(self, path: str | Path, *, resume: bool = False):
+        """Mirror new events from this store after redaction. Resume only intact JDSL streams."""
+        from jdsl_harness.adapters.atif_events import AtifEventWriter
+
+        with self._lock:
+            if self._atif_writer is not None:
+                raise RuntimeError("An ATIF stream is already open on this store")
+            writer = AtifEventWriter(Path(path), resume=resume)
+            self._atif_writer = writer
+        try:
+            yield writer
+        finally:
+            with self._lock:
+                self._atif_writer = None
+                writer.close()
+        if writer.failure is not None:
+            raise RuntimeError("ATIF stream interrupted. Export from the native spool to recover.") from writer.failure
 
     def sink(self, capture_id: str) -> JsonlTraceSink:
         """A trace sink that appends to this capture's spool and indexes each event.
@@ -494,8 +519,18 @@ class _IndexingSink:
     def emit(self, event: TraceEvent) -> TraceEvent:
         # Redact first: the stored hash must cover exactly what is stored.
         event = self.store.redact_event(event)
-        event = self.inner.emit(event)
-        self.store._index(event)
+        # While mirroring, keep the spool and stream in the same order across HTTP workers.
+        writer = self.store._atif_writer
+        with self.store._lock if writer is not None else nullcontext():
+            event = self.inner.emit(event)
+            self.store._index(event)
+            if writer is not None and writer is self.store._atif_writer and writer.failure is None:
+                try:
+                    writer.emit(event)
+                except Exception as exc:
+                    # The native event already committed. A retry here would duplicate it.
+                    writer.failure = exc
+                    logging.getLogger(__name__).error("ATIF mirror interrupted (%s)", type(exc).__name__)
         return event
 
 
