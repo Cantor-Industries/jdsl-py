@@ -76,23 +76,41 @@ def run(
     inputs: list[str] = typer.Option(
         [], "-i", "--input", help="Seed a blackboard input as key=value (repeatable)."
     ),
+    atif_events: Path = typer.Option(None, "--atif-events", help="Stream the skills to a fresh .atif-e.jsonl file."),
 ) -> None:
     """Import ``file`` and execute every ``root()`` skill defined at module level."""
+    from contextlib import ExitStack
+    from uuid import uuid4
+
+    if atif_events is not None and atif_events.exists():
+        raise typer.BadParameter("output already exists", param_hint="--atif-events")
     seed = dict(_parse_kv(item) for item in inputs)
     module = _load_module(file)
     roots = [v for v in vars(module).values() if isinstance(v, Root)]
     if not roots:
         typer.secho(f"No skills (root(...)) found in {file}.", fg=typer.colors.YELLOW)
         raise typer.Exit(1)
-    for skill in roots:
-        typer.secho(f"▶ running {skill.name!r}", fg=typer.colors.CYAN, bold=True)
-        ctx = skill.run(**seed)
-        if ctx.blackboard:
-            # P42: displayed state is redacted; the run itself still sees raw values.
-            typer.echo(f"  blackboard: {_redacted(dict(ctx.blackboard))}")
-        for w in ctx.blackboard.clobbers():
-            typer.secho(f"  ⚠ {w.key!r} overwritten by {w.writer} (was set by another node)",
-                        fg=typer.colors.YELLOW)
+    with ExitStack() as stack:
+        if atif_events is not None:
+            from jdsl.trace.redaction import Redactor
+            from jdsl_harness.atif import AtifEventWriter
+
+            try:
+                writer = stack.enter_context(AtifEventWriter(atif_events, redactor=Redactor()))
+            except OSError as exc:
+                raise typer.BadParameter(str(exc), param_hint="--atif-events") from exc
+            seed.update(trace_sink=writer, capture_id="cap_" + uuid4().hex)
+        for index, skill in enumerate(roots, 1):
+            typer.secho(f"▶ running {skill.name!r}", fg=typer.colors.CYAN, bold=True)
+            if atif_events is not None:
+                seed["episode_id"] = f"ep_{index}"
+            ctx = skill.run(**seed)
+            if ctx.blackboard:
+                # P42: displayed state is redacted; the run itself still sees raw values.
+                typer.echo(f"  blackboard: {_redacted(dict(ctx.blackboard))}")
+            for w in ctx.blackboard.clobbers():
+                typer.secho(f"  ⚠ {w.key!r} overwritten by {w.writer} (was set by another node)",
+                            fg=typer.colors.YELLOW)
 
 
 @app.command("show")
@@ -316,17 +334,68 @@ def capture_list() -> None:
 @capture_app.command("import")
 def capture_import(
     file: Path = typer.Argument(..., exists=True, readable=True,
-                                help="JSONL file: one episode per line {episode_id, steps:[...], outcome}."),
-    capture_id: str = typer.Option(..., "-c", "--capture", help="Capture id to import into."),
+                                help="Native episode JSONL, ATIF v2 events or trajectories, or ATIF v1 JSON."),
+    capture_id: str = typer.Option(None, "-c", "--capture", help="Capture ID. ATIF defaults to a fresh ID."),
+    input_format: str = typer.Option("auto", "--format", help="auto, atif, codex, claude-code or jsonl."),
 ) -> None:
     """Import foreign agent logs into a capture (Tier C)."""
     from jdsl_harness.adapters.import_jsonl import import_records_file
+    from jdsl_harness.atif import import_atif, looks_like_atif
     from jdsl_harness.store import HarnessStore
+    if input_format not in {"auto", "atif", "codex", "claude-code", "jsonl"}:
+        raise typer.BadParameter("expected auto, atif, codex, claude-code or jsonl", param_hint="--format")
     store = HarnessStore(_store_root())
+    if input_format == "auto":
+        input_format = "atif" if looks_like_atif(file) else "jsonl"
+    if input_format != "jsonl":
+        try:
+            cid = import_atif(store, file, capture_id=capture_id, source_format=input_format)
+        except (OSError, ValueError) as exc:
+            raise typer.BadParameter(str(exc)) from exc
+        typer.echo(f"Imported ATIF into {cid}.")
+        return
+    if not capture_id:
+        raise typer.BadParameter("native JSONL import requires --capture")
     events = import_records_file(file, capture_id=capture_id)
     for event in events:
         store.ingest(event)
     typer.secho(f"imported {len(events)} events into {capture_id}.", fg=typer.colors.GREEN)
+
+
+@capture_app.command("export")
+def capture_export(
+    capture_id: str = typer.Argument(..., help="Stored capture ID."),
+    output: Path = typer.Option(..., "-o", "--output", help="New .atif.jsonl or .atif-e.jsonl file."),
+    document_type: str = typer.Option(None, "--format", help="events or trajectories. Defaults to the suffix."),
+) -> None:
+    """Export a stored capture to ATIF v2. Existing files are preserved."""
+    from jdsl_harness.atif import export_atif
+    from jdsl_harness.store import HarnessStore
+
+    try:
+        export_atif(HarnessStore(_store_root()), capture_id, output, document_type=document_type)
+    except FileExistsError as exc:
+        raise typer.BadParameter(f"output already exists: {output}") from exc
+    except (ValueError, OSError) as exc:
+        raise typer.BadParameter(str(exc)) from exc
+    typer.echo(f"Exported {capture_id} to {output}.")
+
+
+@capture_app.command("consolidate")
+def capture_consolidate(
+    file: Path = typer.Argument(..., exists=True, readable=True, help="ATIF event stream or trajectory."),
+    output: Path = typer.Option(..., "-o", "--output", help="New .atif.jsonl file."),
+) -> None:
+    """Consolidate ATIF events or upgrade ATIF v1 JSON without importing into the store."""
+    from jdsl_harness.atif import consolidate_atif
+
+    try:
+        consolidate_atif(file, output)
+    except FileExistsError as exc:
+        raise typer.BadParameter(f"output already exists: {output}") from exc
+    except (ValueError, OSError) as exc:
+        raise typer.BadParameter(str(exc)) from exc
+    typer.echo(f"Consolidated ATIF into {output}.")
 
 
 @capture_app.command("inspect")
@@ -416,20 +485,33 @@ def compile_cmd(
 def harness_serve(
     host: str = typer.Option("127.0.0.1", help="Bind host (loopback by default)."),
     port: int = typer.Option(8848, help="Ingest port."),
+    atif_events: Path = typer.Option(None, "--atif-events", help="Mirror new events to a fresh .atif-e.jsonl file."),
+    resume_atif: bool = typer.Option(False, "--resume-atif", help="Append to an intact JDSL ATIF event stream."),
 ) -> None:
     """Run the local ingest server (data plane). Ctrl-C to stop."""
+    from contextlib import ExitStack
+
     from jdsl_harness.server import IngestServer
     from jdsl_harness.store import HarnessStore
-    server = IngestServer(HarnessStore(_store_root()), host=host, port=port).start()
-    typer.secho(f"jdsl harness ingest listening on {server.url} (store: {_store_root()})",
-                fg=typer.colors.CYAN)
-    try:
-        import time
-        while True:
-            time.sleep(3600)
-    except KeyboardInterrupt:
-        server.stop()
-        typer.echo("stopped.")
+
+    if resume_atif and atif_events is None:
+        raise typer.BadParameter("requires --atif-events", param_hint="--resume-atif")
+    store = HarnessStore(_store_root())
+    with ExitStack() as stack:
+        if atif_events is not None:
+            try:
+                stack.enter_context(store.stream_atif(atif_events, resume=resume_atif))
+            except (ValueError, OSError) as exc:
+                raise typer.BadParameter(str(exc), param_hint="--atif-events") from exc
+        server = stack.enter_context(IngestServer(store, host=host, port=port))
+        typer.secho(f"jdsl harness ingest listening on {server.url} (store: {_store_root()})",
+                    fg=typer.colors.CYAN)
+        try:
+            import time
+            while True:
+                time.sleep(3600)
+        except KeyboardInterrupt:
+            typer.echo("stopped.")
 
 
 @app.command("tui")
