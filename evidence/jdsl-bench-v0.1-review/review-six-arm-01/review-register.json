@@ -1,0 +1,521 @@
+{
+  "scope": "Internal review packet. Not an authorization.",
+  "signed": false,
+  "live": false,
+  "source": "490c5bbecfe24b92ff042800a25e0e3fb613478f9a1d39f8e20aa46b7b5400f7",
+  "patch": "dbd69560d76b4e37f98a4051495380e250f2e6a8abac60e055950ce4dcfe6903",
+  "items": [
+    {
+      "id": "UD01",
+      "topic": "What information is in a training instance and exactly how many episodes/traces does each contribute? What recursion/cross-family generalization depth is defensible?",
+      "requested_review": "Design reviewer",
+      "proposed_action": "Freeze episode counts, families, refusal and recovery exposure and a no-repair rule. Retain all three ten-root A8 rejections.",
+      "independent_reviewer": null,
+      "disposition": null,
+      "justification": null,
+      "claim_limits": null,
+      "proof_digest": null
+    },
+    {
+      "id": "UD02",
+      "topic": "Specify complete request/response JSON Schemas, page size, error/uncertain/affected-effect types, handles, version/idempotency updates, public bootstrap sources, mutable-state constraints, terminal dispositions, and every unsupported call.",
+      "requested_review": "Domain leads",
+      "proposed_action": "Specify per-tool input and output types, page ordering, fault identity, refusal evidence and terminal states. Resolve reversed S01 calibration.",
+      "independent_reviewer": null,
+      "disposition": null,
+      "justification": null,
+      "claim_limits": null,
+      "proof_digest": null
+    },
+    {
+      "id": "UD03",
+      "topic": "How many independent residuals, zero-residual controls and selected vs tie/abstain cases should exist, and which labels are deterministically derived?",
+      "requested_review": "Label reviewer",
+      "proposed_action": "Enumerate legitimate residuals and zero-residual examples. Separate FX, lookup and arithmetic from semantic choices.",
+      "independent_reviewer": null,
+      "disposition": null,
+      "justification": null,
+      "claim_limits": null,
+      "proof_digest": null
+    },
+    {
+      "id": "UD04",
+      "topic": "What exact common operation/model/effect/tool/wall/time/context/token ceilings, retry limits, output budgets, and path-length target govern all arms? Do dispatched validation/negative/uncertain calls count, and what do bounded batch calls conceal?",
+      "requested_review": "Budget owner",
+      "proposed_action": "Measure context and output ceilings and agree on counts for faults, retries, calls and effects across all arms.",
+      "independent_reviewer": null,
+      "disposition": null,
+      "justification": null,
+      "claim_limits": null,
+      "proof_digest": null
+    },
+    {
+      "id": "UD05",
+      "topic": "What exact financial/accounting and scientific policies/reference algorithms and tolerances are independently correct?",
+      "requested_review": "Independent accountants and scientists",
+      "proposed_action": "Approve rounding, FX dates, cutoff, rank, calibration, convergence and bound tolerances. Reimplement reference calculations separately.",
+      "independent_reviewer": null,
+      "disposition": null,
+      "justification": null,
+      "claim_limits": null,
+      "proof_digest": null
+    },
+    {
+      "id": "UD06",
+      "topic": "Who independently authors labels/checkers/A4 and controls private roots/held-out bytes? Is this public-development exploratory or genuinely blind? How can economics avoid non-blind amortization?",
+      "requested_review": "External owner",
+      "proposed_action": "Name the custodian, independent checker and A4 authors. Freeze access boundaries before producing any private roots.",
+      "independent_reviewer": null,
+      "disposition": null,
+      "justification": null,
+      "claim_limits": null,
+      "proof_digest": null
+    },
+    {
+      "id": "UD07",
+      "topic": "How will the runner adapt generic tool schemas, operation result references, mutable host state, structured terminal dispositions and checker APIs without stripping information or silently dispatching inference?",
+      "requested_review": "Harness reviewer",
+      "proposed_action": "Trace each tool and residual through a real adapter. Scripted driver equivalence and identical A1/A2/A5 traces cannot demonstrate this.",
+      "independent_reviewer": null,
+      "disposition": null,
+      "justification": null,
+      "claim_limits": null,
+      "proof_digest": null
+    },
+    {
+      "id": "UD08",
+      "topic": "What artifact freezes, repair policy, external A5 launcher/transport and crash recovery count as one experiment revision?",
+      "requested_review": "Isolation reviewer",
+      "proposed_action": "Verify A5 launcher, transport, broker, policy and artifact hashes. Demonstrate a denied effect and interruption without repair.",
+      "independent_reviewer": null,
+      "disposition": null,
+      "justification": null,
+      "claim_limits": null,
+      "proof_digest": null
+    },
+    {
+      "id": "UD09",
+      "topic": "How should missing measurement, authoring-time modeling and long-run maintenance economics be interpreted?",
+      "requested_review": "Economics reviewer",
+      "proposed_action": "Specify construction, execution and maintenance accounting, attempts, unknowns and the reuse horizon in advance.",
+      "independent_reviewer": null,
+      "disposition": null,
+      "justification": null,
+      "claim_limits": null,
+      "proof_digest": null
+    },
+    {
+      "id": "UD10",
+      "topic": "What is the primary comparison, uncertainty report and scope claim?",
+      "requested_review": "Statistics reviewer",
+      "proposed_action": "Lock the primary endpoint, paired independent roots, family weights, missingness policy, intervals and claim limits.",
+      "independent_reviewer": null,
+      "disposition": null,
+      "justification": null,
+      "claim_limits": null,
+      "proof_digest": null
+    },
+    {
+      "id": "AS01",
+      "topic": "Synthetic records, documents and physical measurements are internally consistent, realistically complex and sufficient for the research question.",
+      "requested_review": "Domain leads",
+      "proposed_action": "Assess realism of two-record worlds, exact quadratic and decay fixtures, ambiguity, conflicts and ledger policies.",
+      "independent_reviewer": null,
+      "disposition": null,
+      "justification": null,
+      "claim_limits": null,
+      "proof_digest": null
+    },
+    {
+      "id": "AS02",
+      "topic": "The world and reference paths can be executed legitimately under shared budgets, no hidden obligation exists, and all annotated branches have at least one valid realization.",
+      "requested_review": "Checker reviewer",
+      "proposed_action": "Reproduce annotated paths, including short refusals and reordered work. Challenge the rejected reversed S01 calibration.",
+      "independent_reviewer": null,
+      "disposition": null,
+      "justification": null,
+      "claim_limits": null,
+      "proof_digest": null
+    },
+    {
+      "id": "AS03",
+      "topic": "Data lookups, observed candidate sets, aliases and descriptive requests contain the evidence needed to determine every selection without guessing or seeing hidden state.",
+      "requested_review": "Domain leads",
+      "proposed_action": "Demonstrate deterministic resolution or justified abstention from visible fields on counterfactual pairs.",
+      "independent_reviewer": null,
+      "disposition": null,
+      "justification": null,
+      "claim_limits": null,
+      "proof_digest": null
+    },
+    {
+      "id": "AS04",
+      "topic": "Structural annotation semantics and outcome checking are independent of the compiler, teacher and runner; their episode captures faithfully express required loops, alternatives, references and recovery without over-constraining implementation.",
+      "requested_review": "Checker reviewer",
+      "proposed_action": "Review separate reference implementations, structural checks and mutation sensitivity. Treat this packet as internal evidence.",
+      "independent_reviewer": null,
+      "disposition": null,
+      "justification": null,
+      "claim_limits": null,
+      "proof_digest": null
+    },
+    {
+      "id": "AS05",
+      "topic": "Deterministic/reference calculations return meaningful, host-auditable numeric values and do not conceal answer keys behind tool names or requests.",
+      "requested_review": "Domain leads",
+      "proposed_action": "Show tools implement general calculations without exposing answers or inducing artificial work.",
+      "independent_reviewer": null,
+      "disposition": null,
+      "justification": null,
+      "claim_limits": null,
+      "proof_digest": null
+    },
+    {
+      "id": "AS06",
+      "topic": "Training and held-out worlds have sufficient variation, no shared root/lineage, IDs are semantically arbitrary, and shared policies in allowed common contracts do not reveal per-case solutions.",
+      "requested_review": "Data custodian",
+      "proposed_action": "Decouple root IDs, dates, profiles and sample factors from outcomes. Audit both lineage and distribution.",
+      "independent_reviewer": null,
+      "disposition": null,
+      "justification": null,
+      "claim_limits": null,
+      "proof_digest": null
+    },
+    {
+      "id": "AS07",
+      "topic": "Residual decisions really are required and their interfaces are fair: no structured workflow can replace them by an exact join supplied in the same input, and A0/A1 can express every needed candidate selection.",
+      "requested_review": "Residual reviewer",
+      "proposed_action": "Require a justified semantic task for every model decision and genuine zero-residual cases.",
+      "independent_reviewer": null,
+      "disposition": null,
+      "justification": null,
+      "claim_limits": null,
+      "proof_digest": null
+    },
+    {
+      "id": "AS08",
+      "topic": "All arms have the same tools, authority, state, errors, budgets, seeds/cases, environment capture semantics, final checker and access to legitimate information, modulo arm representation.",
+      "requested_review": "Harness reviewer",
+      "proposed_action": "Demonstrate equal state, tools, failure schedules, authority and budgets for all six genuine routes.",
+      "independent_reviewer": null,
+      "disposition": null,
+      "justification": null,
+      "claim_limits": null,
+      "proof_digest": null
+    },
+    {
+      "id": "AS09",
+      "topic": "A8 really is only the unchanged existing compiler; A5 really runs its generated Python; A2 really receives only its frozen procedure; A4 is independent and unmodified.",
+      "requested_review": "Harness reviewer",
+      "proposed_action": "Supply independently generated A4 and A5, actual A2 delivery and real A0/A1 routing. Retain construction errors.",
+      "independent_reviewer": null,
+      "disposition": null,
+      "justification": null,
+      "claim_limits": null,
+      "proof_digest": null
+    },
+    {
+      "id": "AS10",
+      "topic": "Ordinal selection, numerical tolerance and ambiguous semantic labels are objective enough to define persistent independent correctness without evaluator-model adjudication.",
+      "requested_review": "Domain leads",
+      "proposed_action": "Agree on numerical equivalence and ambiguity adjudication before any held-out results.",
+      "independent_reviewer": null,
+      "disposition": null,
+      "justification": null,
+      "claim_limits": null,
+      "proof_digest": null
+    },
+    {
+      "id": "AS11",
+      "topic": "External seeds, tokenizer identity/revision, pricebook, provider revisions, Python/BLAS/library/randomness, container resources and inference log remain reproducible across the whole experiment.",
+      "requested_review": "Provider owner",
+      "proposed_action": "Pin the full environment, provider, tokenizer, billing terms, context and retry behavior.",
+      "independent_reviewer": null,
+      "disposition": null,
+      "justification": null,
+      "claim_limits": null,
+      "proof_digest": null
+    },
+    {
+      "id": "AS12",
+      "topic": "Twenty held-out instances/family can produce useful pilot/exploratory observations about longer workflows, but not universal rankings or independent-effect estimates for five condition subclasses.",
+      "requested_review": "Statistics reviewer",
+      "proposed_action": "Limit conclusions from twenty roots per family to exploratory observations unless a larger design is approved.",
+      "independent_reviewer": null,
+      "disposition": null,
+      "justification": null,
+      "claim_limits": null,
+      "proof_digest": null
+    },
+    {
+      "id": "B01",
+      "topic": "Only hand-picked successful traces are shown to A2/A4/A5/A8; A0/A1 start with no examples.",
+      "requested_review": "Design reviewer",
+      "proposed_action": "Freeze the same evidence for all constructors. Publish omissions and the information advantage over reactive arms.",
+      "independent_reviewer": null,
+      "disposition": null,
+      "justification": null,
+      "claim_limits": null,
+      "proof_digest": null
+    },
+    {
+      "id": "B02",
+      "topic": "Reference paths/tools phrased as sequential static operations favor compiler output; reactive planner contends with artificial operation limit.",
+      "requested_review": "Design reviewer",
+      "proposed_action": "Check that legitimate reactive orders and abstentions pass independently of reference call order.",
+      "independent_reviewer": null,
+      "disposition": null,
+      "justification": null,
+      "claim_limits": null,
+      "proof_digest": null
+    },
+    {
+      "id": "B03",
+      "topic": "Every case padded to 10\u201330 via pagination/validation/candidate-count tweaks.",
+      "requested_review": "Domain leads",
+      "proposed_action": "Justify each operation and the short S03/S05 refusals. Preserve actual 3 and 8 call lengths.",
+      "independent_reviewer": null,
+      "disposition": null,
+      "justification": null,
+      "claim_limits": null,
+      "proof_digest": null
+    },
+    {
+      "id": "B04",
+      "topic": "Residual label occupied by correct candidate in first/last/fixed position, numeric ID encoding, descriptive cue or matching hidden metadata.",
+      "requested_review": "Data custodian",
+      "proposed_action": "Blind identifier encoding and audit counterbalanced permutations. Date, document token and decay factor predicted all five examined branches.",
+      "independent_reviewer": null,
+      "disposition": null,
+      "justification": null,
+      "claim_limits": null,
+      "proof_digest": null
+    },
+    {
+      "id": "B05",
+      "topic": "Ambiguity labels favor refusal or all cases permit refusal.",
+      "requested_review": "Mutation reviewer",
+      "proposed_action": "Require both supported refusals and resolvable controls for every ambiguity category.",
+      "independent_reviewer": null,
+      "disposition": null,
+      "justification": null,
+      "claim_limits": null,
+      "proof_digest": null
+    },
+    {
+      "id": "B06",
+      "topic": "Hidden outcome labels, checker code or failure messages are visible through tool output, public artifacts, rows/resume, logs, teacher prompt or coding agent context.",
+      "requested_review": "Data custodian",
+      "proposed_action": "Screen bootstrap and tool payloads for hidden labels, future faults and seed exposure. Test isolated access to references.",
+      "independent_reviewer": null,
+      "disposition": null,
+      "justification": null,
+      "claim_limits": null,
+      "proof_digest": null
+    },
+    {
+      "id": "B07",
+      "topic": "Near-duplicate records/document roots/physical datasets/policies/fault cursors across seeds or same pretraining/provider seen corpus.",
+      "requested_review": "Data custodian",
+      "proposed_action": "Check source lineage, normalized duplicates and near copies, including common generators and fault schedules.",
+      "independent_reviewer": null,
+      "disposition": null,
+      "justification": null,
+      "claim_limits": null,
+      "proof_digest": null
+    },
+    {
+      "id": "B08",
+      "topic": "\u201cIndependent\u201d checker reuses teacher, A8 compiler, reference trace or same numerical routine/tool result as ground truth.",
+      "requested_review": "Checker reviewer",
+      "proposed_action": "Use separate authors and separately implemented arithmetic and dynamics. Reject boolean substitutions in final numeric state.",
+      "independent_reviewer": null,
+      "disposition": null,
+      "justification": null,
+      "claim_limits": null,
+      "proof_digest": null
+    },
+    {
+      "id": "B09",
+      "topic": "Finance rounding/cutoff/FX or scientific tolerance chosen after outputs seen; problematic convergence cases pruned.",
+      "requested_review": "Domain leads",
+      "proposed_action": "Freeze tolerances, uncertainty lineage and accounting policy before exposing any results. Record attempted alternatives.",
+      "independent_reviewer": null,
+      "disposition": null,
+      "justification": null,
+      "claim_limits": null,
+      "proof_digest": null
+    },
+    {
+      "id": "B10",
+      "topic": "Per-arm budgets/timeouts/truncation/test parallelization capture size/latency not task competence, or re-running best arm until pass.",
+      "requested_review": "Budget owner",
+      "proposed_action": "Predeclare and measure shared limits, latency, retries and truncation with no arm-specific hidden allowance.",
+      "independent_reviewer": null,
+      "disposition": null,
+      "justification": null,
+      "claim_limits": null,
+      "proof_digest": null
+    },
+    {
+      "id": "B11",
+      "topic": "A0 frontier semantics vs A1/A2/etc small-model semantics confound representation, provider/reasoning and policy.",
+      "requested_review": "Provider owner",
+      "proposed_action": "Declare model roles and confounding from model capabilities. Pin teacher and reactive settings separately.",
+      "independent_reviewer": null,
+      "disposition": null,
+      "justification": null,
+      "claim_limits": null,
+      "proof_digest": null
+    },
+    {
+      "id": "B12",
+      "topic": "Provider settings, model IDs/revisions/tokenizer counters, output schemas or SDK retries change during run.",
+      "requested_review": "Provider owner",
+      "proposed_action": "Bind provider and tokenizer revisions, SDK retries and output schemas to signed inputs.",
+      "independent_reviewer": null,
+      "disposition": null,
+      "justification": null,
+      "claim_limits": null,
+      "proof_digest": null
+    },
+    {
+      "id": "B13",
+      "topic": "A4 human author has more expertise/context than teacher/compiler or original data creator wrote all arms; effort is selectively ignored.",
+      "requested_review": "Independent A4 reviewer",
+      "proposed_action": "Check the A4 author's independence, training-only access, authorship record and frozen bytes.",
+      "independent_reviewer": null,
+      "disposition": null,
+      "justification": null,
+      "claim_limits": null,
+      "proof_digest": null
+    },
+    {
+      "id": "B14",
+      "topic": "Changes after held-out failures, dropped failures/unconfigured arms, selected family or best repeat; original A8 denied failures removed.",
+      "requested_review": "External owner",
+      "proposed_action": "Keep every planned row. Prohibit hidden rebuilds and selectively removing difficult inputs or failures.",
+      "independent_reviewer": null,
+      "disposition": null,
+      "justification": null,
+      "claim_limits": null,
+      "proof_digest": null
+    },
+    {
+      "id": "B15",
+      "topic": "A8-first ledger checks, reference traces from compiler A8, named baseline winner, publishing only positive outcomes.",
+      "requested_review": "Statistics reviewer",
+      "proposed_action": "Apply outcome and cost rules symmetrically to all arms. Preserve unfavorable results.",
+      "independent_reviewer": null,
+      "disposition": null,
+      "justification": null,
+      "claim_limits": null,
+      "proof_digest": null
+    },
+    {
+      "id": "B16",
+      "topic": "Performance pressure in normal `pass^k` means all-repeat result is granted to passes owing to random provider failure or skip; unexecuted rows are excluded.",
+      "requested_review": "Statistics reviewer",
+      "proposed_action": "Freeze repeat count and aggregation. No best-of-repeats selection.",
+      "independent_reviewer": null,
+      "disposition": null,
+      "justification": null,
+      "claim_limits": null,
+      "proof_digest": null
+    },
+    {
+      "id": "B17",
+      "topic": "Statistical compression of four cases per condition across heterogeneous roots and multi-repeat dependence.",
+      "requested_review": "Statistics reviewer",
+      "proposed_action": "Pair comparisons by independent root and report condition and family denominators.",
+      "independent_reviewer": null,
+      "disposition": null,
+      "justification": null,
+      "claim_limits": null,
+      "proof_digest": null
+    },
+    {
+      "id": "B18",
+      "topic": "Tinker planning catalog configuration `pricing_checked: true` and placeholders read as verified costs/token limits.",
+      "requested_review": "Billing owner",
+      "proposed_action": "Verify actual account prices and exposure limits separately from prior pilot assumptions.",
+      "independent_reviewer": null,
+      "disposition": null,
+      "justification": null,
+      "claim_limits": null,
+      "proof_digest": null
+    },
+    {
+      "id": "B19",
+      "topic": "Generic W0\u2013WN checker inability to accept arbitrary state or residual input supplies false failure; adapter loses error payload and field types.",
+      "requested_review": "Harness reviewer",
+      "proposed_action": "Confirm per-family state and residual contracts. Test state and trace mutations against raw checkers and sealed storage separately.",
+      "independent_reviewer": null,
+      "disposition": null,
+      "justification": null,
+      "claim_limits": null,
+      "proof_digest": null
+    },
+    {
+      "id": "B20",
+      "topic": "AppWorld or W0\u2013WN evidence conflated with newly proposed workflow outcome or synthetic fixtures branded external.",
+      "requested_review": "Communications reviewer",
+      "proposed_action": "Label development, live and external tasks separately. Publish no inference or cost claims from scripts.",
+      "independent_reviewer": null,
+      "disposition": null,
+      "justification": null,
+      "claim_limits": null,
+      "proof_digest": null
+    }
+  ],
+  "final_signoff": [
+    {
+      "condition": "The workflow schemas and required traces are feasible, realistic and do not use unknown host state as a hidden shortcut.",
+      "reviewer": null,
+      "decision": null,
+      "evidence": null
+    },
+    {
+      "condition": "Residual interfaces and labels have genuine observable evidence and include zero-residual/appropriate-abstention controls.",
+      "reviewer": null,
+      "decision": null,
+      "evidence": null
+    },
+    {
+      "condition": "All expected execution paths, alternatives, retry/uncertain-effect states and legitimate terminal dispositions are bounded and testable.",
+      "reviewer": null,
+      "decision": null,
+      "evidence": null
+    },
+    {
+      "condition": "Independent accounting/numerical references, tolerances, rationale and checker-mutant results are frozen before reading any held-out model outcome.",
+      "reviewer": null,
+      "decision": null,
+      "evidence": null
+    },
+    {
+      "condition": "The complete public smoke corpus demonstrates 10\u201330 required operations for every substantive annotated route and exact actual counts for each declared minimal early-refusal branch, or states a reviewed revision; all derived counts are retained. Six-arm compatibility has been proven without altering semantics.",
+      "reviewer": null,
+      "decision": null,
+      "evidence": null
+    },
+    {
+      "condition": "A named external owner controls holdout/privacy/provenance and all leakage checks pass; no data has been seen that must remain blind.",
+      "reviewer": null,
+      "decision": null,
+      "evidence": null
+    },
+    {
+      "condition": "Existing capabilities and context do not secretly supply reference answers and all arm artifacts are independently constructed/frozen before evaluation.",
+      "reviewer": null,
+      "decision": null,
+      "evidence": null
+    },
+    {
+      "condition": "No paid request is made until full workflow-specific provider identity, tokenizer/counters, actual prices, A5 boundary, finite grid ledger and exact HMAC authorization exist independently of the current $49.75 pilot.",
+      "reviewer": null,
+      "decision": null,
+      "evidence": null
+    }
+  ]
+}

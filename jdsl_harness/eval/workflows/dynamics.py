@@ -138,19 +138,105 @@ def verify(policy, call, method="ratio"):
     return call("publish")
 
 
-def check_dynamics(host):
-    if not host.replay():
+def _decision_evidence(host):
+    """Return the observations available before the sole decision, or None for an invalid prefix."""
+    decisions = [i for i, row in enumerate(host.audit) if row["name"] in {"stage_result", "mark_unverifiable"}]
+    publications = [i for i, row in enumerate(host.audit) if row["name"] == "publish"]
+    if len(decisions) != 1 or len(publications) != 1 or decisions[0] >= publications[0]:
+        return None
+    rows = host.audit[: decisions[0]]
+    eligible = [p["id"] for p in host.profiles if p["valid"] and p["unit"] == "g"]
+    profiles_seen = False
+    pages = {}
+    calibrated = 0
+    rank = None
+    for row in rows:
+        name, key = row["name"], row["key"]
+        if name == "list_profiles":
+            profiles_seen = True
+        elif name == "get_dataset":
+            if type(key) is not int or key not in (0, 1) or key in pages:
+                return None
+            pages[key] = row["result"]
+        elif name == "calibrate":
+            if not profiles_seen or eligible != [key] or calibrated not in pages:
+                return None
+            if row["value"] != pages[calibrated]:
+                return None
+            calibrated += 1
+        elif name == "validate":
+            if calibrated != 2:
+                return None
+            rank = row["result"]
+        elif name == "fit_model" and (rank is None or rank < 2):
+            return None
+    if not profiles_seen or (len(eligible) == 1 and rank is None):
+        return None
+    # A decision seals the analysis. Do not let late work bypass the retry and page bounds.
+    if any(r["name"] not in {"list_profiles", "publish"} for r in host.audit[decisions[0] + 1 :]):
+        return None
+    return rows
+
+
+def _fit_evidence(rows, reason, tol):
+    """Bind diagnostics to each fit, allowing independent checks in either order."""
+    starts = [i for i, r in enumerate(rows) if r["name"] == "fit_model"]
+    if reason in ("profile", "rank"):
+        return not starts and not any(r["name"] in {"estimate_uncertainty", "solve_dynamics"} for r in rows)
+    if not starts or len(starts) > 2:
         return False
-    calls = [r["name"] for r in host.audit]
-    if "validate" in calls:
-        pages = [r for r in host.audit if r["name"] == "get_dataset"]
-        calibrated = [r for r in host.audit if r["name"] == "calibrate"]
-        if sorted(r["key"] for r in pages) != [0, 1] or len(calibrated) != 2:
+    if any(r["name"] == "estimate_uncertainty" for r in rows[: starts[0]]):
+        return False
+    for attempt, start in enumerate(starts):
+        last = attempt == len(starts) - 1
+        group = rows[start:] if last else rows[start : starts[attempt + 1]]
+        residuals = [
+            (i, r["result"]) for i, r in enumerate(group) if r["name"] == "compute_residuals" and r["key"] == "fit"
+        ]
+        if len(residuals) != 1:
             return False
-        for index, row in enumerate(calibrated):
-            page = next(p for p in pages if p["key"] == index)
-            if page["result"] != row["value"] or host.audit.index(page) >= host.audit.index(row):
+        i, residual = residuals[0]
+        if not last or reason == "fit":
+            if residual <= tol or any(
+                r["name"] in {"solve_dynamics", "integrate", "estimate_uncertainty"} for r in group
+            ):
                 return False
+            continue
+        if residual > tol:
+            return False
+        if not any(r["name"] == "check_invariants" and r["result"] is (reason != "domain") for r in group):
+            return False
+        estimates = [(j, r) for j, r in enumerate(group) if r["name"] == "estimate_uncertainty"]
+        if any(j <= i or r["value"] != residual or isinstance(r["value"], bool) for j, r in estimates):
+            return False
+    return True
+
+
+def _solution_evidence(rows, rate, reason, tol):
+    solves = [r for r in rows if r["name"] == "solve_dynamics"]
+    integrals = [r for r in rows if r["name"] == "integrate"]
+    if reason in {"profile", "rank", "fit", "domain"}:
+        return not solves and not integrals
+    if rate:
+        mass = [r for r in rows if r["name"] == "compute_residuals" and r["key"] == "mass"]
+        return not solves and len(integrals) == len(mass) == 1 and mass[0]["result"] <= tol
+    if integrals or not 1 <= len(solves) <= 2:
+        return False
+    if len(solves) == 2 and solves[0]["result"] != "interrupted":
+        return False
+    if solves[-1]["result"] == "interrupted":
+        return False
+    last = max(i for i, r in enumerate(rows) if r["name"] == "solve_dynamics")
+    return any(r["name"] == "check_convergence" and r["result"] is (reason != "solver") for r in rows[last + 1 :])
+
+
+def check_dynamics(host):
+    if not host.replay() or len(host.effects) != 1:
+        return False
+    rows = _decision_evidence(host)
+    if rows is None:
+        return False
+    calls = [r["name"] for r in rows]
     if calls.count("compute_residuals") != calls.count("fit_model") + calls.count("integrate"):
         return False
     e = host.effects[0]
@@ -175,7 +261,10 @@ def check_dynamics(host):
             elif host.condition == 4 and host.root % 3 == 2:
                 required += ["get_operation", "check_convergence", "check_invariants"]
                 reason = "solver"
-    if not set(required) <= set(calls) or calls.count("fit_model") > 2 or calls.count("solve_dynamics") > 2:
+    tol = host.request["tolerance"]
+    if not set(required) <= set(calls) or not _fit_evidence(rows, reason, tol):
+        return False
+    if not _solution_evidence(rows, host.condition == 1, reason, tol):
         return False
     if reason:
         return e == dict(tool="mark_unverifiable", reason=reason, value=None)
@@ -194,5 +283,14 @@ def check_dynamics(host):
         truth = amplitude * ((2 * Fraction(samples[1]["raw"]) + 1) / amplitude) ** 4
         if "check_convergence" not in calls or host.condition == 4 and "get_operation" not in calls:
             return False
-    tol = host.request["tolerance"]
-    return abs(e["value"]["estimate"] - truth) <= tol and tol <= e["value"]["bound"] <= 2 * tol
+    value = e["value"]
+    if not isinstance(value, dict) or set(value) != {"estimate", "bound"}:
+        return False
+    if not all(type(v) in (int, float, Fraction) for v in value.values()):
+        return False
+    uncertainty = next(r for r in reversed(rows) if r["name"] == "estimate_uncertainty")
+    return (
+        value["bound"] == uncertainty["result"]
+        and abs(value["estimate"] - truth) <= tol
+        and tol <= value["bound"] <= 2 * tol
+    )

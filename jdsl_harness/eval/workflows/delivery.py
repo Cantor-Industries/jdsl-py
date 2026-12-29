@@ -132,31 +132,78 @@ def process(request, call):
     return call("commit")
 
 
+def _expected_write(host, key, version):
+    src = host.sources[key]
+    options = [
+        c["registry_record_id"]
+        for c in host.maps[key, version]
+        if c["start"] <= src["date"] < c["end"] and all(word in c["terms"] for word in host.request[key].split())
+    ]
+    target = (
+        "conflict"
+        if src["conflict"]
+        else ("expired" if not options else "mapping_ambiguous" if len(options) > 1 else options[0])
+    )
+    delta = src["quantity"] - host.registry[target] if target in host.registry else None
+    return dict(
+        key=key,
+        version=version,
+        target=target,
+        delta=delta,
+        tool="stage_match" if delta is not None else "stage_exception",
+    )
+
+
 def check_delivery(host):
     if not host.audit or host.audit[0]["name"] != "list_batches":
         return False
     replay = Delivery(host.condition, host.root)
     replay.request = host.request
     seen = set()
+    targets = set()
     for row in host.audit:
         name, key, value = row["name"], row["key"], row["value"]
+        version = replay.version
+        if not isinstance(key, str):
+            return False
+        if name == "fetch_records" and value is not None and ("fetch_records", key, None) not in seen:
+            return False
+        if name == "get_crosswalk" and (
+            type(value) is not int or value != version or ("get_manifest", key, version) not in seen
+        ):
+            return False
+        if name == "get_record" and not any(rev == version and target == key for _, rev, target in targets):
+            return False
+        if name == "compute_field_difference" and (not isinstance(value, str) or (key, version, value) not in targets):
+            return False
         try:
             replay.call(name, key, value)
         except (KeyError, ValueError, TypeError):
             return False
         if row != replay.audit[-1]:
             return False
+        if name == "get_crosswalk":
+            targets.update((key, version, item["registry_record_id"]) for item in row["result"])
         if (
             name == "normalize_record"
             and not {("fetch_records", key, None), ("fetch_records", key, key + "-next")} <= seen
         ):
             return False
         if name.startswith("stage_"):
-            if ("normalize_record", key, host.sources[key]["quantity"]) not in seen:
+            if key not in replay.sources or not isinstance(value, dict):
+                return False
+            # Check the attempted payload against the revision that the actor saw.
+            # A conflict or absent write must not erase an invalid earlier attempt.
+            expected = _expected_write(replay, key, version)
+            if set(value) != {"version", "target", "delta"} or dict(key=key, tool=name, **value) != expected:
+                return False
+            if type(value["version"]) is not int or type(value["delta"]) is not type(expected["delta"]):
+                return False
+            if ("normalize_record", key, replay.sources[key]["quantity"]) not in seen:
                 return False
             if ("fetch_records", key, None) not in seen or ("get_manifest", key, value["version"]) not in seen:
                 return False
-            if not host.sources[key]["conflict"] and ("get_crosswalk", key, value["version"]) not in seen:
+            if not replay.sources[key]["conflict"] and ("get_crosswalk", key, value["version"]) not in seen:
                 return False
             if name == "stage_match" and (
                 ("get_record", value["target"], None) not in seen
@@ -164,29 +211,13 @@ def check_delivery(host):
             ):
                 return False
         elif row["result"] != "timeout":
+            if value is not None and type(value) not in (int, str):
+                return False
             seen.add((name, key, row["result"] if name == "get_manifest" else value))
     if not replay.closed or not host.closed or replay.effects != host.effects:
         return False
-    for effect in host.effects:
-        k = effect["key"]
-        src = host.sources[k]
-        options = [
-            c["registry_record_id"]
-            for c in host.maps[k, replay.version]
-            if c["start"] <= src["date"] < c["end"] and all(word in c["terms"] for word in host.request[k].split())
-        ]
-        target = (
-            "conflict"
-            if src["conflict"]
-            else ("expired" if not options else "mapping_ambiguous" if len(options) > 1 else options[0])
-        )
-        delta = src["quantity"] - host.registry[target] if target in host.registry else None
-        if effect != dict(
-            key=k,
-            version=replay.version,
-            target=target,
-            delta=delta,
-            tool="stage_match" if delta is not None else "stage_exception",
-        ):
-            return False
-    return True
+    return (
+        host.version == replay.version
+        and host.pending is None
+        and all(e == _expected_write(replay, e["key"], replay.version) for e in host.effects)
+    )

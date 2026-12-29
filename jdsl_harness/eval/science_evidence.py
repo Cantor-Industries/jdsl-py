@@ -198,12 +198,12 @@ def freeze(out):
     print("Manifest", public.digest(manifest), conflicts)
 
 
-def evidence(folder, examples):
+def evidence(folder, examples, *, path_key=None):
     paths = {}
     records = []
     for c, e, t in examples:
         calls = t["trace"]
-        signature = public.encode([[r["name"] for r in calls], calls[-2]["key"]])
+        signature = path_key(calls) if path_key else public.encode([[r["name"] for r in calls], calls[-2]["key"]])
         paths.setdefault(signature, []).append(c.name)
         records.append(dict(root=c.name, episode=e.episode_id, record=t))
     write(folder / "records.json", records)
@@ -213,11 +213,11 @@ def evidence(folder, examples):
     return paths, ledger
 
 
-def build(folder, examples):
+def build(folder, examples, *, path_key=None):
     from jdsl_harness.eval.execution import freeze_execution
     from jdsl_harness.eval.trace_probe import admit
 
-    paths, ledger = evidence(folder, examples)
+    paths, ledger = evidence(folder, examples, path_key=path_key)
     slot = dict(
         roots=len(examples),
         paths=len(paths),
@@ -252,9 +252,11 @@ def score(folder, manifest, examples, slot, artifact):
     from jdsl_harness.eval.workflows import grid
 
     roots = {r["seed"]: public.Root(**r) for r in manifest["evaluation"]}
-    cases = tuple(ComparisonCase("s01", r.seed, branch=r.name[:3], split="public_evaluation") for r in roots.values())
+    (family,) = {r.family for r in roots.values()}
+    world = family.lower() + "01"
+    cases = tuple(ComparisonCase(world, r.seed, branch=r.name[:3], split="public_evaluation") for r in roots.values())
     # The diagnostic uses an evaluation-only group. The official constructor's 10-root cap stays intact.
-    group = SimpleNamespace(cases=cases, family_id="S", world="s01")
+    group = SimpleNamespace(cases=cases, family_id=family, world=world)
     cand = FamilyCandidates(
         group,
         [e for _, e, _ in examples],

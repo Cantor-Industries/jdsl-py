@@ -2,6 +2,10 @@
 
 import json
 
+_MAX_TRACE_STEPS = 64
+_MAX_BRANCH_EPISODES = 32
+_MAX_TOTAL_STEPS = _MAX_TRACE_STEPS * _MAX_BRANCH_EPISODES
+
 
 def stable(value):
     return json.dumps(value, sort_keys=True, allow_nan=False)
@@ -36,6 +40,10 @@ class Unsupported(ValueError):
     """There is no unique evidence-backed expression."""
 
 
+class AmbiguousOperand(Unsupported):
+    """Several varying producers agree on every observed call."""
+
+
 def fields(path, values):
     yield path, values
     if all(isinstance(v, dict) for v in values):
@@ -60,6 +68,8 @@ def bind(values, sources):
                     matches.append(f"{path}[?{field}={str(flag).lower()}].{attr}")
     if len(matches) == 1:
         return {"ref": matches[0]}
+    if len(matches) > 1 and not single:
+        raise AmbiguousOperand("indistinguishable producer paths: " + ", ".join(sorted(matches)))
     if not matches and all(isinstance(v, dict) and v.keys() == values[0].keys() for v in values):
         return {"object": {k: bind([v[k] for v in values], sources) for k in values[0]}}
     if single and not matches:
@@ -74,8 +84,13 @@ def recover(episodes, name, *, gates=None):
 
     from .staticize import CompiledBehavior
 
-    if not 1 <= len(episodes) <= 32 or any(
-        not e.success or not e.finished or e.decisions or not 1 <= len(e.steps) <= 64 or any(not s.ok for s in e.steps)
+    # Matching columns on a single route is linear in the recorded steps.
+    # Keep the original maximum work while allowing more short observations.
+    if not episodes or sum(len(e.steps) for e in episodes) > _MAX_TOTAL_STEPS:
+        raise Unsupported("outside joint recovery step budget")
+    if any(
+        not e.success or not e.finished or e.decisions or not 1 <= len(e.steps) <= _MAX_TRACE_STEPS
+        or any(not s.ok for s in e.steps)
         for e in episodes
     ):
         raise Unsupported("requires complete successful deterministic traces")
@@ -85,6 +100,8 @@ def recover(episodes, name, *, gates=None):
     for e in episodes:
         shape = tuple(s.logical_tool for s in e.steps)
         groups.setdefault(shape, []).append(e)
+    if len(groups) > 1 and len(episodes) > _MAX_BRANCH_EPISODES:
+        raise Unsupported("outside branch recovery episode budget")
     if len(groups) > 2 or len(episodes) > 1 and any(len(group) < 2 for group in groups.values()):
         raise Unsupported("insufficient repeated branch evidence")
     for group in groups.values():
