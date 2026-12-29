@@ -1,0 +1,10 @@
+{
+  "prior": 230,
+  "new": 60,
+  "prior_by_family": {
+    "D": 62,
+    "F": 62,
+    "S": 106
+  },
+  "duplicate_seed_or_normalized_shape": []
+}

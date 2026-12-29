@@ -1,0 +1,44 @@
+{
+  "deepseek": {
+    "independent_live": {
+      "success_change": 2,
+      "incorrect_effect_change": -5,
+      "fraction_calls_saved": 0.03211009174311927,
+      "fraction_tokens_saved": 0.02054670178414654,
+      "fraction_usd_saved": 0.021491181171877212
+    },
+    "held_fallback_accounting": {
+      "success_change": 1,
+      "incorrect_effect_change": 0,
+      "fraction_calls_saved": 0.06422018348623854,
+      "fraction_tokens_saved": 0.05783075160335104,
+      "fraction_usd_saved": 0.05741902936684834
+    },
+    "paired_success_interval": [
+      -0.03333333333333334,
+      0.1
+    ],
+    "observed_mix_break_even_tasks": 1389
+  },
+  "qwen": {
+    "independent_live": {
+      "success_change": 0,
+      "incorrect_effect_change": 0,
+      "fraction_calls_saved": 0.0,
+      "fraction_tokens_saved": 0.0,
+      "fraction_usd_saved": 0.0
+    },
+    "held_fallback_accounting": {
+      "success_change": 0,
+      "incorrect_effect_change": 0,
+      "fraction_calls_saved": 0.0,
+      "fraction_tokens_saved": 0.0,
+      "fraction_usd_saved": 0.0
+    },
+    "paired_success_interval": [
+      0.0,
+      0.0
+    ],
+    "observed_mix_break_even_tasks": null
+  }
+}
