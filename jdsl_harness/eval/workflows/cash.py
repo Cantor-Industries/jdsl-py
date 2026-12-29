@@ -165,13 +165,35 @@ def settle(policy, call):
 def check_cash(host):
     if not host.audit or host.audit[0]["name"] != "list_documents":
         return False
-    if not host.replay() or host.postings != host.history or not host.committed:
+    if not host.replay() or host.postings != host.history or not host.committed or host.pending is not None:
         return False
+    # A posted duplicate has no stage call. It still needs evidence before commit.
+    required = {"read_document", "get_fx_quote", "list_ledger_entries", "list_statement_lines", "get_posting"}
+    seen = {key: set() for key in host.docs}
+    for i, row in enumerate(host.audit):
+        name, key = row["name"], row["key"]
+        if row.get("result") == "unknown":
+            if not key or i + 1 == len(host.audit):
+                return False
+            status = host.audit[i + 1]
+            if (status["name"], status["key"], status.get("result")) != ("get_operation", key, "committed"):
+                return False
+        if name in required and row.get("result") != "timeout":
+            seen[key].add(name)
+        elif name in {"stage_reconciliation", "reverse_adjustment", "mark_exception"}:
+            if key not in seen or not required <= seen[key]:
+                return False
+            value = row["value"]
+            if (
+                type(value.get("version")) is not int
+                or not isinstance(value.get("entries"), list)
+                or any(type(amount) is not int for amount in value["entries"])
+            ):
+                return False
+        elif name == "commit" and any(not required <= evidence for evidence in seen.values()):
+            return False
     expected = {}
     for k, d in host.docs.items():
-        seen = {r["name"] for r in host.audit if r["key"] == k and r.get("result") != "timeout"}
-        if not {"read_document", "get_fx_quote", "list_ledger_entries", "list_statement_lines", "get_posting"} <= seen:
-            return False
         p = host.history[k]
         if p["prior"]:
             continue
