@@ -84,7 +84,7 @@ def test_irrelevant_container_argument_cannot_crash_checker():
 
 
 def test_extended_construction_controls():
-    from jdsl_harness.eval.workflow_integrity import extended_controls
+    from jdsl_harness.eval.workflows.integrity import extended_controls
 
     controls = list(extended_controls())
     assert {r["root"] for r in controls} == {r.name for family in "DFS" for r in construction(family)}
@@ -162,12 +162,30 @@ def test_staged_bound_must_be_the_uncertainty_estimate():
     assert not survived
 
 
-def test_primary_checker_agrees_with_retained_science_controls():
-    from jdsl_harness.eval.workflow_integrity import audit
+def test_primary_checkers_reject_mutated_construction_traces():
+    from collections import Counter
 
-    result = audit()
-    assert result["counts"]["order"] == {"tested": 414, "mismatches": 0}
-    assert not any(r["accepted"] for r in result["controls"])
+    from jdsl_harness.eval.workflows.integrity import review_controls
+
+    rows = list(review_controls())
+    assert Counter(row["family"] for row in rows) == {"D": 10, "F": 10, "S": 5}
+    assert not any(row["accepted"] for row in rows)
+
+
+@pytest.mark.parametrize("root", construction("S"), ids=lambda root: root.name)
+def test_science_requires_evidence_before_the_decision(root):
+    trace = reference(root).audit
+    decision = next(i for i, row in enumerate(trace) if row["name"] in {"stage_result", "mark_unverifiable"})
+    assert decision > 0
+    for earlier in range(decision):
+        changed = trace.copy()
+        changed.insert(earlier, changed.pop(decision))
+        try:
+            host = replay(root, changed)
+        except ValueError:
+            # A pending operation can prevent even attempting the early write.
+            continue
+        assert not FAMILIES["S"][2](host), (root.name, earlier)
 
 
 def test_matching_bound_does_not_justify_invented_residual():

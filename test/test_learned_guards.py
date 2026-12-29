@@ -601,20 +601,6 @@ def test_the_w2_note_changes_when_the_package_fences_the_effect():
     assert "host" in off.note and "host" in on.note
 
 
-def test_the_probe_evidence_matches_a_fresh_run():
-    """`raw/b08-guard-contrast.txt` must be what the probe actually prints now."""
-    import subprocess
-    import sys
-    from pathlib import Path
-
-    root = Path(__file__).resolve().parents[1]
-    proc = subprocess.run([sys.executable, "benchmarks/v0.1/probes/b08_guard_contrast.py"],
-                          cwd=root, capture_output=True, text=True, check=True,
-                          timeout=180)
-    recorded = (root / "benchmarks/v0.1/raw/b08-guard-contrast.txt").read_text()
-    assert proc.stdout == recorded
-
-
 def test_scoring_rejects_every_guard_mutant_against_world_truth():
     """The scorer is the independent judge, so it must reject the same mutants the
     gate does -- and accept the learned predicate that drives the action."""
@@ -739,22 +725,6 @@ def test_the_flag_is_byte_identical_on_every_world_without_guard_truth():
             if package_digest(off.package) != package_digest(on.package):
                 changed.append((key, seed))
     assert changed == [], f"the learned-guard flag changed {changed}"
-
-
-def test_the_d2_probe_evidence_matches_a_fresh_run():
-    """The D2 file must carry both the defect and the flag-on behaviour."""
-    import subprocess
-    import sys
-    from pathlib import Path
-
-    root = Path(__file__).resolve().parents[1]
-    proc = subprocess.run([sys.executable, "benchmarks/v0.1/probes/d2_fixture_defect.py"],
-                          cwd=root, capture_output=True, text=True, check=True,
-                          timeout=180)
-    recorded = (root / "benchmarks/v0.1/raw/d2-probe.txt").read_text()
-    assert proc.stdout == recorded
-    assert "infer_guards=True" in recorded
-    assert "guarded" in recorded
 
 
 def test_the_frozen_package_records_the_guard_it_learned():

@@ -24,6 +24,7 @@ from jdsl_harness.eval.execution import (
     fresh_world,
     scripted_model_for,
 )
+from jdsl_harness.eval.fixtures import host_order_episodes
 
 # -- the oracle-good package of each world succeeds ------------------------
 
@@ -222,26 +223,13 @@ def test_tier_is_labelled_oracle_scripted_never_competence():
 
 # -- authentic host-imported trace -> frozen package on unseen instances ---
 
-def _host_import_episodes(seed: int = 1, n: int = 3):
-    import importlib.util
-    from pathlib import Path
-
-    from jdsl_harness.eval.world import get_world
-
-    probe = Path(__file__).resolve().parent.parent / "benchmarks" / "v0.1" / "probes" / "p30_w1_host_import.py"
-    spec = importlib.util.spec_from_file_location("p30_host_import", probe)
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
-    return module.host_episodes(get_world("w1", seed=seed), n)
-
-
 def test_host_imported_trace_runs_on_unseen_instances_with_residual_inference():
     """A host capture records a literal choice (no decision event). With residual
     inference on, the frozen package selects the request's identity on unseen
     seeds, not only the ones it was compiled from."""
     from jdsl_harness.eval.world import get_world
 
-    episodes = _host_import_episodes()
+    episodes = host_order_episodes()
     for seed in (88, 89, 90):
         world = get_world("w1", seed=seed)
         outcome = execute_case("w1", seed=seed, episodes=episodes,
@@ -255,7 +243,7 @@ def test_host_imported_literal_ref_is_an_explicit_generalisation_failure():
     """Without residual inference the host capture bakes a literal id, so it fails
     on most unseen instances. This is recorded, not hidden: the blocker is D1
     (no decision event in a host trace), which residual inference addresses."""
-    episodes = _host_import_episodes()
+    episodes = host_order_episodes()
     results = [execute_case("w1", seed=s, episodes=episodes, train_name="host_literal")
                for s in (88, 89, 90)]
     failures = [r for r in results if r.status != "success"]

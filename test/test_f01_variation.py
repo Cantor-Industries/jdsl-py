@@ -9,9 +9,9 @@ from jdsl_harness.eval.workflows.reference import reference_f01, validate_f01_re
 
 
 def _completed(seed: int):
-    from jdsl_harness.eval.workflow_plan import execute
     from jdsl_harness.eval.workflows.contracts import terminal
     from jdsl_harness.eval.workflows.f01 import F01
+    from jdsl_harness.eval.workflows.plan import execute
     from jdsl_harness.eval.workflows.reference import check_outcome
 
     world = F01(seed)

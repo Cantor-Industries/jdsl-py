@@ -54,8 +54,8 @@ from jdsl_harness.eval.generated import (
 from jdsl_harness.eval.metrics import CompilationCosts, summarize_inference
 from jdsl_harness.eval.mock_arms import ReactiveMock
 from jdsl_harness.eval.reporting import write_report
-from jdsl_harness.eval.workflow_obligations import ROUTE_COUNTS, actual_operations
 from jdsl_harness.eval.workflows import WORKFLOW_KEYS, WorkflowExecutionAdapter
+from jdsl_harness.eval.workflows.obligations import ROUTE_COUNTS, actual_operations
 
 PRIMARY_ARMS = ("A0", "A1", "A2", "A4", "A5", "A8")
 VARIANT_ARMS = ("literal_replay", "no_residual", "no_guard")
@@ -640,7 +640,7 @@ class WorkflowDriver:
         self.model = routed_model
 
     def run(self, env: Any, inputs: dict[str, Any], *, budget: RunBudget, trace_sink: Any, **kwargs: Any) -> RunContext:
-        from jdsl_harness.eval.workflow_plan import execute
+        from jdsl_harness.eval.workflows.plan import execute
 
         ctx = RunContext(
             blackboard=dict(inputs),
@@ -849,13 +849,13 @@ def prepare_candidates(
                 fresh_world(family.world, seed) for seed in (family.episode_seeds or ())[1:]
             ]
             if candidate.authored is None:
-                from jdsl_harness.eval.workflow_training import authored_workflow
+                from jdsl_harness.eval.workflows.training import authored_workflow
                 tree = authored_workflow(training, peers=peers)
                 candidate.authored = freeze_authored_package(
                     tree, tools=tree.contracts, family=family.world, evidence_digest=evidence,
                     directory=package_directory, required_capabilities=tree.required_capabilities)
             if candidate.generated is None:
-                from jdsl_harness.eval.workflow_training import generated_workflow
+                from jdsl_harness.eval.workflows.training import generated_workflow
                 candidate.generated = generated_workflow(training, evidence, peers=peers)
         candidate.procedure = supply.procedures.get(family.family_id)
         # Development-only prompt construction makes the A2 code path testable;

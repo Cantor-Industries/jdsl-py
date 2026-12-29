@@ -1,1 +1,0 @@
-{"active_params":16000000000,"arch":"MoE","cached_prefill":"$0.035","context":"256K","name":"DeepSeek-V4.1-Flash-1214 (256K)","params":552000000000,"prefill":"$0.35","sample":"$1.40","size":"Large","tinker_id":"deepseek-ai/DeepSeek-V4.1-Flash-1214:peft:262144","train":"$4.00","type":"Hybrid + Vision","url":"https://huggingface.co/deepseek-ai/DeepSeek-V4.1-Flash-1214"}

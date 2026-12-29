@@ -395,3 +395,17 @@ def test_one_missing_row_at_exhausted_cap_is_denied_before_dispatch(tmp_path):
     with pytest.raises(RuntimeError, match="cannot cover"):
         _admit_remaining_budget(guard, missing, restored.teacher.telemetry.prices)
     assert len(ledger_rows(tmp_path / "inference_ledger.jsonl")) == 2
+
+
+def test_report_command_uses_the_callers_launcher(monkeypatch):
+    import shlex
+    import sys
+    from argparse import Namespace
+
+    from jdsl_harness.eval.live_cli import _command
+
+    monkeypatch.setattr(sys, "argv", ["owner tools/run.py", "audit"])
+    args = Namespace(config="config.json", cases="cases.json", pricebook="prices.json", output="my run")
+    command = shlex.split(_command("report", args))
+    assert command[2:6] == [sys.executable, "-B", "owner tools/run.py", "report"]
+    assert command[-2:] == ["--output", "my run"]

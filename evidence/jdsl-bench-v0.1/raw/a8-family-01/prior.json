@@ -1,7 +1,0 @@
-{
-  "check": "read-only saved bytes, public seed and normalized shape comparison",
-  "checked_roots": 8,
-  "overlapping_seeds": [],
-  "prior_public": 90,
-  "saved_sha256": "9a52700c58c32022c6f79f321892f07f4fc89f180023574158461f1152a23a46"
-}

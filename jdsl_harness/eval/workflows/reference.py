@@ -280,7 +280,7 @@ def check_outcome(
     audit: list[dict[str, Any]] | None,
 ) -> WorkflowVerdict:
     """Check authoritative state and audit, not runner completion or self-claims."""
-    from jdsl_harness.eval.workflow_obligations import audit_ok, required_numeric_evidence
+    from jdsl_harness.eval.workflows.obligations import audit_ok, required_numeric_evidence
 
     host = world.host
     final = copy.deepcopy(final_snapshot)
@@ -383,7 +383,7 @@ def check_outcome(
 
 
 def required_effects(world: Any, rows: list[dict[str, Any]]) -> dict[str, Any]:
-    from jdsl_harness.eval.workflow_obligations import authoritative_effects
+    from jdsl_harness.eval.workflows.obligations import authoritative_effects
 
     return authoritative_effects(world, rows)
 

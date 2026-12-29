@@ -1,7 +1,7 @@
 import pytest
 
+from jdsl_harness.eval.admission import admit
 from jdsl_harness.eval.comparison import freeze_execution
-from jdsl_harness.eval.trace_probe import admit
 from jdsl_harness.eval.workflows.dynamics import check_dynamics
 from jdsl_harness.eval.workflows.grid import package
 from jdsl_harness.eval.workflows.public import capture, portfolio

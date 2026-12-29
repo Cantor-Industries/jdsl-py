@@ -7,8 +7,31 @@ uv.lock
 
 dist/
 
-# Benchmarks
+# Local benchmark inputs, research artifacts and paper drafts
 /benchmarks/
+/evidence/
+/docs/p30_baselines.md
+
+# Private JDSL-Bench experiment runners and their tests
+/jdsl_harness/eval/workflows/b[0-9][0-9]*.py
+/test/test_b[0-9][0-9]*.py
+/jdsl_harness/eval/agentlogs.py
+/jdsl_harness/eval/external_sources.py
+/jdsl_harness/eval/external_trajectories.py
+/jdsl_harness/eval/family_evidence.py
+/jdsl_harness/eval/finqa_lineage.py
+/jdsl_harness/eval/finqa_probe.py
+/jdsl_harness/eval/science_evidence.py
+/jdsl_harness/eval/science_family.py
+/jdsl_harness/eval/swe_trajectory_probe.py
+/jdsl_harness/eval/trace_probe.py
+/jdsl_harness/eval/trajectory_reuse.py
+/jdsl_harness/eval/workflow_integrity.py
+/test/test_a8_science_reuse.py
+/test/test_appworld_offline_integration.py
+/test/test_external_trajectories.py
+/test/test_family_evidence.py
+/test/test_benchmark_evidence_local.py
 
 # Environments & secrets
 .venv/
