@@ -1,0 +1,32 @@
+[
+  {
+    "name": "DeepSeek-V4.1-Flash-1214 (256K)",
+    "url": "https://huggingface.co/deepseek-ai/DeepSeek-V4.1-Flash-1214",
+    "tinker_id": "deepseek-ai/DeepSeek-V4.1-Flash-1214:peft:262144",
+    "type": "Hybrid + Vision",
+    "arch": "MoE",
+    "size": "Large",
+    "params": 552000000000,
+    "active_params": 16000000000,
+    "context": "256K",
+    "prefill": "$0.35",
+    "cached_prefill": "$0.035",
+    "sample": "$1.40",
+    "train": "$4.00"
+  },
+  {
+    "name": "Qwen3.5-4B (256K)",
+    "url": "https://huggingface.co/Qwen/Qwen3.5-4B",
+    "tinker_id": "Qwen/Qwen3.5-4B:peft:262144",
+    "type": "Hybrid + Vision",
+    "arch": "Dense",
+    "size": "Compact",
+    "params": 4000000000,
+    "active_params": 4000000000,
+    "context": "256K",
+    "prefill": "$0.10",
+    "cached_prefill": "$0.02",
+    "sample": "$0.50",
+    "train": "$1.34"
+  }
+]

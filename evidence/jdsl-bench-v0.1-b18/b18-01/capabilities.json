@@ -1,0 +1,14 @@
+[
+  {
+    "model_name": "Qwen/Qwen3.5-4B:peft:262144",
+    "sampleable": true,
+    "max_context_length": 262144,
+    "tokenizer_id": "Qwen/Qwen3.5-4B"
+  },
+  {
+    "model_name": "deepseek-ai/DeepSeek-V4.1-Flash-1214:peft:262144",
+    "sampleable": true,
+    "max_context_length": 262144,
+    "tokenizer_id": "deepseek-ai/DeepSeek-V4.1-Flash"
+  }
+]

@@ -72,7 +72,10 @@ def staticize(episodes: list[NormEpisode], candidates: list[Candidate], *,
     model = model or HeuristicCompilerModel()
     plan = _skeleton_plan(episodes)
     recovery_error = None
-    if (guard_candidates is not None and not infer_residuals and not infer_admissibility
+    # Enabling inference alone does not introduce a decision. Keep real selections
+    # on the residual-aware path instead of erasing their prediction nodes.
+    inferable = _inferable_flags(residual_flags) if infer_residuals else {}
+    if (guard_candidates is not None and not inferable and not infer_admissibility
             and plan["kind"] in ("single","divergent")):
         from .recovery import AmbiguousOperand, Unsupported, recover
         try:
@@ -105,7 +108,6 @@ def staticize(episodes: list[NormEpisode], candidates: list[Candidate], *,
     inputs = _input_args(episodes, dataflow)
     # P35: inferred residual selections to emit as a predict + dynamic ref. Default
     # off — kept behind a flag until the benchmark numbers hold (spec risk note).
-    inferable = _inferable_flags(residual_flags) if infer_residuals else {}
     # The deciding feature for a host-captured selection is the user's ask. Only
     # consulted when a leaf is actually inferred, and only if the trace recorded it.
     request = _recorded_request(episodes) if inferable else None

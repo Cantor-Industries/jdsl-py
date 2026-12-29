@@ -1,0 +1,14 @@
+4618496c784c4b3afd1548af2a8d932ffb53b41552554a76fc645f605b5c0220  jdsl_harness/eval/workflows/b21.py
+dfc9e591b8b955a6d1ff19e560c0216abe09a620750e055b36cd3a2297c59b44  jdsl_harness/eval/workflows/b21_audit.py
+e898c16eba833af0f6662987867dd8120e9fe772b4fad7280f6d5af9ba4eb42b  jdsl_harness/eval/workflows/b21_memory.py
+662319258c2ab048a1ef7d5b6c5dd8188421debf5b4edd576b2653ce199b539b  test/test_b21.py
+4fb37417b17fadcd3cdac5529116d7e135ce060b6bfb3a2164370e4f553b9e94  evidence/jdsl-bench-v0.1-b21/PAPER.md
+300b70c41ba06185bb497f6224a734afc8aa790747b25f7f71bcafe1cbdd99e8  evidence/jdsl-bench-v0.1-b21/PROTOCOL.md
+71c96cabfc22619c4b4bb4339ef8d0015bf6d558b749a1b3fc1938f1c4452f1d  evidence/jdsl-bench-v0.1-b21/README.md
+bad3f345eb70ead0a2fcf445f81fad2c9df4d5705052bb43da3862cf3e9c95b4  evidence/jdsl-bench-v0.1-b21/audit.json
+ac73c75c58d29e5d1dc104726a94601fe338ee2c807e059edbc6680f39f64f51  evidence/jdsl-bench-v0.1-b21/A2/D.json
+8b8a4cc6ae2501d8277ead4fc73e472a517fcdf61a8102f3d7dc7b616e448786  evidence/jdsl-bench-v0.1-b21/A2/F.json
+40a6ebc1ec5bf6ff0a6804a35c9a820a6a07d9a5c1304f45773cab072ab1fb67  evidence/jdsl-bench-v0.1-b21/A2/S.json
+18edd971e639b83e877b5f925389dc7c8eeb761e442778ab162ad7963e8a6ed4  evidence/jdsl-bench-v0.1-b21/A2/plan.json
+cd2afe4e790edd12a439dffa1051531dc49983bee2104c552742309f1ddaa8fa  evidence/jdsl-bench-v0.1-b21/A2/price.json
+de692eb7cf58ec657b531018068f4881456d7ecfbb11475af1b7f4aabeaf235d  evidence/jdsl-bench-v0.1-b21/A2/exposure.json
