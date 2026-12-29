@@ -127,9 +127,9 @@ def test_no_network_or_private_path_in_eval_sources():
 def test_private_world_template_is_documented_not_implemented():
     """A private transfer world is a template the owner fills in; it must not be
     presented as a working (or blind) public world."""
-    template = REPO / "benchmarks" / "v0.1" / "private_world_template.md"
+    template = REPO / "docs" / "evaluation.md"
     assert template.exists()
-    text = template.read_text()
+    text = template.read_text().split("## Private world template", 1)[1].split("\n## ", 1)[0]
     assert "owner" in text.lower()
     # and it must not silently register a world
     from jdsl_harness.eval.world import world_classes

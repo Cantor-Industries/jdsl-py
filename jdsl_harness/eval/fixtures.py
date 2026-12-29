@@ -120,3 +120,37 @@ def offline_supply(families: list[ComparisonFamily], *, evidence: dict[str, str]
 
 
 __all__ = ["A5_SOURCE", "authored_workflow", "offline_supply"]
+
+
+def host_order_episodes(seed: int = 1, n: int = 3):
+    """Capture the selected order as a literal, as a host tool adapter does."""
+    from copy import deepcopy
+
+    from jdsl import EventKind, ListTraceSink, TraceEvent, act, ref, root, segment_episodes, seq, store
+    from jdsl_harness.eval.world import get_world
+
+    world = get_world("w1", seed=seed)
+    sink = ListTraceSink()
+    for i in range(n):
+        identity = {"capture_id": "w1_host", "episode_id": f"ep_{i}"}
+        orders = world.case_orders(i)
+        selected = next(row["id"] for row in orders if row["status"] == "pending")
+        sink.events.append(TraceEvent.new(
+            kind=EventKind.USER_MESSAGE, actor="user", payload={"text": world.request_for(i)}, **identity,
+        ))
+
+        def list_orders(customer_id, _rows=orders):
+            return deepcopy(_rows)
+
+        def get_order(order_id, _rows=orders):
+            return next(row for row in _rows if row["id"] == order_id)
+
+        root("w1").do(seq(
+            store(act(world.lookup, email=ref("email")), "customer"),
+            store(act(list_orders, customer_id=ref("customer.id")), "orders"),
+            store(act(get_order, order_id=selected), "order"),
+        )).run(trace_sink=sink, model=None, email=f"c{i}@x.com", **identity)
+        sink.events.append(TraceEvent.new(
+            kind=EventKind.ENVIRONMENT_VERDICT, actor="environment", payload={"verdict": "success"}, **identity,
+        ))
+    return segment_episodes(sink.events)

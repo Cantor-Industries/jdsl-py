@@ -29,10 +29,10 @@ from jdsl_harness.eval.config import ExperimentConfig
 from jdsl_harness.eval.execution import Audit, EffectAuthority
 from jdsl_harness.eval.generated import GeneratedArtifact, execute_generated
 from jdsl_harness.eval.mock_arms import ReactiveMock
-from jdsl_harness.eval.workflow_obligations import ROUTE_COUNTS
-from jdsl_harness.eval.workflow_plan import execute, generated_source
 from jdsl_harness.eval.workflows import WORKFLOW_KEYS, WorkflowExecutionAdapter, workflow_classes
 from jdsl_harness.eval.workflows.contracts import terminal
+from jdsl_harness.eval.workflows.obligations import ROUTE_COUNTS
+from jdsl_harness.eval.workflows.plan import execute, generated_source
 from jdsl_harness.eval.workflows.reference import check_outcome, reference_s01
 
 
@@ -68,7 +68,7 @@ def test_frozen_authored_and_compiler_artifacts_execute_without_recompilation(ca
             assert set(signature.inputs) == {"request", SEMANTIC_STORES[key]}
             assert signature.context_policy["bound_to"].endswith(".result.items")
             assert signature.context_policy["allow_abstain"] is True
-            from jdsl_harness.eval.workflow_plan import calls
+            from jdsl_harness.eval.workflows.plan import calls
             assert all(contract.logical_id in {item.tool for item in calls(key.upper())} | {"workflow_version"}
                        for contract in artifact.loaded.tools)
             world_for_contracts = workflow_classes()[key](20)
@@ -180,7 +180,7 @@ def test_public_fixture_declines_duplicate_training_and_live_a5_admission(tmp_pa
 
 
 def test_exact_scientific_reference_and_22_operation_no_cumulative_control():
-    from jdsl_harness.eval.workflow_plan import execute
+    from jdsl_harness.eval.workflows.plan import execute
     from jdsl_harness.eval.workflows.s01 import S01
     world = S01(20)
     execute(world, world.host.call, lambda _request, rows: rows[0])
@@ -269,7 +269,7 @@ def test_host_cas_idempotent_replay_and_key_conflicts_have_no_hidden_effects():
             committed += 1
         return response
 
-    from jdsl_harness.eval.workflow_plan import ROUTE_COUNTS
+    from jdsl_harness.eval.workflows.plan import ROUTE_COUNTS
     expected_dispatches = sum(ROUTE_COUNTS["D01"].values()) - ROUTE_COUNTS["D01"]["infer"]
     with pytest.raises(AssertionError, match="annotated operation counts"):
         execute(world, dispatch, lambda _request, rows: rows[0])

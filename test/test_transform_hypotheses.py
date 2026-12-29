@@ -234,19 +234,10 @@ def test_a_host_capture_with_an_intent_is_not_reported_as_a_leak():
     """On a real host capture the request is recorded, and it names the intent
     ("the order still pending"), not a position. The evidence check must say so,
     and the leaf must receive the request as an input."""
-    import importlib.util
-    from pathlib import Path
-
     from jdsl_harness.compiler import compile_behavior
-    from jdsl_harness.eval.worlds import WorldW1
+    from jdsl_harness.eval.fixtures import host_order_episodes
 
-    probe = (Path(__file__).resolve().parent.parent / "benchmarks" / "v0.1"
-             / "probes" / "p30_w1_host_import.py")
-    spec = importlib.util.spec_from_file_location("p30_host_import", probe)
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
-
-    episodes = module.host_episodes(WorldW1(seed=1), 3)
+    episodes = host_order_episodes()
     report = compile_behavior(episodes, name="host", infer_residuals=True)
     block = report.report()["residual_hypotheses"]
     assert block["evidence_quality"]["observations_with_text"] == 3

@@ -1,1 +1,0 @@
-Begin with list_documents. Use observed identifiers. Resolve uncertain writes by status before retrying. Preserve exceptions. Observed operations: commit, get_fx_quote, get_operation, get_posting, list_documents, list_ledger_entries, list_statement_lines, mark_exception, publish, read_document, reverse_adjustment, stage_reconciliation

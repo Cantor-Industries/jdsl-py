@@ -127,7 +127,7 @@ class WorkflowWorld:
         This public fixture has a nominal and alternate realization; repeat requests
         are rejected instead of being presented as new scenario evidence.
         """
-        from jdsl_harness.eval.workflow_training import capture_fixture_episodes
+        from jdsl_harness.eval.workflows.training import capture_fixture_episodes
 
         return capture_fixture_episodes(self, n, capture_id or self.case_id)
 
@@ -138,7 +138,7 @@ class WorkflowWorld:
         raise NotImplementedError
 
     def annotation(self) -> dict[str, Any]:
-        from jdsl_harness.eval.workflow_obligations import structural_annotation
+        from jdsl_harness.eval.workflows.obligations import structural_annotation
 
         document = structural_annotation(self)
         document["public_request_digest"] = digest(self.request)

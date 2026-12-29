@@ -1,4 +1,0 @@
-# The SHA-256 manifest covers the original bytes on every platform.
-raw/** -text
-# Unified diffs encode an empty context line with a single space.
-raw/a8-evidence-01/source.patch whitespace=-blank-at-eol

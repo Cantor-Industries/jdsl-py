@@ -656,7 +656,7 @@ class S01Host(ContractHost):
         ] + [{"id": "infer", "kind": "semantic_residual", "producer": "list_datasets"}]
 
     def reference_paths(self) -> list[dict[str, Any]]:
-        from jdsl_harness.eval.workflow_obligations import structural_annotation
+        from jdsl_harness.eval.workflows.obligations import structural_annotation
 
         return structural_annotation(self._world)["reference_paths"]
 

@@ -60,9 +60,9 @@ def test_select_handles_reversed_d01_f01_s01_candidates_by_declared_fields():
 def test_reference_d01_derives_renamed_ids_quantities_and_rejects_bad_inputs():
     import copy
 
-    from jdsl_harness.eval.workflow_plan import execute
     from jdsl_harness.eval.workflows.contracts import terminal
     from jdsl_harness.eval.workflows.d01 import D01
+    from jdsl_harness.eval.workflows.plan import execute
     from jdsl_harness.eval.workflows.reference import check_outcome, reference_d01, validate_d01_reference
 
     def check(world):

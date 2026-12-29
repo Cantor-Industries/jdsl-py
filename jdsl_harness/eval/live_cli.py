@@ -695,11 +695,14 @@ def _write(path: Path, value: Any) -> None:
 
 
 def _command(command: str, args: argparse.Namespace) -> str:
-    root = "PYTHONDONTWRITEBYTECODE=1 PYTHONNOUSERSITE=1 .venv/bin/python -B benchmarks/v0.1/probes/b11_live_pilot.py"
-    result = (
-        f"{root} {command} --config {args.config} --cases {args.cases} "
-        f"--pricebook {args.pricebook} --output {args.output}"
-    )
+    import shlex
+
+    # The evaluation owner supplies the entry script.
+    argv = [
+        sys.executable, "-B", sys.argv[0], command,
+        "--config", str(args.config), "--cases", str(args.cases),
+        "--pricebook", str(args.pricebook), "--output", str(args.output),
+    ]
     for name, flag in (
         ("private_root", "--private-root"),
         ("tokenizer_adapter", "--tokenizer-adapter"),
@@ -710,8 +713,8 @@ def _command(command: str, args: argparse.Namespace) -> str:
     ):
         value = getattr(args, name, None)
         if value:
-            result += f" {flag} {value}"
-    return result
+            argv.extend((flag, str(value)))
+    return "PYTHONDONTWRITEBYTECODE=1 PYTHONNOUSERSITE=1 " + shlex.join(argv)
 
 
 __all__ = [

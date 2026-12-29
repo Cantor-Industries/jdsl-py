@@ -16,7 +16,7 @@ def test_original_integral():
 
 
 def test_host():
-    from jdsl_harness.eval.workflow_plan import execute
+    from jdsl_harness.eval.workflows.plan import execute
     from jdsl_harness.eval.workflows.s01 import S01
 
     world = S01(1)
@@ -38,8 +38,8 @@ def test_variants():
 def test_scientific_evidence():
     from copy import deepcopy
 
-    from jdsl_harness.eval.workflow_plan import execute
     from jdsl_harness.eval.workflows.contracts import terminal
+    from jdsl_harness.eval.workflows.plan import execute
     from jdsl_harness.eval.workflows.reference import check_outcome
     from jdsl_harness.eval.workflows.s01 import S01
 
@@ -80,7 +80,7 @@ def test_scientific_evidence():
 
 
 def test_observed_grids():
-    from jdsl_harness.eval.workflow_plan import execute
+    from jdsl_harness.eval.workflows.plan import execute
     from jdsl_harness.eval.workflows.s01 import S01
 
     world = S01(804)

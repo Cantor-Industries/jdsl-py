@@ -2,16 +2,14 @@
 
 Why v1 exists
 -------------
-`eval/scorer.py` (v0) compares *sets of reference path strings*. That answers
-"did these paths appear anywhere?" and not "did the right value reach the right
-argument?". Consequences, both reproduced in `benchmarks/v0.1/`:
+The original scorer compares sets of reference paths. Tracking only the
+presence of a path loses the identity of the argument that consumed it.
 
-* E01: swapping two refs between consumer arguments keeps the path set, so v0
-  still reports precision/recall 1.0.
-* E02: `input_accuracy` is a literal `1.0`; `spurious_rate` counts references
-  only, not every structural element.
-* E03: a world with no guard/residual truth reports `None`, so an *invented*
-  guard or model leaf escapes the metrics entirely.
+* Swapping two references between arguments preserves the path set and
+  leaves precision and recall at 1.0.
+* A fixed input score and a reference-only spurious rate can hide errors.
+* An invented guard or model leaf can escape detection in a world with no
+  annotated guards or residuals.
 
 v1 model
 --------

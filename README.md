@@ -6,7 +6,7 @@
 
 JDSL is a Python runtime and experimental compiler for intelligent behavior. Write explicit procedures, or recover reusable computational structure from agent traces.
 
-[Documentation](https://cantor-industries.github.io/jdsl-py/) · [Harness guide](docs/harness.md) · [Examples](examples/) · [Compiler](docs/compiler.md) · [JDSL-Bench](benchmarks/v0.1/) · [Issues](https://github.com/Cantor-Industries/jdsl-py/issues)
+[Documentation](https://cantor-industries.github.io/jdsl-py/) · [Harness guide](docs/harness.md) · [Examples](examples/) · [Compiler](docs/compiler.md) · [Evaluation](docs/evaluation.md) · [Issues](https://github.com/Cantor-Industries/jdsl-py/issues)
 
 ## Quick start
 
@@ -87,7 +87,7 @@ Execution requires trusted host tool bindings and declared inputs. The host poli
 
 Python is a baseline, not a problem to eliminate. JDSL makes state, tool dependencies, control flow and model decision points explicit in a portable representation. Whether recovering this structure offers an advantage over generated Python is an empirical question.
 
-[JDSL-Bench v0.1](benchmarks/v0.1/) evaluates structural recovery separately from fresh execution. Provider usage, phase latency, construction costs, payback and paired all-repeat reliability have dedicated measurement paths. The reproducible six-arm runner currently provides offline, development-only infrastructure evidence; no live paired comparison, AppWorld result, general inference savings or model portability claim is established.
+[Evaluation and telemetry](docs/evaluation.md) covers fresh execution, independent outcome checks, model usage and construction costs.
 
 ## Development
 
@@ -100,10 +100,10 @@ uv run pytest
 uv run ruff check .
 ```
 
-Run an offline benchmark probe:
+Run the offline evaluation tests with the bundled fixtures.
 
 ```sh
-uv run python benchmarks/v0.1/probes/b05_execution.py
+uv run pytest test/test_eval_execution.py
 ```
 
 For documentation: `uv sync --group docs` then `uv run mkdocs build --strict`.
@@ -119,11 +119,11 @@ For the terminal authoring workbench: `uv run --extra tui jdsl tui`.
 | [`jdsl/package/`](jdsl/package/) | Package format and loading |
 | [`jdsl_harness/`](jdsl_harness/) | Capture, compilation and evaluation |
 | [`test/`](test/) | Runtime and harness regression tests |
-| [`benchmarks/v0.1/`](benchmarks/v0.1/) | Protocol, probes and research evidence |
+| [`jdsl_harness/eval/`](jdsl_harness/eval/) | Offline worlds, execution checks and metrics |
 
 ## Contributing
 
-Start with a reproducible issue or a small change backed by tests. Compiler changes should include evidence for both supported and rejected cases. Keep historical benchmark results intact; regenerate measurements with their corresponding probes. See the [benchmark protocol](benchmarks/v0.1/protocol.md) and [developer layout](docs/developer/layout.md).
+Start with a reproducible issue or a small change backed by tests. Compiler changes should include evidence for both supported and rejected cases. See the [developer layout](docs/developer/layout.md).
 
 ## Status and trust boundaries
 

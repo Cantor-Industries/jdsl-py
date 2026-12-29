@@ -1,1 +1,0 @@
-Begin with list_profiles. Use observed identifiers. Resolve uncertain writes by status before retrying. Preserve exceptions. Observed operations: calibrate, check_convergence, check_invariants, compute_residuals, estimate_uncertainty, fit_model, get_dataset, get_operation, integrate, list_profiles, mark_unverifiable, publish, solve_dynamics, stage_result, validate

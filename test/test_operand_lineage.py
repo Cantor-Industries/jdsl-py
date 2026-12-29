@@ -5,8 +5,8 @@ import pytest
 from jdsl import EventKind as K
 from jdsl import ListTraceSink, TraceEvent, segment_episodes
 from jdsl.package.load import PackageError
+from jdsl_harness.eval.admission import admit
 from jdsl_harness.eval.execution import freeze_execution
-from jdsl_harness.eval.trace_probe import admit
 from jdsl_harness.eval.workflows import grid
 
 

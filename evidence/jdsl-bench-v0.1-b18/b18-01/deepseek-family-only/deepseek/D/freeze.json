@@ -1,1 +1,0 @@
-{"admitted":false,"artifact":null,"exported_sha256":"0d35b26a02502f895cb7ce6d4172bc0e2be4c4d7b4354c6f531966ceb8a9cf37","failure":"PackageError: invalid package IR:\n  sequence node 'A8_train_flow' has no children","received":3,"seconds":0.15035426001122687}

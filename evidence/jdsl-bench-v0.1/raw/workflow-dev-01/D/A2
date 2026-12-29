@@ -1,1 +1,0 @@
-Begin with list_batches. Use observed identifiers. Resolve uncertain writes by status before retrying. Preserve exceptions. Observed operations: commit, compute_field_difference, fetch_records, get_crosswalk, get_manifest, get_operation, get_record, list_batches, normalize_record, stage_exception, stage_match
