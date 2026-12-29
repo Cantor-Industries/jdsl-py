@@ -1,0 +1,22 @@
+{
+  "live": false,
+  "missing": [
+    "workflow_authorization",
+    "independent_domain_review",
+    "independent_checker_review",
+    "independent_mutation_review",
+    "independent_a4_review",
+    "owner_roots",
+    "isolation_evidence",
+    "provider_revision",
+    "tokenizer_revision",
+    "measured_context",
+    "prices",
+    "call_cap",
+    "spend_cap",
+    "artifact_freeze",
+    "roles",
+    "review_decisions",
+    "private_custody"
+  ]
+}

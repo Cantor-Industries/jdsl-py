@@ -1,0 +1,126 @@
+{
+  "contract": {
+    "authority": "synthetic only",
+    "infer_admissibility": false,
+    "infer_guards": true,
+    "infer_residuals": false,
+    "model_limit": 0,
+    "repeat": 1,
+    "seconds": 20,
+    "sources": {
+      "branches": "1da2f8dd6762b2cf3969be1dd660ec1eeaa18c566acc97b5304bf4cfa1b75ea5",
+      "cash": "619aaa3ff984a7c4d6effddb719beb1b3e0b152b97fbce060fad0d14adba9e4e",
+      "delivery": "e346a5621e0848f9e587449cfcea95217a6a76521a2852af33884edba7f91232",
+      "drivers": "0b4eb304c4894efa3b5d71ff16378d6be441050a5e40f3262cb7ae04d6c6f349",
+      "dynamics": "763deeba51177d11d35e938202ba795c7a0726757d8d6d9d3b1763913e015b2b",
+      "frozen": "fb376f45d95af3988e215b775cffc39fcd15dd807eae50388113dce95a2c9dac",
+      "grid": "bdd2b35490f266368d091e72dbeda19d00ba0524c45d2a0645c36644dd37606e",
+      "public": "9fad87af355ced9808d01a18ca69701c8d42b827d3198efaa55e6172f207ffbd",
+      "reference": "df8dd1e840b4beae06382b7526c6136c6b1829078a44c2caec105d0dbd7982b9",
+      "s01": "6d580884c2f0208c41a01888f2a8a8cb69fe63ee95af5d83f364a5117d1447ab"
+    },
+    "tool_limit": 60
+  },
+  "grid": {
+    "arms": {
+      "A0": {
+        "causes": {
+          "offline_unexecuted": 60
+        },
+        "correct": null,
+        "executed": 0,
+        "model_calls": 0,
+        "planned": 60,
+        "role": "unexecuted offline"
+      },
+      "A1": {
+        "causes": {},
+        "correct": 60,
+        "executed": 60,
+        "model_calls": 0,
+        "planned": 60,
+        "role": "scripted driver"
+      },
+      "A2": {
+        "causes": {},
+        "correct": 60,
+        "executed": 60,
+        "model_calls": 0,
+        "planned": 60,
+        "role": "same driver plus offline procedure"
+      },
+      "A4": {
+        "causes": {
+          "ValueError: ": 44,
+          "outcome_mismatch": 16
+        },
+        "correct": 0,
+        "executed": 60,
+        "model_calls": 0,
+        "planned": 60,
+        "role": "local JDSL fixture"
+      },
+      "A5": {
+        "causes": {},
+        "correct": 60,
+        "executed": 60,
+        "model_calls": 0,
+        "planned": 60,
+        "role": "trusted script fixture"
+      },
+      "A8": {
+        "causes": {
+          "construction_failure": 60
+        },
+        "correct": null,
+        "executed": 0,
+        "model_calls": 0,
+        "planned": 60,
+        "role": "production compiler"
+      }
+    },
+    "errors": {
+      "D": "PackageError: invalid package IR:\n  sequence node 'D_a8_train_flow' has no children",
+      "F": "PackageError: invalid package IR:\n  sequence node 'F_a8_train_flow' has no children",
+      "S": "PackageError: invalid package IR:\n  sequence node 'S_a8_train_flow' has no children"
+    },
+    "resume": {
+      "builds": 0,
+      "new": 0,
+      "resumed": 360
+    },
+    "sealed_tamper_tests": {
+      "D": {
+        "case": "d01:21244452980",
+        "rejected": "changed evidence runs.jsonl"
+      },
+      "F": {
+        "case": "f01:217162356410",
+        "rejected": "changed evidence runs.jsonl"
+      }
+    },
+    "shared_audits": 60
+  },
+  "live": false,
+  "owner_evidence": "not supplied",
+  "prerequisites": [
+    "workflow_authorization",
+    "independent_domain_review",
+    "independent_checker_review",
+    "independent_mutation_review",
+    "independent_a4_review",
+    "owner_roots",
+    "isolation_evidence",
+    "provider_revision",
+    "tokenizer_revision",
+    "measured_context",
+    "prices",
+    "call_cap",
+    "spend_cap",
+    "artifact_freeze",
+    "roles",
+    "review_decisions",
+    "private_custody"
+  ],
+  "scope": "public development"
+}
