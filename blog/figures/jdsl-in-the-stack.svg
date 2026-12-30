@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 560" role="img" aria-label="Where JDSL sits in the competition stack">
+  <defs>
+    <style>
+      .bg{fill:#0e1116}
+      .panel{fill:#161b22;stroke:#2b333d;stroke-width:1.5}
+      .mine{fill:#1b2417;stroke:#b6e64a;stroke-width:1.5}
+      .theirs{fill:#1c1b22;stroke:#8957e5;stroke-width:1.5}
+      .t{font-family:'Segoe UI',system-ui,sans-serif;fill:#e6edf3}
+      .h{font-size:19px;font-weight:700}
+      .sub{font-size:12px;fill:#8b949e}
+      .item{font-size:13.5px}
+      .lab{font-size:13px;font-weight:700;letter-spacing:.06em}
+      .mono{font-family:'JetBrains Mono',ui-monospace,monospace;font-size:12px}
+      .lime{fill:#b6e64a}
+      .purple{fill:#a371f7}
+      .cyan{fill:#58c6d8}
+      .muted{fill:#8b949e}
+    </style>
+  </defs>
+  <rect class="bg" x="0" y="0" width="960" height="560" rx="14"/>
+  <text class="t h" x="32" y="42">Where JDSL sits in the competition stack</text>
+  <text class="t sub" x="32" y="64">JDSL carries the control plane and the compilation layer. It does not do perception or RL.</text>
+
+  <!-- SPINE -->
+  <text class="t lab muted" x="32" y="108">SPINE (all games, one notebook)</text>
+
+  <rect class="panel" x="32" y="120" width="896" height="52" rx="9"/>
+  <text class="t item" x="50" y="151">Environment — gga protocol · 32 games · 10 genres · 20 FPS · 200 ms decision points</text>
+  <text class="t sub" x="760" y="151">provided</text>
+
+  <rect class="mine" x="32" y="184" width="896" height="88" rx="9"/>
+  <text class="t item lime" x="50" y="212">JDSL outer loop — decide what a bounded plan can finish within the budget</text>
+  <text class="t mono" x="50" y="236">seq( oneshot(brief) · repeat( sense · timeout(plan,0.5s) · sel(recover, act) · tick ) )</text>
+  <text class="t sub" x="50" y="258">The model never holds the frame clock. Timeout + selector keep it reactive.</text>
+
+  <rect class="theirs" x="32" y="284" width="896" height="88" rx="9"/>
+  <text class="t item purple" x="50" y="312">Fast perception + reactive policy — what JDSL does NOT ship</text>
+  <text class="t mono" x="50" y="336">frame → {features · objects · displacement} → input</text>
+  <text class="t sub" x="50" y="358">Bring a detector / embedder / small net. JDSL consumes its structured output as a @tool.</text>
+
+  <rect class="panel" x="32" y="384" width="896" height="52" rx="9" stroke="#58c6d8"/>
+  <text class="t item cyan" x="50" y="415">Harness — capture plays, mine exact structure, land it as policy</text>
+  <text class="t mono" x="50" y="436">capture → normalize → consolidate → staticize → verify → .jdsl package</text>
+
+  <!-- LEGEND -->
+  <text class="t lab muted" x="32" y="478">THREE SEPARABLE PROBLEMS</text>
+  <circle cx="44" cy="504" r="6" fill="#b6e64a"/>
+  <text class="t item" x="60" y="509">Control plane / real-time scheduling — tree does it</text>
+  <circle cx="44" cy="530" r="6" fill="#a371f7"/>
+  <text class="t item" x="60" y="535">Perception + reactive policy — you bring it</text>
+  <circle cx="560" cy="504" r="6" fill="#58c6d8"/>
+  <text class="t item" x="576" y="509">Distillation — compiler does it</text>
+  <circle cx="560" cy="530" r="6" fill="#e3b341"/>
+  <text class="t item" x="576" y="535">Recovery when a plan stalls — selectors do it</text>
+</svg>
